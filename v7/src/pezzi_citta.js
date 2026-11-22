@@ -421,11 +421,18 @@ float pzF(vec2 p) { return pzN(p) * .64 + pzN(p * 2.37 + 7.1) * .36; }`)
   // nel muro d'intonaco (tinta), lo zoccolo e le imposte di pietra, la chiave in cima a ogni arco, sotto le vetrine e i portoni di legno delle
   // botteghe, il soffitto a volta in ombra; sopra uno o due piani d'intonaco con le finestre incorniciate e le persiane verdi, il marcapiano,
   // il cornicione su mensole e il tetto di coppi che scende verso la strada. Stesse misure e stesso piano di posa del portico del regime.
+  // [suolo] il pavimento del portico (15 cm sopra il piano di posa): in piano, o inclinato come la via sul fronte (o.y0 al capo x = 0, o.salita
+  // fino a x = L, da world_cittanuova.js 8b); la massa scende sempre fino al piano di posa, il fianco sul capo basso fa il gradino in pietra
+  function pavPortico(g, o, L, P, m) {
+    if (!o.salita && !o.y0) return blocco(g, L, .15, P + .5, m, L / 2, 0, -.25);
+    const a = (o.y0 || 0) + .15, b = a + (o.salita || 0);
+    return profilo(g, [[0, 0], [L, 0], [L, Math.max(.15, b)], [0, Math.max(.15, a)]], P + .5, m, 0, 0, -.25);
+  }
   function porticoOttocento(o) {
     const g = new THREE.Group(), cw = o.campata, n = o.campate, L = n * cw, P = o.profondita, H = o.h, pl = o.pilastro, hP = o.piani * 3.2, tinta = o.tinta || 'ocra';
     const hs = (a, b) => { let h = (a * 374761393 + b * 668265263 + L * 131) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
     const zF = P / 2 - .25, hA = H + .7;   // il filo dell'arcata, l'altezza del piano delle arcate (chiave e imposta comprese)
-    blocco(g, L, .15, P + .5, 'pietra', L / 2, 0, -.25);                                       // il pavimento del portico, a lastre
+    pavPortico(g, o, L, P, 'pietra');                                                          // il pavimento del portico, a lastre
     const archi = []; for (let i = 0; i < n; i++) archi.push({ x: i * cw + cw / 2, w: cw - pl, h: H });
     pareteArchi(g, L, hA, .5, archi, tinta, 0, 0, zF);                                         // l'arcata nel muro d'intonaco
     for (let i = 0; i <= n; i++) { const x = Math.min(L - pl / 2, Math.max(pl / 2, i * cw));
@@ -458,7 +465,7 @@ float pzF(vec2 p) { return pzN(p) * .64 + pzN(p * 2.37 + 7.1) * .36; }`)
     if (o && o.stile === 'ottocento') return porticoOttocento(def(o, DOC.portico));
     o = def(o, DOC.portico); const g = new THREE.Group(), L = o.campate * o.campata, P = o.profondita, H = o.h, pl = o.pilastro, hP = o.piani * 3.4, zF = P / 2 - pl / 2, cw = o.campata;
     const hs = (a, b) => { let h = (a * 374761393 + b * 668265263 + L * 97) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
-    blocco(g, L, .15, P + .5, 'travertino', L / 2, 0, -.25);                                 // il pavimento del portico
+    pavPortico(g, o, L, P, 'travertino');                                                    // il pavimento del portico
     for (let i = 0; i <= o.campate; i++) { const x = i * cw + (i === 0 ? pl / 2 : i === o.campate ? -pl / 2 : 0);
       blocco(g, pl, H - .15, pl, 'travertino', x, .15, zF, .03);
       if (!LOD) { blocco(g, pl + .2, .45, pl + .2, 'travertinoScuro', x, .15, zF, .03); blocco(g, pl + .26, .12, pl + .26, 'travertino', x, .6, zF, .02);   // la base a due gradi, sporca in basso

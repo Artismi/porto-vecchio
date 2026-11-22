@@ -215,8 +215,8 @@ var Game = (function () {
       if (wv) F.push([xv - (wv + 7) / 2, xv + (wv + 7) / 2, -.2, 5.8, () => .05, false], [xv - wv / 2, xv + wv / 2, -4.5, 4.5, () => .06, false]);
       supAdd(p, F, [0, L, -4.5, 5.8]); }
     else if (p.tipo === 'portico') {   // il pavimento del portico (15 cm; lo stesso nel portico d'Ottocento)
-      const o = DEF2(p.opz, { campate: 6, campata: 4, profondita: 4 }), L = o.campate * o.campata, P = o.profondita;
-      supAdd(p, [[0, L, -.25 - (P + .5) / 2, -.25 + (P + .5) / 2, () => .15, false]], [0, L, -.25 - (P + .5) / 2, -.25 + (P + .5) / 2]); }
+      const o = DEF2(p.opz, { campate: 6, campata: 4, profondita: 4 }), L = o.campate * o.campata, P = o.profondita, a = (o.y0 || 0) + .15, s = o.salita || 0;   // [suolo] inclinato come la via (world_cittanuova.js 8b)
+      supAdd(p, [[0, L, -.25 - (P + .5) / 2, -.25 + (P + .5) / 2, s || o.y0 ? (lx => Math.max(.15, a + s * Math.max(0, Math.min(1, lx / L)))) : () => .15, false]], [0, L, -.25 - (P + .5) / 2, -.25 + (P + .5) / 2]); }
   } catch (e) { if (typeof console !== 'undefined') console.warn('[suolo2]', p.tipo, e); } });
   function quotaSuolo(x, y, g) {
     const L = SUPC.size ? SUPC.get(Math.floor(y / TS) * GW + Math.floor(x / TS)) : null; if (!L) return null;
