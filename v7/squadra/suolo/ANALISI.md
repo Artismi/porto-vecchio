@@ -1,0 +1,73 @@
+# squadra/suolo — le giunzioni del suolo (APK 1.10)
+
+Il committente: «problemi di continuità tra i diversi tipi di suolo … una pensilina al suo pavimento … una scala con l'astricato … il
+pavimento sotto i tavolini del bar sono blocchi bianchi che sembrano appoggiati sopra l'altro pavimento, con una luce diversa». Poi, allargando:
+«il pavimento e i suoi livelli, le scale, le piazze, i marciapiedi e i cordoli … le gradinate e le zone in pendenza, i cambi di dislivello:
+glitch, pezzi low-poly o senza texture». Qui la geometria e le giunzioni (livelli, piani, bordi, materiali dei pezzi a terra); la pelle dei
+pavimenti (disegno, crepe, sporco, erba) è di `/home/user/wt/texture`.
+
+Come l'ho trovata: in pagina, un raggio dall'alto davanti al bar della Rua colpisce a 3 cm sopra il suolo una mesh MeshStandard #d9cdb2
+senza mappa con `userData.noRoof` (le istanze di tetti.js); spegnere il disegno del suolo (`Pavimenti.forza = 0`) o i blocchi del terreno
+non toglieva i quadri.
+
+Strumenti: `strumenti/suolo_inventario.js` (Node, senza browser: i piani dei pezzi contro il terreno), `strumenti/suolo_tavola.js` (le viste
+nel Game Boy), la sonda in pagina (raggi dall'alto sulle mesh vere della scena: quale mesh fa il piano visibile, che materiale, a che quota).
+
+## 1. Come nasce il suolo (inventario)
+
+| pezzo | dove | materiale | ombre | quota | bordo |
+|---|---|---|---|---|---|
+| terreno a blocchi (64 m) | render.js `buildChunkGen` 3301-3360 | MeshStandard + `prato9` + Pavimenti (la tela 8 px/m + il disegno nello shader) | riceve | vertici W.vh a 2 m, due triangoli per casella | — |
+| marciapiedi (città nuova) | render.js `marciapiedi38` 10800-10838 | **MeshLambert** (lastre35 + colori nei vertici) + Pavimenti `marciapiede` (FAM.lastre forzata) | riceve | terreno + 15 cm, smusso 3 cm | il fianco del cordolo: Lambert a vertici, DoubleSide |
+| riva fine, sabbia | riva.js | MeshStandard (+ i rami E) | riceve | quota a 50 cm | — |
+| prato a fili | prato_fili.js | Lambert, normale in su | ombra letta alla base | — | — |
+| pezzi della città (W.pezzi) | pezzi_citta.js, posa render.js 15605 | MeshStandard con le «vesti» nello shader | riceve | **q = il punto più basso dell'impronta** (world_cittanuova.js passo 8) | il loro: blocchi smussati |
+| — pavimento dei portici | pezzi_citta.js `T.portico` / `porticoOttocento` | travertino / pietra (vesti) | | q … q + 15 cm, in piano | |
+| — selciato del lavatoio (la tettoia col suo pavimento) | `T.lavatoio` | pietra | | q … q + 8 cm | |
+| — gradino fontane, piattaforma pozzo | `T.fontana`, `T.pozzo` | pietra | | 18 / 15 cm | |
+| — scalinate, scale dei gradoni | `T.scalinata`, `T.gradone` | pietraChiara / travertino, zoccolo pietraScura | | primo gradino sul terreno (7b) | muri d'ambito di tufo |
+| gradini delle porte (559 porte e botteghe) | render.js 18025-18044 | marmo #cfc6b2 Standard, **naso emissivo** (#4a3e28 × .6), **lastrina nera del piede** (3 cm, sul selciato) | | dal suolo davanti alla soglia | |
+| **lastrico delle corti** (20 corti, 260 lastre) | tetti.js `[tetti4]` 1347 (`corti4` 798) | MeshStandard #d9cdb2 (quasi bianco), polygonOffset −1, istanze | riceve | una lastra di 2 × 2 m × 3 cm per casella, **in piano alla quota del suo centro**, giunti di 4 cm che lasciano vedere il suolo sotto | nessuno: sul pendio un capo galleggia, l'altro affonda |
+| dehors dei bar | pieno.js `costruisciDehors` 751 | Lambert a vertici (le cose) | riceve | sul suolo; la **pedana di legno** solo se il marciapiede scende > 12 cm | pedana a doghe |
+| pensiline delle fermate | arredo3d.js `T.fermata` 255 (vievive_arte.js) | Standard | | sul marciapiede, senza pavimento proprio | — |
+| la categoria nel passo D | render.js 14396-14410 | Standard e (con `SG_TAGLIO2`) Lambert/Phong/Basic: suolo se la faccia è in piano e bassa | | | la riga dove cambia categoria o faccia |
+
+## 2. I peggiori, con i numeri (`node strumenti/suolo_inventario.js`, prima → dopo)
+
+| giunzione | quanti | prima | dopo |
+|---|---|---|---|
+| **i «blocchi bianchi» sotto i tavolini**: il lastrico delle corti di tetti.js. Davanti al bar della Rua (Osteria da Gallo, 1316,308) la «corte del pozzo» (41 caselle) copre lo slargo dove pieno.js mette il dehors; i 6 «passaggi coperti» (la pergola sopra: la «pensilina col suo pavimento») hanno lo stesso lastrico | 20 corti: 4 del pozzo, 9 orti, 6 passaggi, 1 cortile delle reti; 260 lastre (tetti.js 1347) | lastre quasi bianche (#d9cdb2, più chiare di ogni pietra della città) a quadri di 2 m, ognuna in piano, coi giunti di 4 cm: sopra il basolato, con la loro luce | via: la corte è il suolo del posto (il basolato di pavimenti.js con la pelle nuova di squadra/texture), restano il pozzo, l'orto, le reti, la pergola; −1 disegno (l'istanza vuota è spenta) |
+| pavimento dei portici sotto il terreno (la lastra che sparisce a pezzi) | 11 portici della Vittoria | 11 su 11, fino a 23 cm sotto | 0 |
+| gradino fra due portici vicini | 10 giunti | 0,25-0,90 m | 0-0,49 m (solo dove fra due portici c'è un vuoto di 4-10 m) |
+| selciato del lavatoio dentro il pendio | 1 (Piazza della Marina, 1396,377) | sepolto fino a 1,59 m (24 punti su 25) | 0, bordo 12 cm tutt'attorno |
+| naso dei gradini delle porte che si accende | 559 porte e botteghe | emissivo .6 | lo stesso marmo, solo la luce |
+| lastrina nera del piede posata sul selciato | 559 | 3 cm piatti, sul pendio galleggiano o affondano | via (il piede lo disegna l'inchiostro di D) |
+| piede delle scale dei gradoni | 3 | alzata del primo gradino fino a 0,6 m sul lato in discesa (il terreno scende di traverso) | aperto |
+| gradino fontane, pozzo, scalinate | 8 | bordo 4-22 cm, sepolti ≤ 5 cm | invariati (bordo da gradino vero) |
+
+## 3. Le regole
+
+1. **Un piano a terra non sparisce nel terreno**: il pezzo che ha un pavimento lo appoggia sul terreno vero — in piano dove il terreno è in
+   piano, inclinato come la via dove la via sale (portici), oppure il terreno si mette in piano sotto di lui e si raccorda fuori (lavatoio).
+   La massa sotto il piano scende sempre fino al punto più basso (niente vuoti), il fianco sul lato basso fa il gradino nella pietra del pezzo.
+2. **Una luce sola**: niente pezzi a terra che si accendono da sé (emissivo) o che non prendono la luce del suolo.
+3. **Niente lastrine piatte posate sul suolo** (3 cm, a filo, in piano su un suolo che pende): o un gradino vero col suo spessore, o niente.
+   I tavolini dei dehors stanno sul basolato della via (la pedana di legno di pieno.js resta solo dove il suolo scende più di 12 cm).
+4. **La quota del gioco segue il piano che si vede** (game.js `quotaSuolo`), così chi cammina non affonda e non galleggia.
+
+## 4. Cosa resta aperto
+
+- Le scale dei gradoni del Mercato (3): il terreno scende di traverso alla scala, il primo gradino sul lato basso è alto fino a 60 cm (lo
+  zoccolo scuro lo chiude). Da rifare col posto della scala (`scalaGradone`) o con un pianerottolo al piede: è un lavoro di squadra/mappa.
+- I cordoli (`marciapiedi38`): il marciapiede è già un gradino vero (15 cm, smusso di 3 cm a 45°, il fianco del cordolo in granito chiaro);
+  col look D il fianco in piedi è «muro» per il passo (il valore dei muri, più chiaro) e il cordolo si legge come una riga chiara più che come
+  uno spessore. Toccarlo vuol dire o il colore del fianco (squadra/texture: è la pelle del marciapiede) o la categoria nel passo: non toccato.
+- Le fontane (4) e il pozzo: il gradino di 18/15 cm posa sul punto più basso; sul lato a monte il terreno lo copre di 5 cm al più. Lasciati.
+- Non verificato a occhio: le 6 pergole dei passaggi coperti una per una (una sola nella tavola); le corti orto e pozzo lontane dalle viste.
+
+## 5. Per gli altri
+
+- **squadra/texture**: nessun materiale del suolo comune toccato (pavimenti.js, erbacce.js no). Dove c'era il lastrico delle corti ora si
+  vede il loro suolo (la tela d'epoca: basoli nel borgo, porfido nell'Ottocento) col loro disegno.
+- **Il capo**: l'impronta dei tasselli cambia (render.js, tetti.js, pezzi_citta.js, world_cittanuova.js, game.js) e il mondo cotto pure
+  (world_cittanuova.js, game.js, tetti.js): ricotti qui per la prova, da ricuocere nell'unione.
