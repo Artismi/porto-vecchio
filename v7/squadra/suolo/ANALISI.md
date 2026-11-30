@@ -71,3 +71,19 @@ nel Game Boy), la sonda in pagina (raggi dall'alto sulle mesh vere della scena: 
   vede il loro suolo (la tela d'epoca: basoli nel borgo, porfido nell'Ottocento) col loro disegno.
 - **Il capo**: l'impronta dei tasselli cambia (render.js, tetti.js, pezzi_citta.js, world_cittanuova.js, game.js) e il mondo cotto pure
   (world_cittanuova.js, game.js, tetti.js): ricotti qui per la prova, da ricuocere nell'unione.
+
+## 6. La verifica
+
+- **La tavola**: `_immagini/squadra/suolo/giunzioni.jpg` — nel Game Boy (profilo del telefono, SwiftShader), con i tasselli: PRIMA la build
+  di fe17e39 coi suoi tasselli, DOPO questa coi tasselli ricotti qui (66c7ce3e8a3c9a81). Il dehors della Rua da due lati (i quadri bianchi
+  spariti: i tavolini sul basolato), il lavatoio della Marina (prima la vasca e i pilastri dentro il pendio, ora in piano col suo selciato),
+  i portici della Vittoria (da lontano la differenza si vede poco: la misura è quella dell'inventario).
+- **Disegni per fotogramma** (prima → dopo, stessa vista): bar 924 → 920, porta 394 → 414, lavatoio 295 → 284, portici 1050 → 1036: dentro il
+  rumore delle ombre a fotogrammi alterni; nessun materiale nuovo (il lastrico delle corti spento toglie un disegno quando è in vista).
+- **Prove** (uguali a prima, i NO c'erano già sulla base): test_cotto, test_suolo2, test_pedonale, test_pieno, test_vegetazione, test_posti,
+  test_seduti, test_compenetrazioni, test_tasselli, test_tetti3, test_tetti_vissuti, test_rifcostruito, test_riva, test_scorci,
+  test_strada_dipinta, test_strade3, test_terreno, test_scale_finestre, test_lontano9, test_graffiti passano; test_suolo (arresto_zebra),
+  test_posa (5 NO), test_percorsi (il giro del Mercato), test_tetti4 (stessi NO, riga per riga), test_imperfezioni (42 salti),
+  test_segnaletica (2), test_strade_integre (case fessura), test_costa2 (1) falliscono uguali sulla base.
+- **sonda_incastri** 300 punti: ferme 98, di sbieco 82, strisciano 189, scale ferme a metà 0 — identica a prima.
+- **sonda_partenza**: «tutto ok»; una volta su cinque esce un NO a 0° (0,4 m) dal punto della partenza, anche sulla base prima di ogni modifica.
