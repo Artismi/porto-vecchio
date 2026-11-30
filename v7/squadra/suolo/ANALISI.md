@@ -109,3 +109,7 @@ nel Game Boy), la sonda in pagina (raggi dall'alto sulle mesh vere della scena: 
 - `?vecchiosuolo3` spegne anche questi tre (per la grafica; game.js cammina sui gradini del piede comunque).
 - Prove: test_cotto, test_suolo2, test_pedonale passano; test_posa e test_imperfezioni come prima; sonda_incastri 98/82/189 → 96/80/187, scale
   ferme a metà 0; sonda_partenza «tutto ok». La veste compilata in Chromium (portico, lavatoio, gradone, fontana): nessun errore.
+- **Non fotografato**: la tavola del giro 2 manca. Coi tasselli vecchi la città si costruisce nel browser (13 min per vista) e, dopo l'unione
+  583775d (la camera dei ritocchi), lo zoom delle viste di `suolo_tavola.js` non è più quello di prima (0,5 e 1 stanno addosso al
+  personaggio). Da guardare dopo la cottura: `VISTE='gradone3,1267.3,357.8,0;gradone2,1281.6,356.3,-45;cordolo,1306,345,180;portici,1379,339.5,180'`
+  con lo zoom giusto, contro `Q_GIOCO=vecchiosuolo3` per il prima.
