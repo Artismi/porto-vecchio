@@ -1537,7 +1537,16 @@ var Game = (function () {
   }
 
   // ---------------- DECISIONI ----------------
-  function say(st, n, text, dur) { n.bark = { text, until: st.clock + (dur || 3.4) }; n.barkCd = st.clock + 8; }
+  // [ritocchi] il fumetto si legge (il committente: «oggi non si legge nulla»): dura 1,2 s + 0,06 s a lettera (2-6 s; una durata di scena
+  // oltre i 6 s resta la sua), e chi parla fermo si gira verso chi ascolta (il più vicino entro 3,2 m, fermo anche lui), e quello verso di lui
+  function say(st, n, text, dur) {
+    const L = String(text || '').length, dd = dur > 6 ? dur : Math.max(2, Math.min(6, 1.2 + .06 * L));
+    n.bark = { text, until: st.clock + dd }; n.barkCd = st.clock + 8;
+    if (!st.npcs || n.dead || (n.speedNow || 0) > .3) return;
+    const p = st.player; let b = null, bd = 3.2;
+    for (const k of st.npcs) { if (k === n || k.dead || !!k.inside !== !!n.inside) continue; const d = Math.hypot(k.x - n.x, k.y - n.y); if (d < bd && d > .2) { bd = d; b = k; } }
+    if (!b || (b.speedNow || 0) > .3 || (p && Math.hypot(p.x - n.x, p.y - n.y) < bd)) return;   // chi parla al giocatore resta com'è
+    n.face = Math.atan2(b.y - n.y, b.x - n.x); b.face = Math.atan2(n.y - b.y, n.x - b.x); n.__hd = n.face; b.__hd = b.face; }
   const COMBAT_BARKS = {
     cop: ['Polizia! Getta l\'arma!', 'Fermo o sparo!', 'Centrale, sparatoria in corso!', 'A terra!', 'Centrale, sparatoria! Sì, lo so che è la mia pausa!', 'Ogni proiettile è un modulo da compilare, maledetto!', 'Arrenditi! Ho la suocera a cena, non ho tempo!'],
     squalo: ['Lo Squalo ti saluta!', 'Vieni fuori, Nino!', 'Sei un uomo morto!', 'Te la sei cercata!', 'Nino! Lo Squalo dice che ti vuole bene! Ma deve spararti!', 'Esci, che mia madre mi aspetta per pranzo!'],

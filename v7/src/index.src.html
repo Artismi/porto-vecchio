@@ -81,11 +81,17 @@ button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 /* [apk_finale] I FUMETTI DI SERIE: lo stile D «STRISCIA» scelto dal committente (commedia/fumetti_css/stili.js, S.D): niente nuvola,
    l'inchiostro scuro solo dietro ogni riga (.t, main.js) e il testo chiaro. Quelli sopra restano per ?vecchio (html.pv-vecchio).
    Il selettore lungo vince anche sul nome a 11 px di commedia.js. */
-html:not(.pv-vecchio) #bubbles .bub{background:none;border:0;box-shadow:none;padding:0 0 8px;max-width:200px;color:#F2E7CF;font:500 13.5px/1.42 "Pixelify Sans",sans-serif}
-html:not(.pv-vecchio) #bubbles .bub .t{background:rgba(22,18,27,.86);padding:1px 5px 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone;border-radius:1px 3px 1px 2px;box-shadow:2px 2px 0 rgba(22,18,27,.35)}
-html:not(.pv-vecchio) #bubbles .bub::after{content:"";border:0;left:50%;bottom:0;width:2px;height:8px;transform:translateX(-50%);background:rgba(22,18,27,.86)}
-html:not(.pv-vecchio) #bubbles .bub .who{display:table;margin:0 auto 1px;font:400 8.5px/1 Silkscreen,monospace;letter-spacing:.08em;text-transform:uppercase;color:#16121B;background:#D2C2A6;padding:2px 4px 1px;margin-bottom:1px}
+/* [ritocchi] LE BATTUTE SI LEGGONO (il committente: «oggi non si legge nulla», poi «solo il testo come spunta ora»): il testo da solo sopra la
+   testa, senza blocchi che coprono la scena, a 15 px (14 sul telefono stretto), pieno, col filo d'inchiostro attorno alle lettere e un'ombra
+   morbida (si legge su ogni fondo), al più due righe; il nome piccolo sopra, anche lui solo testo. Le sovrapposizioni le scansa interfaccia.js */
+html:not(.pv-vecchio) #bubbles .bub{background:none;border:0;box-shadow:none;padding:0 0 4px;max-width:min(210px,56vw);color:#FFF6E2;font:600 15px/1.22 "Pixelify Sans",sans-serif;text-align:center;opacity:1;text-shadow:-1px -1px 0 #16121B,1px -1px 0 #16121B,-1px 1px 0 #16121B,1px 1px 0 #16121B,0 -1.5px 0 #16121B,0 1.5px 0 #16121B,-1.5px 0 0 #16121B,1.5px 0 0 #16121B,0 2px 5px rgba(10,8,16,.75)}
+html:not(.pv-vecchio) #bubbles .bub .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;background:none;padding:0 2px;box-shadow:none}
+html:not(.pv-vecchio) #bubbles .bub::after{content:none;display:none}
+html:not(.pv-vecchio) #bubbles .bub .who{display:table;margin:0 auto 1px;font:400 10px/1 Silkscreen,monospace;letter-spacing:.06em;text-transform:uppercase;color:#FFD98A;background:none;padding:0}
 html:not(.pv-vecchio) #bubbles .bub.hot,html:not(.pv-vecchio) #bubbles .bub.rumor{background:none}
+html:not(.pv-vecchio) #bubbles .bub.hot{color:#FFC4C4}
+html:not(.pv-vecchio) #bubbles .bub.rumor{color:#DDE6FF} html:not(.pv-vecchio) #bubbles .bub.rumor .t{font-style:italic}
+@media (max-width:420px){html:not(.pv-vecchio) #bubbles .bub{font-size:14px;max-width:min(190px,58vw)}}
 .tag { position: absolute; transform: translate(-50%, -100%); font-size: 12px; white-space: nowrap; color: var(--fg); text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000; text-align: center; }
 .tag .att { font-family: var(--f-label); font-size: 9px; display: block; }
 .att.good { color: var(--good); } .att.bad { color: var(--blood); } .att.warn { color: var(--amber); } .att.none { color: var(--muted); }

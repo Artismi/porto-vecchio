@@ -13672,10 +13672,13 @@ ${PRATO_PAL}
     // (?telpr=1.5 per un'altra misura, ?telpr=0 com'era): nel Game Boy di traverso sono 380-490 righe invece di 640, il 40-60% dei pixel in
     // meno, e su uno schermo da 6 pollici non si vede (il passo unico e i suoi fili sono già in «pixel stabili», HDR.k). Se c'è margine il
     // regolatore (peso_ritmo.js) sale come prima, fino al lato vero dello schermo
-    const TPR = PHONE ? (q => q ? +q[1] : 1)((typeof location !== 'undefined' ? location.search : '').match(/[?&]telpr=([\d.]+)/)) : 0;
+    // [ritocchi] HD (il committente: «la qualità va resa HD»): la soglia sale a 1,25 px per px CSS (era 1: nel Game Boy 390 righe → 490) e il
+    // regolatore sale fino a 1,5 (TPRMAX, ?telmax=), mai oltre: sopra non si vede sullo schermo da 6 pollici e costa il quadrato
+    const TPR = PHONE ? (q => q ? +q[1] : 1.25)((typeof location !== 'undefined' ? location.search : '').match(/[?&]telpr=([\d.]+)/)) : 0;
+    const TPRMAX = PHONE ? (q => q ? +q[1] : 1.5)((typeof location !== 'undefined' ? location.search : '').match(/[?&]telmax=([\d.]+)/)) : 0;
     // [fluido2] 1 px per px CSS (era 1,25: nel Game Boy 365 righe invece di 456, −36% di pixel), fino a 300 righe se lo schermo è basso
     const LO = TPR > 0 ? Math.max(260, Math.min(640, Math.round(Math.min(cw, ch) * TPR * TELQ.scala))) : 640;
-    HDR.NW = NW; HDR.NH = NH; HDR.ref = Math.min(NL, PHONE ? 640 : 1080); HDR.lo = Math.min(NL, LO); HDR.hi = Math.min(NL, 1080); HDR.kmin = HDR.lo / HDR.hi;
+    HDR.NW = NW; HDR.NH = NH; HDR.ref = Math.min(NL, PHONE ? 640 : 1080); HDR.hi = Math.min(NL, 1080, TPRMAX > 0 ? Math.max(Math.round(Math.min(cw, ch) * TPRMAX), 64) : 1e9); HDR.lo = Math.min(HDR.hi, NL, LO); HDR.kmin = HDR.lo / HDR.hi;
     if (!HDR.iniz) { HDR.iniz = true; if (HD.risdin && PHONE) RES = HDR.kmin; }
     if (TELQ.giu) { TELQ.giu = false; RES = HDR.kmin; }   // [fluido2] la soglia del telefono è scesa (o salita) e si stava sulla soglia: si resta lì   // il profilo leggero parte dalla soglia e sale se c'è margine (peso_ritmo.js)
     let L;
@@ -13724,7 +13727,7 @@ ${PRATO_PAL}
           vec3 mn = min(min(p00, p10), min(p01, p11)), mx = max(max(p00, p10), max(p01, p11));
           vec3 bl = T(vUv); float dl = dot(c - bl, vec3(.299, .587, .114));
           c = clamp(c + dl * k, mn, mx);
-          vec2 fp = floor(vUv * dst); c += (fract(sin(dot(fp + fract(tm) * 61., vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;
+          vec2 fp = floor(vUv * dst); c += (fract(sin(dot(fp, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;   /* [ritocchi] fermo fra i fotogrammi */
           gl_FragColor = vec4(c, 1.); }`,
       depthTest: false, depthWrite: false, toneMapped: false });
     UPS.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), UPS.mat));
@@ -15304,7 +15307,8 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
             // (3) l'inchiostro e il bordo dalla profondità: d2 = la seconda differenza dell'inverso (su un piano zero a ogni distanza e pendenza)
             highp float i0 = 1. / fd0; float sil = 0., cre = 0., rimv = 0., r = lkI.x * s5 * mix(1., .55, lon), pa = 2. * fN.w / src.y;
             for (int j = 0; j < 6; j++) {
-              vec2 dv = (j == 0 || j == 4 ? vec2(1., 0.) : j == 1 || j == 5 ? vec2(0., 1.) : j == 2 ? vec2(.7071, .7071) : vec2(.7071, -.7071)) * e * (j > 3 ? r * .5 : r);
+              vec2 du = (j == 0 || j == 4 ? vec2(1., 0.) : j == 1 || j == 5 ? vec2(0., 1.) : j == 2 ? vec2(.7071, .7071) : vec2(.7071, -.7071)) * (j > 3 ? r * .5 : r);
+              vec2 dv = floor(abs(du) + .5) * sign(du) * e;   /* [ritocchi] lo scarto a pixel interi: le letture cadono sul centro del texel (la profondità è senza filtro), il contorno non striscia né sfarfalla quando la camera scorre di mezzo pixel */
               highp float ip = 1. / fD(vUv + dv), im = 1. / fD(vUv - dv), d2 = (ip + im - 2. * i0) / i0;
               float ok = 1. - smoothstep(.008, .02, abs(d2));
               sil = max(sil, smoothstep(.012, .045, d2));   /* il fondo accanto a una cosa più vicina: la sagoma, fuori dalla cosa */
@@ -15312,7 +15316,7 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
               rimv = max(rimv, smoothstep(.012, .045, -d2) * (.3 + .7 * max(0., dot(normalize(dv * src) * sign(im - ip), lkO.zw)))); }   /* il bordo della cosa davanti, più forte dal lato della luce */
             float bold = 0.;
             for (int j = 0; j < 4; j++) {   /* l'inchiostro spesso attorno ai mezzi (la categoria data dal gioco, 5·1) */
-              highp vec2 qb = vUv + vec2(j == 0 ? 1. : j == 1 ? -1. : 0., j == 2 ? 1. : j == 3 ? -1. : 0.) * e * r * lkI.w;
+              highp vec2 qb = vUv + vec2(j == 0 ? 1. : j == 1 ? -1. : 0., j == 2 ? 1. : j == 3 ? -1. : 0.) * e * floor(r * lkI.w + .5);   /* [ritocchi] a pixel interi: la categoria letta fra due texel (filtrata) cambiava a ogni mezzo pixel */
               float vb = floor(texture2D(t, qb).a * 35. + .5); bold = max(bold, smoothstep(1.04, 1.1, fd0 / fD(qb)) * step(abs(vb - 31.), .5)); }
             // il bordo di luce
             c += lkR.rgb * rimv * lkR.w * (1. - lon) * (1. - fSky) * (1. - .5 * Y);
@@ -15335,7 +15339,7 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
           c += fx.y * vec3(.9, .2, .3);
           float asp = src.x / src.y, bw = max(0., (1. - (4. / 3.) / asp) * .5) * lb.y, b = step(vUv0.y, lb.x * .11) + step(1. - lb.x * .11, vUv0.y) + step(vUv0.x, bw) + step(1. - bw, vUv0.x);   // [ad] le bande sullo schermo vero: dritte
           c = mix(c, vec3(0.), clamp(b, 0., 1.)) * (1. - fx.z);
-          c += (fract(sin(dot(gl_FragCoord.xy + fract(tm) * 61., vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;   // contro le bande degli 8 bit
+          c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;   // contro le bande degli 8 bit   // [ritocchi] fermo: il rumore che cambiava a ogni fotogramma faceva brulicare i bordi
           gl_FragColor = vec4(c, 1.); }`,
       depthTest: false, depthWrite: false, toneMapped: false });
     if (STILE.url) SGP.mat.extensions.derivatives = true;   // [fumetto] le fasce del lontano (fwidth) anche in WebGL1; senza ?stile il programma resta quello di prima

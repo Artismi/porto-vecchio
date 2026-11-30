@@ -81,11 +81,17 @@ button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 /* [apk_finale] I FUMETTI DI SERIE: lo stile D «STRISCIA» scelto dal committente (commedia/fumetti_css/stili.js, S.D): niente nuvola,
    l'inchiostro scuro solo dietro ogni riga (.t, main.js) e il testo chiaro. Quelli sopra restano per ?vecchio (html.pv-vecchio).
    Il selettore lungo vince anche sul nome a 11 px di commedia.js. */
-html:not(.pv-vecchio) #bubbles .bub{background:none;border:0;box-shadow:none;padding:0 0 8px;max-width:200px;color:#F2E7CF;font:500 13.5px/1.42 "Pixelify Sans",sans-serif}
-html:not(.pv-vecchio) #bubbles .bub .t{background:rgba(22,18,27,.86);padding:1px 5px 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone;border-radius:1px 3px 1px 2px;box-shadow:2px 2px 0 rgba(22,18,27,.35)}
-html:not(.pv-vecchio) #bubbles .bub::after{content:"";border:0;left:50%;bottom:0;width:2px;height:8px;transform:translateX(-50%);background:rgba(22,18,27,.86)}
-html:not(.pv-vecchio) #bubbles .bub .who{display:table;margin:0 auto 1px;font:400 8.5px/1 Silkscreen,monospace;letter-spacing:.08em;text-transform:uppercase;color:#16121B;background:#D2C2A6;padding:2px 4px 1px;margin-bottom:1px}
+/* [ritocchi] LE BATTUTE SI LEGGONO (il committente: «oggi non si legge nulla», poi «solo il testo come spunta ora»): il testo da solo sopra la
+   testa, senza blocchi che coprono la scena, a 15 px (14 sul telefono stretto), pieno, col filo d'inchiostro attorno alle lettere e un'ombra
+   morbida (si legge su ogni fondo), al più due righe; il nome piccolo sopra, anche lui solo testo. Le sovrapposizioni le scansa interfaccia.js */
+html:not(.pv-vecchio) #bubbles .bub{background:none;border:0;box-shadow:none;padding:0 0 4px;max-width:min(210px,56vw);color:#FFF6E2;font:600 15px/1.22 "Pixelify Sans",sans-serif;text-align:center;opacity:1;text-shadow:-1px -1px 0 #16121B,1px -1px 0 #16121B,-1px 1px 0 #16121B,1px 1px 0 #16121B,0 -1.5px 0 #16121B,0 1.5px 0 #16121B,-1.5px 0 0 #16121B,1.5px 0 0 #16121B,0 2px 5px rgba(10,8,16,.75)}
+html:not(.pv-vecchio) #bubbles .bub .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;background:none;padding:0 2px;box-shadow:none}
+html:not(.pv-vecchio) #bubbles .bub::after{content:none;display:none}
+html:not(.pv-vecchio) #bubbles .bub .who{display:table;margin:0 auto 1px;font:400 10px/1 Silkscreen,monospace;letter-spacing:.06em;text-transform:uppercase;color:#FFD98A;background:none;padding:0}
 html:not(.pv-vecchio) #bubbles .bub.hot,html:not(.pv-vecchio) #bubbles .bub.rumor{background:none}
+html:not(.pv-vecchio) #bubbles .bub.hot{color:#FFC4C4}
+html:not(.pv-vecchio) #bubbles .bub.rumor{color:#DDE6FF} html:not(.pv-vecchio) #bubbles .bub.rumor .t{font-style:italic}
+@media (max-width:420px){html:not(.pv-vecchio) #bubbles .bub{font-size:14px;max-width:min(190px,58vw)}}
 .tag { position: absolute; transform: translate(-50%, -100%); font-size: 12px; white-space: nowrap; color: var(--fg); text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000; text-align: center; }
 .tag .att { font-family: var(--f-label); font-size: 9px; display: block; }
 .att.good { color: var(--good); } .att.bad { color: var(--blood); } .att.warn { color: var(--amber); } .att.none { color: var(--muted); }
@@ -24045,8 +24051,8 @@ if (typeof module !== 'undefined') module.exports = Arredo3D;
 <script>window.PV_NUOVA = (function () { try { const q = location.search; if (/[?&]vecchia/.test(q)) return false; return true; } catch (e) { return true; } })();</script>
 <!-- [cotto] il mondo cotto nella build (strumenti/cuoci.js, lo chiama build.py): la mappa e la rete dei tetti già calcolate. Se il file
      manca o ha un'altra impronta dei sorgenti, o con ?cuoci=0, il gioco calcola come prima (src/cotto.js) -->
-<script>window.PV_IMPRONTA_MONDO = '0c4ed286f0ec7a1b';</script>
-<script>window.PV_IMPRONTA_TASS = 'b2523e0b00441b72';</script>   <!-- [tasselli] l'impronta della città a tasselli (build.py): tasselli/indice.json deve avere la stessa -->
+<script>window.PV_IMPRONTA_MONDO = '6e32b3c121c065a2';</script>
+<script>window.PV_IMPRONTA_TASS = 'daaa6c6f43cfbac1';</script>   <!-- [tasselli] l'impronta della città a tasselli (build.py): tasselli/indice.json deve avere la stessa -->
 <!-- [dieta] il file cotto letto come testo (una richiesta sincrona), non come <script>: lo script di 24 MB restava in memoria per sempre
      (il sorgente in V8 e la copia nella cache delle risorse, ~70 MB). Le due stringhe (i punti in JSON, il blocco in base64) si leggono
      e il testo si butta. Se la richiesta non va (file://) si torna al <script> di prima -->
@@ -36473,7 +36479,16 @@ var Game = (function () {
   }
 
   // ---------------- DECISIONI ----------------
-  function say(st, n, text, dur) { n.bark = { text, until: st.clock + (dur || 3.4) }; n.barkCd = st.clock + 8; }
+  // [ritocchi] il fumetto si legge (il committente: «oggi non si legge nulla»): dura 1,2 s + 0,06 s a lettera (2-6 s; una durata di scena
+  // oltre i 6 s resta la sua), e chi parla fermo si gira verso chi ascolta (il più vicino entro 3,2 m, fermo anche lui), e quello verso di lui
+  function say(st, n, text, dur) {
+    const L = String(text || '').length, dd = dur > 6 ? dur : Math.max(2, Math.min(6, 1.2 + .06 * L));
+    n.bark = { text, until: st.clock + dd }; n.barkCd = st.clock + 8;
+    if (!st.npcs || n.dead || (n.speedNow || 0) > .3) return;
+    const p = st.player; let b = null, bd = 3.2;
+    for (const k of st.npcs) { if (k === n || k.dead || !!k.inside !== !!n.inside) continue; const d = Math.hypot(k.x - n.x, k.y - n.y); if (d < bd && d > .2) { bd = d; b = k; } }
+    if (!b || (b.speedNow || 0) > .3 || (p && Math.hypot(p.x - n.x, p.y - n.y) < bd)) return;   // chi parla al giocatore resta com'è
+    n.face = Math.atan2(b.y - n.y, b.x - n.x); b.face = Math.atan2(n.y - b.y, n.x - b.x); n.__hd = n.face; b.__hd = b.face; }
   const COMBAT_BARKS = {
     cop: ['Polizia! Getta l\'arma!', 'Fermo o sparo!', 'Centrale, sparatoria in corso!', 'A terra!', 'Centrale, sparatoria! Sì, lo so che è la mia pausa!', 'Ogni proiettile è un modulo da compilare, maledetto!', 'Arrenditi! Ho la suocera a cena, non ho tempo!'],
     squalo: ['Lo Squalo ti saluta!', 'Vieni fuori, Nino!', 'Sei un uomo morto!', 'Te la sei cercata!', 'Nino! Lo Squalo dice che ti vuole bene! Ma deve spararti!', 'Esci, che mia madre mi aspetta per pranzo!'],
@@ -90895,10 +90910,13 @@ ${PRATO_PAL}
     // (?telpr=1.5 per un'altra misura, ?telpr=0 com'era): nel Game Boy di traverso sono 380-490 righe invece di 640, il 40-60% dei pixel in
     // meno, e su uno schermo da 6 pollici non si vede (il passo unico e i suoi fili sono già in «pixel stabili», HDR.k). Se c'è margine il
     // regolatore (peso_ritmo.js) sale come prima, fino al lato vero dello schermo
-    const TPR = PHONE ? (q => q ? +q[1] : 1)((typeof location !== 'undefined' ? location.search : '').match(/[?&]telpr=([\d.]+)/)) : 0;
+    // [ritocchi] HD (il committente: «la qualità va resa HD»): la soglia sale a 1,25 px per px CSS (era 1: nel Game Boy 390 righe → 490) e il
+    // regolatore sale fino a 1,5 (TPRMAX, ?telmax=), mai oltre: sopra non si vede sullo schermo da 6 pollici e costa il quadrato
+    const TPR = PHONE ? (q => q ? +q[1] : 1.25)((typeof location !== 'undefined' ? location.search : '').match(/[?&]telpr=([\d.]+)/)) : 0;
+    const TPRMAX = PHONE ? (q => q ? +q[1] : 1.5)((typeof location !== 'undefined' ? location.search : '').match(/[?&]telmax=([\d.]+)/)) : 0;
     // [fluido2] 1 px per px CSS (era 1,25: nel Game Boy 365 righe invece di 456, −36% di pixel), fino a 300 righe se lo schermo è basso
     const LO = TPR > 0 ? Math.max(260, Math.min(640, Math.round(Math.min(cw, ch) * TPR * TELQ.scala))) : 640;
-    HDR.NW = NW; HDR.NH = NH; HDR.ref = Math.min(NL, PHONE ? 640 : 1080); HDR.lo = Math.min(NL, LO); HDR.hi = Math.min(NL, 1080); HDR.kmin = HDR.lo / HDR.hi;
+    HDR.NW = NW; HDR.NH = NH; HDR.ref = Math.min(NL, PHONE ? 640 : 1080); HDR.hi = Math.min(NL, 1080, TPRMAX > 0 ? Math.max(Math.round(Math.min(cw, ch) * TPRMAX), 64) : 1e9); HDR.lo = Math.min(HDR.hi, NL, LO); HDR.kmin = HDR.lo / HDR.hi;
     if (!HDR.iniz) { HDR.iniz = true; if (HD.risdin && PHONE) RES = HDR.kmin; }
     if (TELQ.giu) { TELQ.giu = false; RES = HDR.kmin; }   // [fluido2] la soglia del telefono è scesa (o salita) e si stava sulla soglia: si resta lì   // il profilo leggero parte dalla soglia e sale se c'è margine (peso_ritmo.js)
     let L;
@@ -90947,7 +90965,7 @@ ${PRATO_PAL}
           vec3 mn = min(min(p00, p10), min(p01, p11)), mx = max(max(p00, p10), max(p01, p11));
           vec3 bl = T(vUv); float dl = dot(c - bl, vec3(.299, .587, .114));
           c = clamp(c + dl * k, mn, mx);
-          vec2 fp = floor(vUv * dst); c += (fract(sin(dot(fp + fract(tm) * 61., vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;
+          vec2 fp = floor(vUv * dst); c += (fract(sin(dot(fp, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;   /* [ritocchi] fermo fra i fotogrammi */
           gl_FragColor = vec4(c, 1.); }`,
       depthTest: false, depthWrite: false, toneMapped: false });
     UPS.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), UPS.mat));
@@ -92527,7 +92545,8 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
             // (3) l'inchiostro e il bordo dalla profondità: d2 = la seconda differenza dell'inverso (su un piano zero a ogni distanza e pendenza)
             highp float i0 = 1. / fd0; float sil = 0., cre = 0., rimv = 0., r = lkI.x * s5 * mix(1., .55, lon), pa = 2. * fN.w / src.y;
             for (int j = 0; j < 6; j++) {
-              vec2 dv = (j == 0 || j == 4 ? vec2(1., 0.) : j == 1 || j == 5 ? vec2(0., 1.) : j == 2 ? vec2(.7071, .7071) : vec2(.7071, -.7071)) * e * (j > 3 ? r * .5 : r);
+              vec2 du = (j == 0 || j == 4 ? vec2(1., 0.) : j == 1 || j == 5 ? vec2(0., 1.) : j == 2 ? vec2(.7071, .7071) : vec2(.7071, -.7071)) * (j > 3 ? r * .5 : r);
+              vec2 dv = floor(abs(du) + .5) * sign(du) * e;   /* [ritocchi] lo scarto a pixel interi: le letture cadono sul centro del texel (la profondità è senza filtro), il contorno non striscia né sfarfalla quando la camera scorre di mezzo pixel */
               highp float ip = 1. / fD(vUv + dv), im = 1. / fD(vUv - dv), d2 = (ip + im - 2. * i0) / i0;
               float ok = 1. - smoothstep(.008, .02, abs(d2));
               sil = max(sil, smoothstep(.012, .045, d2));   /* il fondo accanto a una cosa più vicina: la sagoma, fuori dalla cosa */
@@ -92535,7 +92554,7 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
               rimv = max(rimv, smoothstep(.012, .045, -d2) * (.3 + .7 * max(0., dot(normalize(dv * src) * sign(im - ip), lkO.zw)))); }   /* il bordo della cosa davanti, più forte dal lato della luce */
             float bold = 0.;
             for (int j = 0; j < 4; j++) {   /* l'inchiostro spesso attorno ai mezzi (la categoria data dal gioco, 5·1) */
-              highp vec2 qb = vUv + vec2(j == 0 ? 1. : j == 1 ? -1. : 0., j == 2 ? 1. : j == 3 ? -1. : 0.) * e * r * lkI.w;
+              highp vec2 qb = vUv + vec2(j == 0 ? 1. : j == 1 ? -1. : 0., j == 2 ? 1. : j == 3 ? -1. : 0.) * e * floor(r * lkI.w + .5);   /* [ritocchi] a pixel interi: la categoria letta fra due texel (filtrata) cambiava a ogni mezzo pixel */
               float vb = floor(texture2D(t, qb).a * 35. + .5); bold = max(bold, smoothstep(1.04, 1.1, fd0 / fD(qb)) * step(abs(vb - 31.), .5)); }
             // il bordo di luce
             c += lkR.rgb * rimv * lkR.w * (1. - lon) * (1. - fSky) * (1. - .5 * Y);
@@ -92558,7 +92577,7 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
           c += fx.y * vec3(.9, .2, .3);
           float asp = src.x / src.y, bw = max(0., (1. - (4. / 3.) / asp) * .5) * lb.y, b = step(vUv0.y, lb.x * .11) + step(1. - lb.x * .11, vUv0.y) + step(vUv0.x, bw) + step(1. - bw, vUv0.x);   // [ad] le bande sullo schermo vero: dritte
           c = mix(c, vec3(0.), clamp(b, 0., 1.)) * (1. - fx.z);
-          c += (fract(sin(dot(gl_FragCoord.xy + fract(tm) * 61., vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;   // contro le bande degli 8 bit
+          c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;   // contro le bande degli 8 bit   // [ritocchi] fermo: il rumore che cambiava a ogni fotogramma faceva brulicare i bordi
           gl_FragColor = vec4(c, 1.); }`,
       depthTest: false, depthWrite: false, toneMapped: false });
     if (STILE.url) SGP.mat.extensions.derivatives = true;   // [fumetto] le fasce del lontano (fwidth) anche in WebGL1; senza ?stile il programma resta quello di prima
@@ -105744,7 +105763,7 @@ if (typeof module !== 'undefined') module.exports = Orienta;
       const sx = pr.x * W, sy = pr.y * H;
       if (n.bark && n.bark.until > st.clock && d < 26) {
         const hot = ['affronta', 'insegue', 'fugge', 'combatte'].includes(n.action.name) || n.framedAngry; const rum = /^Hai sentito/.test(n.bark.text);
-        put('bub', n, d, 'bub' + (hot ? ' hot' : rum ? ' rumor' : ''), `<span class="who">${esc(n.first)}</span><span class="t">${esc(n.bark.text)}</span>`, sx, sy - 6, { hot: hot ? 1 : 0 });
+        put('bub', n, d, 'bub' + (hot ? ' hot' : rum ? ' rumor' : ''), `<span class="who">${esc(n.first)}</span><span class="t">${esc(n.bark.text)}</span>`, sx, sy - 6, { hot: hot ? 1 : 0, len: String(n.bark.text).length, nl: String(n.first || '').length });   // [ritocchi] len, nl: la misura stimata per non sovrapporre le battute (interfaccia.js)
         return;
       }
       const pm = n.mem.filter(m => m.actor === 'player');
@@ -107108,7 +107127,7 @@ var RisaccaUI = (function () {
      1. L'OBIETTIVO di adesso: l'unico segno sempre in vista (la riga in alto a sinistra, il diamante nel mondo, la freccia a bordo
         schermo quando è fuori, il segnaposto sulla minimappa). Non lo tocca questo file: sta in orienta.js, main.js e render.js.
      2. I SUGGERIMENTI d'azione (le chip E/T/F): solo quando sei a portata e servono (G.context, com'era).
-     3. I SEGNI SULLA GENTE: il fumetto di chi parla (al più 3, al telefono 2, entro 22 m), il nome con l'umore solo di chi hai
+     3. I SEGNI SULLA GENTE: il fumetto di chi parla (al più 6, i più vicini, entro 24 m: [ritocchi]), il nome con l'umore solo di chi hai
         accanto (al più 2, entro 4,5 m), le icone (!! e ✚ pericolo entro 22 m; ! visto, ? sentito, € comprato entro 14 m; al più 3;
         il «+» degli amici non c'è più: il colore sulla minimappa dice già chi ti vuole bene). Nessuno copre il protagonista.
      4. I NOMI DEI POSTI: mai sempre accesi. Il nome di una casa compare piccolo, in alto a sinistra, quando entri (2,6 s), quando
@@ -107126,7 +107145,7 @@ var Interfaccia = (function () {
     // le etichette di risacca_ui.js: il raggio per tipo (m) e quante insieme; le porte non ci sono più (vedi luogo)
     etichette: { max: 4, raggio: { base: 25, space: 15, site: 25, lot: 8, tg: 30, off: 30, wave: 10, mural: 12, mem: 12 }, memVicino: 5.5 },
     // la gente (main.js drawBubbles)
-    npc: { fumetti: 3, fumettiTel: 2, fumettoR: 22, nomi: 2, nomeR: 4.5, icone: 3, iconaR: 14, pericoloR: 22, amici: false },
+    npc: { fumetti: 6, fumettiTel: 6, fumettoR: 24, nomi: 2, nomeR: 4.5, icone: 3, iconaR: 14, pericoloR: 22, amici: false },
     // la cronaca
     avvisi: { max: 2, maxTel: 1, coda: 3, min: 2.6, max_s: 6.5, perCar: 1 / 16 },
     // il nome del posto: quanto resta entrando, la porta davanti (m, coseno dello sguardo)
@@ -107161,6 +107180,18 @@ body.if-on #rs-indoor { display: none !important; }
   // C: [{ k: 'bub'|'tag'|'ico', d, cls, html, sx, sy, hot, ico }] → la scelta, con le posizioni spostate fuori dal protagonista.
   // pl: la scatola del protagonista sullo schermo { x0, x1, y0, y1 } (px) o null
   const PRI = { fear: 0, seen: 1, heard: 2, bribe: 3, friend: 4 };
+  // [ritocchi] le battute non si sovrappongono: la scatola stimata (15 px, al più due righe, larga al più 210 px, il nome sopra); dalla più
+  // vicina al giocatore, ognuna che tocca una già messa sale sopra di lei (e se uscisse dallo schermo in alto si lascia fuori)
+  const PXL = 7.4, BW = 210, LH = 18;
+  function scatola(c) { const n = c.len || 20, w = Math.min(BW, n * PXL + 8), r = Math.min(2, Math.max(1, Math.ceil(n * PXL / BW))), h = r * LH + 15; return { w: Math.max(w, (c.nl || 6) * 8), h }; }
+  function scansa(bub) {
+    const messi = [];
+    bub.forEach(c => { const B = scatola(c); let y = c.sy;
+      for (let giro = 0; giro < 8; giro++) { const o = messi.find(m => Math.abs(m.x - c.sx) < (m.w + B.w) / 2 + 4 && y > m.y - m.h - 2 && y - B.h < m.y + 2); if (!o) break; y = o.y - o.h - 3; }
+      c.sy = y; if (y - B.h < 0) c.fuori = true; else messi.push({ x: c.sx, y, w: B.w, h: B.h }); });
+    for (let i = bub.length - 1; i >= 0; i--) if (bub[i].fuori) bub.splice(i, 1);
+  }
+  I.__scansa = scansa;
   I.scegliGente = function (C, pl) {
     const N = CFG.npc, out = [];
     const bub = C.filter(c => c.k === 'bub' && c.d < N.fumettoR).sort((a, b) => (b.hot - a.hot) || a.d - b.d).slice(0, tel() ? N.fumettiTel : N.fumetti);
@@ -107173,7 +107204,8 @@ body.if-on #rs-indoor { display: none !important; }
     const conNome = new Set(tag.map(c => c.n));
     out.push(...bub, ...tag, ...ico.filter(c => !conNome.has(c.n)));
     if (pl) out.forEach(c => { if (c.sx > pl.x0 - 30 && c.sx < pl.x1 + 30 && c.sy > pl.y0 && c.sy - (c.k === 'bub' ? 40 : 18) < pl.y1) c.sy = pl.y0 - 4; });   // sopra la testa, mai sul corpo
-    return out;
+    scansa(bub);
+    return out.filter(c => !c.fuori);
   };
 
   // ---------------- LE ETICHETTE NEL MONDO (risacca_ui.js) ----------------

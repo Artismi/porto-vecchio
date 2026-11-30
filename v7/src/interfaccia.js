@@ -5,7 +5,7 @@
      1. L'OBIETTIVO di adesso: l'unico segno sempre in vista (la riga in alto a sinistra, il diamante nel mondo, la freccia a bordo
         schermo quando è fuori, il segnaposto sulla minimappa). Non lo tocca questo file: sta in orienta.js, main.js e render.js.
      2. I SUGGERIMENTI d'azione (le chip E/T/F): solo quando sei a portata e servono (G.context, com'era).
-     3. I SEGNI SULLA GENTE: il fumetto di chi parla (al più 3, al telefono 2, entro 22 m), il nome con l'umore solo di chi hai
+     3. I SEGNI SULLA GENTE: il fumetto di chi parla (al più 6, i più vicini, entro 24 m: [ritocchi]), il nome con l'umore solo di chi hai
         accanto (al più 2, entro 4,5 m), le icone (!! e ✚ pericolo entro 22 m; ! visto, ? sentito, € comprato entro 14 m; al più 3;
         il «+» degli amici non c'è più: il colore sulla minimappa dice già chi ti vuole bene). Nessuno copre il protagonista.
      4. I NOMI DEI POSTI: mai sempre accesi. Il nome di una casa compare piccolo, in alto a sinistra, quando entri (2,6 s), quando
@@ -23,7 +23,7 @@ var Interfaccia = (function () {
     // le etichette di risacca_ui.js: il raggio per tipo (m) e quante insieme; le porte non ci sono più (vedi luogo)
     etichette: { max: 4, raggio: { base: 25, space: 15, site: 25, lot: 8, tg: 30, off: 30, wave: 10, mural: 12, mem: 12 }, memVicino: 5.5 },
     // la gente (main.js drawBubbles)
-    npc: { fumetti: 3, fumettiTel: 2, fumettoR: 22, nomi: 2, nomeR: 4.5, icone: 3, iconaR: 14, pericoloR: 22, amici: false },
+    npc: { fumetti: 6, fumettiTel: 6, fumettoR: 24, nomi: 2, nomeR: 4.5, icone: 3, iconaR: 14, pericoloR: 22, amici: false },
     // la cronaca
     avvisi: { max: 2, maxTel: 1, coda: 3, min: 2.6, max_s: 6.5, perCar: 1 / 16 },
     // il nome del posto: quanto resta entrando, la porta davanti (m, coseno dello sguardo)
@@ -58,6 +58,18 @@ body.if-on #rs-indoor { display: none !important; }
   // C: [{ k: 'bub'|'tag'|'ico', d, cls, html, sx, sy, hot, ico }] → la scelta, con le posizioni spostate fuori dal protagonista.
   // pl: la scatola del protagonista sullo schermo { x0, x1, y0, y1 } (px) o null
   const PRI = { fear: 0, seen: 1, heard: 2, bribe: 3, friend: 4 };
+  // [ritocchi] le battute non si sovrappongono: la scatola stimata (15 px, al più due righe, larga al più 210 px, il nome sopra); dalla più
+  // vicina al giocatore, ognuna che tocca una già messa sale sopra di lei (e se uscisse dallo schermo in alto si lascia fuori)
+  const PXL = 7.4, BW = 210, LH = 18;
+  function scatola(c) { const n = c.len || 20, w = Math.min(BW, n * PXL + 8), r = Math.min(2, Math.max(1, Math.ceil(n * PXL / BW))), h = r * LH + 15; return { w: Math.max(w, (c.nl || 6) * 8), h }; }
+  function scansa(bub) {
+    const messi = [];
+    bub.forEach(c => { const B = scatola(c); let y = c.sy;
+      for (let giro = 0; giro < 8; giro++) { const o = messi.find(m => Math.abs(m.x - c.sx) < (m.w + B.w) / 2 + 4 && y > m.y - m.h - 2 && y - B.h < m.y + 2); if (!o) break; y = o.y - o.h - 3; }
+      c.sy = y; if (y - B.h < 0) c.fuori = true; else messi.push({ x: c.sx, y, w: B.w, h: B.h }); });
+    for (let i = bub.length - 1; i >= 0; i--) if (bub[i].fuori) bub.splice(i, 1);
+  }
+  I.__scansa = scansa;
   I.scegliGente = function (C, pl) {
     const N = CFG.npc, out = [];
     const bub = C.filter(c => c.k === 'bub' && c.d < N.fumettoR).sort((a, b) => (b.hot - a.hot) || a.d - b.d).slice(0, tel() ? N.fumettiTel : N.fumetti);
@@ -70,7 +82,8 @@ body.if-on #rs-indoor { display: none !important; }
     const conNome = new Set(tag.map(c => c.n));
     out.push(...bub, ...tag, ...ico.filter(c => !conNome.has(c.n)));
     if (pl) out.forEach(c => { if (c.sx > pl.x0 - 30 && c.sx < pl.x1 + 30 && c.sy > pl.y0 && c.sy - (c.k === 'bub' ? 40 : 18) < pl.y1) c.sy = pl.y0 - 4; });   // sopra la testa, mai sul corpo
-    return out;
+    scansa(bub);
+    return out.filter(c => !c.fuori);
   };
 
   // ---------------- LE ETICHETTE NEL MONDO (risacca_ui.js) ----------------
