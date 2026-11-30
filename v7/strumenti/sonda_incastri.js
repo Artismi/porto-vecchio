@@ -14,7 +14,7 @@
 const SV = require('./sonda_vita.js'); SV.carica();
 if (!process.env.NOCINEMA) global.Cinema = require('../src/cinema.js');
 const G = global.Game, W = global.World, TS = W.TS, GW = W.GW, GH = W.GH;
-const N = +(process.argv[2] || 400), SEME = +(process.argv[3] || 7);
+const N = +(process.argv[2] || 400), SEME = +(process.argv[3] || 7), dt0 = .05;
 const st = G.create(1), p = st.player;
 st.npcs.length = 0;   // le persone fuori: si misura la casa, non la folla
 const V0 = st.vehicles.slice(); st.vehicles.length = 0;
@@ -36,6 +36,29 @@ const sulla = (s, x, y) => { const c = Math.cos(s.rot), sn = Math.sin(s.rot), dx
 const puntiScala = [];
 for (const s of SCALE) { const c = Math.cos(s.rot), sn = Math.sin(s.rot), pw = (lx, lz) => [s.x + lx * c + lz * sn, s.y - lx * sn + lz * c];
   for (const f of [.35, .65]) for (const g of [.15, .5, .85]) { const [x, y] = pw(s.x0 + (s.x1 - s.x0) * f, s.z0 + (s.z1 - s.z0) * g); if (G.walkM(x, y)) puntiScala.push([x, y, s]); } }
+// [ritocchi] --bmx: LA BMX. Da ogni punto, il muso in 8 direzioni e la levetta (come main.js sul telefono e sul Game Boy: «verso dove spingi»,
+// la spinta a 0,8) in 8 direzioni libere per 3 m; dopo 2,5 s è «incastrata» se lungo la levetta ha fatto meno di 1 m. Stampa e esce
+if (process.argv.includes('--bmx')) {
+  const ang = a => Math.atan2(Math.sin(a), Math.cos(a)), B = { n: 0, ferme: 0, poco: 0, peggiori: [], perMuso: {} };
+  const libera = (x, y, an) => { for (let d = .5; d <= 3; d += .25) if (!G.walkM(x + Math.cos(an) * d, y + Math.sin(an) * d)) return false; return true; };
+  for (const [x0, y0] of punti) for (let h = 0; h < 8; h++) for (let j = 0; j < 8; j++) {
+    const ah = h * Math.PI / 4, aw = j * Math.PI / 4 + Math.PI / 8; if (!libera(x0, y0, aw)) continue;
+    st.vehicles.length = 0; p.x = x0; p.y = y0; p.face = ah; p.vx = p.vy = 0; p.vehicle = null; p.indoor = null; p.lv = null; p.path = []; p.stun = 0; p.jz = 0; p.jvz = 0; p.kbx = p.kby = 0; st.hitstop = 0; st.slowmo = 0;
+    const r0 = G.bmx(st); if (!r0 || !r0.ok) continue; const v = st.vehicles.find(q => q.id === p.vehicle); if (!v || !G.vehicleFree || !G.vehicleFree(v, v.x, v.y, v.ang)) { p.vehicle = null; continue; }
+    for (let i = 0; i < 2.5 / dt0; i++) { const vv = st.vehicles.find(q => q.id === p.vehicle); if (!vv) break; const d = ang(aw - vv.ang);
+      G.step(st, dt0, { x: 0, y: 0, aim: p.face, drive: { want: aw, verso: true, thr: .8, steer: Math.max(-1, Math.min(1, d * 1.8)), acc: 1.7 } }); if (st.over) st.over = null; }
+    const dx = p.x - x0, dy = p.y - y0, lungo = dx * Math.cos(aw) + dy * Math.sin(aw); B.n++;
+    if (lungo < 1) { B.ferme++; B.perMuso[Math.round(Math.abs(ang(aw - ah)) * 180 / Math.PI / 45) * 45] = (B.perMuso[Math.round(Math.abs(ang(aw - ah)) * 180 / Math.PI / 45) * 45] || 0) + 1; B.peggiori.push([+x0.toFixed(1), +y0.toFixed(1), h * 45, Math.round(aw * 180 / Math.PI), +lungo.toFixed(2)]); }
+    else if (lungo < 2.5) B.poco++;
+    if (p.vehicle) { const vv = st.vehicles.find(q => q.id === p.vehicle); if (vv) G.exitVehicle ? G.exitVehicle(st) : null; p.vehicle = null; }
+  }
+  const pc = (a, b) => (b ? (100 * a / b).toFixed(1) : '0') + '%';
+  console.log(`incastri BMX: ${punti.length} punti, ${B.n} prove (muso × levetta libera per 3 m, 2,5 s)`);
+  console.log(`  incastrate (< 1 m lungo la levetta)  ${B.ferme}  ${pc(B.ferme, B.n)}   per scarto muso-levetta: ${JSON.stringify(B.perMuso)}`);
+  console.log(`  lente (1-2,5 m)                      ${B.poco}  ${pc(B.poco, B.n)}`);
+  if (process.argv.includes('--peggiori')) console.log(JSON.stringify(B.peggiori.slice(0, 60)));
+  process.exit(0);
+}
 const DIR = 16, T = 1.5, dt = .05, R = { n: 0, fermo: 0, striscia: 0, sbieco: 0, scaleN: 0, scaleMezzo: 0, peggiori: [] };
 for (const [x0, y0] of punti) {
   const dis = [];

@@ -908,7 +908,7 @@
       const sx = pr.x * W, sy = pr.y * H;
       if (n.bark && n.bark.until > st.clock && d < 26) {
         const hot = ['affronta', 'insegue', 'fugge', 'combatte'].includes(n.action.name) || n.framedAngry; const rum = /^Hai sentito/.test(n.bark.text);
-        put('bub', n, d, 'bub' + (hot ? ' hot' : rum ? ' rumor' : ''), `<span class="who">${esc(n.first)}</span><span class="t">${esc(n.bark.text)}</span>`, sx, sy - 6, { hot: hot ? 1 : 0 });
+        put('bub', n, d, 'bub' + (hot ? ' hot' : rum ? ' rumor' : ''), `<span class="who">${esc(n.first)}</span><span class="t">${esc(n.bark.text)}</span>`, sx, sy - 6, { hot: hot ? 1 : 0, len: String(n.bark.text).length, nl: String(n.first || '').length });   // [ritocchi] len, nl: la misura stimata per non sovrapporre le battute (interfaccia.js)
         return;
       }
       const pm = n.mem.filter(m => m.actor === 'player');

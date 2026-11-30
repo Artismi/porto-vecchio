@@ -81,11 +81,17 @@ button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 /* [apk_finale] I FUMETTI DI SERIE: lo stile D «STRISCIA» scelto dal committente (commedia/fumetti_css/stili.js, S.D): niente nuvola,
    l'inchiostro scuro solo dietro ogni riga (.t, main.js) e il testo chiaro. Quelli sopra restano per ?vecchio (html.pv-vecchio).
    Il selettore lungo vince anche sul nome a 11 px di commedia.js. */
-html:not(.pv-vecchio) #bubbles .bub{background:none;border:0;box-shadow:none;padding:0 0 8px;max-width:200px;color:#F2E7CF;font:500 13.5px/1.42 "Pixelify Sans",sans-serif}
-html:not(.pv-vecchio) #bubbles .bub .t{background:rgba(22,18,27,.86);padding:1px 5px 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone;border-radius:1px 3px 1px 2px;box-shadow:2px 2px 0 rgba(22,18,27,.35)}
-html:not(.pv-vecchio) #bubbles .bub::after{content:"";border:0;left:50%;bottom:0;width:2px;height:8px;transform:translateX(-50%);background:rgba(22,18,27,.86)}
-html:not(.pv-vecchio) #bubbles .bub .who{display:table;margin:0 auto 1px;font:400 8.5px/1 Silkscreen,monospace;letter-spacing:.08em;text-transform:uppercase;color:#16121B;background:#D2C2A6;padding:2px 4px 1px;margin-bottom:1px}
+/* [ritocchi] LE BATTUTE SI LEGGONO (il committente: «oggi non si legge nulla», poi «solo il testo come spunta ora»): il testo da solo sopra la
+   testa, senza blocchi che coprono la scena, a 15 px (14 sul telefono stretto), pieno, col filo d'inchiostro attorno alle lettere e un'ombra
+   morbida (si legge su ogni fondo), al più due righe; il nome piccolo sopra, anche lui solo testo. Le sovrapposizioni le scansa interfaccia.js */
+html:not(.pv-vecchio) #bubbles .bub{background:none;border:0;box-shadow:none;padding:0 0 4px;max-width:min(210px,56vw);color:#FFF6E2;font:600 15px/1.22 "Pixelify Sans",sans-serif;text-align:center;opacity:1;text-shadow:-1px -1px 0 #16121B,1px -1px 0 #16121B,-1px 1px 0 #16121B,1px 1px 0 #16121B,0 -1.5px 0 #16121B,0 1.5px 0 #16121B,-1.5px 0 0 #16121B,1.5px 0 0 #16121B,0 2px 5px rgba(10,8,16,.75)}
+html:not(.pv-vecchio) #bubbles .bub .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;background:none;padding:0 2px;box-shadow:none}
+html:not(.pv-vecchio) #bubbles .bub::after{content:none;display:none}
+html:not(.pv-vecchio) #bubbles .bub .who{display:table;margin:0 auto 1px;font:400 10px/1 Silkscreen,monospace;letter-spacing:.06em;text-transform:uppercase;color:#FFD98A;background:none;padding:0}
 html:not(.pv-vecchio) #bubbles .bub.hot,html:not(.pv-vecchio) #bubbles .bub.rumor{background:none}
+html:not(.pv-vecchio) #bubbles .bub.hot{color:#FFC4C4}
+html:not(.pv-vecchio) #bubbles .bub.rumor{color:#DDE6FF} html:not(.pv-vecchio) #bubbles .bub.rumor .t{font-style:italic}
+@media (max-width:420px){html:not(.pv-vecchio) #bubbles .bub{font-size:14px;max-width:min(190px,58vw)}}
 .tag { position: absolute; transform: translate(-50%, -100%); font-size: 12px; white-space: nowrap; color: var(--fg); text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000; text-align: center; }
 .tag .att { font-family: var(--f-label); font-size: 9px; display: block; }
 .att.good { color: var(--good); } .att.bad { color: var(--blood); } .att.warn { color: var(--amber); } .att.none { color: var(--muted); }
@@ -24053,8 +24059,8 @@ if (typeof module !== 'undefined') module.exports = Arredo3D;
 <script>window.PV_NUOVA = (function () { try { const q = location.search; if (/[?&]vecchia/.test(q)) return false; return true; } catch (e) { return true; } })();</script>
 <!-- [cotto] il mondo cotto nella build (strumenti/cuoci.js, lo chiama build.py): la mappa e la rete dei tetti già calcolate. Se il file
      manca o ha un'altra impronta dei sorgenti, o con ?cuoci=0, il gioco calcola come prima (src/cotto.js) -->
-<script>window.PV_IMPRONTA_MONDO = '495c831f5df3123b';</script>
-<script>window.PV_IMPRONTA_TASS = '66c7ce3e8a3c9a81';</script>   <!-- [tasselli] l'impronta della città a tasselli (build.py): tasselli/indice.json deve avere la stessa -->
+<script>window.PV_IMPRONTA_MONDO = '293a1c7e11543d51';</script>
+<script>window.PV_IMPRONTA_TASS = '9768b7becc64d081';</script>   <!-- [tasselli] l'impronta della città a tasselli (build.py): tasselli/indice.json deve avere la stessa -->
 <!-- [dieta] il file cotto letto come testo (una richiesta sincrona), non come <script>: lo script di 24 MB restava in memoria per sempre
      (il sorgente in V8 e la copia nella cache delle risorse, ~70 MB). Le due stringhe (i punti in JSON, il blocco in base64) si leggono
      e il testo si butta. Se la richiesta non va (file://) si torna al <script> di prima -->
@@ -35244,6 +35250,22 @@ var Game = (function () {
     }
     return best;
   }
+  // [ritocchi] CAMMINANDO VERSO UNA PORTA SI ENTRA (il committente: «se si cammina verso una porta come per entrare si entra anche senza
+  // click»): la levetta spinta (oltre un terzo) verso la facciata dietro la porta entro 35°, il personaggio girato verso di lei entro 35°,
+  // a meno di 1,25 m dal centro della casella della porta, per 0,25 s di fila: come il tasto Entra. Mai sul mezzo, sullo skate, in acqua,
+  // sui livelli (tetti, sotto terra), né andando a un punto cliccato (lì vale la porta cliccata). Passare accanto o di sbieco non apre
+  const PORTA_CAMMINO = { cos: Math.cos(35 * Math.PI / 180), d: 1.25, t: .25, lev: .35 };
+  function portaCammino(st, p, ix, iy, dt, inp) {
+    const l = Math.hypot(ix || 0, iy || 0);
+    if (l < PORTA_CAMMINO.lev || p.vehicle || p.lv || p.indoor || p.swim || (p.sk && p.sk.on) || p.stun > 0 || (inp && (inp.door != null || inp.noDoor === true))) { p.__porta = null; return false; }
+    const D = doorFront(st, [ix, iy], null, PORTA_CAMMINO.cos);
+    const fx = Math.cos(p.face), fy = Math.sin(p.face);
+    const guarda = D && D.d < PORTA_CAMMINO.d && (() => { const b = W0.BUILDINGS[D.bi], ux = clamp(D.x, b.x * TS, (b.x + b.w) * TS) - p.x, uy = clamp(D.y, b.y * TS, (b.y + b.h) * TS) - p.y, ul = Math.hypot(ux, uy) || 1; return (ux * fx + uy * fy) / ul > PORTA_CAMMINO.cos; })();
+    if (!guarda) { p.__porta = null; return false; }
+    const P = p.__porta && p.__porta.bi === D.bi && p.__porta.shop === D.shop ? p.__porta : (p.__porta = { bi: D.bi, shop: D.shop, t: 0 });
+    P.t += dt; if (P.t < PORTA_CAMMINO.t) return false;
+    p.__porta = null; const ok = enterBuilding(st, D.bi, D.shop); if (ok) { p.vx = p.vy = 0; } return ok;
+  }
   const entNear = (L, o) => L.ent2 && (!L.ent || Math.hypot(o.x - L.ent2.in[0], o.y - L.ent2.in[1]) < Math.hypot(o.x - L.ent.in[0], o.y - L.ent.in[1])) ? L.ent2 : L.ent;
   function enterBuilding(st, bi, shop) {
     const p = st.player, b = W0.BUILDINGS[bi]; if (!INT || !b || p.vehicle) return false;
@@ -36497,7 +36519,16 @@ var Game = (function () {
   }
 
   // ---------------- DECISIONI ----------------
-  function say(st, n, text, dur) { n.bark = { text, until: st.clock + (dur || 3.4) }; n.barkCd = st.clock + 8; }
+  // [ritocchi] il fumetto si legge (il committente: «oggi non si legge nulla»): dura 1,2 s + 0,06 s a lettera (2-6 s; una durata di scena
+  // oltre i 6 s resta la sua), e chi parla fermo si gira verso chi ascolta (il più vicino entro 3,2 m, fermo anche lui), e quello verso di lui
+  function say(st, n, text, dur) {
+    const L = String(text || '').length, dd = dur > 6 ? dur : Math.max(2, Math.min(6, 1.2 + .06 * L));
+    n.bark = { text, until: st.clock + dd }; n.barkCd = st.clock + 8;
+    if (!st.npcs || n.dead || (n.speedNow || 0) > .3) return;
+    const p = st.player; let b = null, bd = 3.2;
+    for (const k of st.npcs) { if (k === n || k.dead || !!k.inside !== !!n.inside) continue; const d = Math.hypot(k.x - n.x, k.y - n.y); if (d < bd && d > .2) { bd = d; b = k; } }
+    if (!b || (b.speedNow || 0) > .3 || (p && Math.hypot(p.x - n.x, p.y - n.y) < bd)) return;   // chi parla al giocatore resta com'è
+    n.face = Math.atan2(b.y - n.y, b.x - n.x); b.face = Math.atan2(n.y - b.y, n.x - b.x); n.__hd = n.face; b.__hd = b.face; }
   const COMBAT_BARKS = {
     cop: ['Polizia! Getta l\'arma!', 'Fermo o sparo!', 'Centrale, sparatoria in corso!', 'A terra!', 'Centrale, sparatoria! Sì, lo so che è la mia pausa!', 'Ogni proiettile è un modulo da compilare, maledetto!', 'Arrenditi! Ho la suocera a cena, non ho tempo!'],
     squalo: ['Lo Squalo ti saluta!', 'Vieni fuori, Nino!', 'Sei un uomo morto!', 'Te la sei cercata!', 'Nino! Lo Squalo dice che ti vuole bene! Ma deve spararti!', 'Esci, che mia madre mi aspetta per pranzo!'],
@@ -36964,7 +36995,7 @@ var Game = (function () {
         // 'porta'; sul telefono e sul Game Boy il pulsante Entra). Non serve più sbattere contro il muro (hitWall): alcune case della città
         // nuova hanno la casella dietro la porta senza muro (la casa bi 489, larga una casella) e lì non si entrava mai
         const D = doorFront(st, [ix, iy], inp.door, .35); if (D) enterBuilding(st, D.bi, D.shop);   // [botteghe] la porta della bottega o il portone
-      }
+      } else if (!p.lv) portaCammino(st, p, ix, iy, dt, inp);   // [ritocchi] camminando verso la porta si entra
       const back = inp.aim !== undefined && Math.abs(angDiff(Math.atan2(iy, ix), inp.aim)) > 2.2;
       const ta = inp.aim !== undefined ? inp.aim : Math.atan2(iy, ix); p.face += angDiff(ta, p.face) * (1 - Math.exp(-dt * 28)); p.speed = back ? -sp : sp;   // [fluido] girarsi non dipende dai fotogrammi (1 - e^-k·dt) ed è svelto: un dietrofront in ~0,1 s (prima ~0,2 s e più lento coi fotogrammi lunghi)
     } else { p.speed = 0; if (inp.aim !== undefined) p.face += angDiff(inp.aim, p.face) * (1 - Math.exp(-dt * 14)); }   // [fluido]
@@ -36994,6 +37025,7 @@ var Game = (function () {
     p.vx = vx; p.vy = vy; p.swim = !p.indoor && !p.lv && seaM(p.x, p.y);
     if (l > 0) { const LVm = typeof Livelli !== 'undefined' ? Livelli : null; if (LVm) LVm.moved(st, ix / l, iy / l, hitWall);   // [monte] le scale a pioli, i tetti: i livelli sanno dove si sale
       if (inp.door !== undefined && inp.door !== null && !p.lv) { const D = doorFront(st, [ix, iy], inp.door, .35); if (D) enterBuilding(st, D.bi, D.shop); } }   // [porte] solo dalla porta cliccata
+    if (!p.indoor) portaCammino(st, p, ix, iy, dt, inp);   // [ritocchi] camminando verso la porta si entra
     const sn = Math.hypot(vx, vy), vd = Math.atan2(vy, vx);
     const ta = inp.aim !== undefined ? inp.aim : l > 0 ? Math.atan2(iy, ix) : sn > .3 ? vd : null;
     if (ta !== null) { const d = angDiff(ta, p.face), w = C8.on ? Math.max(14, K.giro - K.giroV * sn) : Math.max(8, 20 - 1.6 * sn), st1 = d * (1 - Math.exp(-dt * (C8.on ? K.giroK : l > 0 || sn > .3 ? 22 : 14))); p.face += Math.sign(st1) * Math.min(Math.abs(st1), w * dt); }   // girarsi ha un tetto che scende con la velocità   // [controlli8] più svelto
@@ -37448,9 +37480,7 @@ var Game = (function () {
       if (VK[v.kind].pocket && isFinite(d.want) && !p.jz && typeof Cinema !== 'undefined' && Cinema.F.scivola) {   // [cinema] LA BMX CHE GIRA CONTRO IL MURO: la levetta (telefono, Game Boy) chiede di tornare indietro e la bici è piano (o ferma contro l'ostacolo): si gira sul posto alzando la ruota dietro, come col clic (prima sterzava in tondo contro il muro)
         const off = angDiff(d.want, v.ang), spd = Math.abs(fwd(v)), contro = v.cont && st.clock - v.cont.t < .3;
         const giri = v.pivot && st.clock - v.pivot < .12;   // già girando: si gira finché il muso è quasi dove vuoi (niente ripartenza di sbieco)
-        if (Math.abs(off) > (giri ? .4 : contro ? .9 : 1.3) && spd < (contro || giri ? 4.5 : 3.2)) { const r = Math.sign(off) * Math.min(Math.abs(off), 6 * dt);
-          if (vehicleFree(v, v.x, v.y, v.ang + r)) v.ang += r;
-          else for (const b of [.1, .2, .3]) { const bx = v.x - Math.cos(v.ang) * b, by = v.y - Math.sin(v.ang) * b; if (vehicleFree(v, bx, by, v.ang + r)) { v.x = bx; v.y = by; v.ang += r; break; } }   // il muso nel muro: un saltello indietro e si gira
+        if (Math.abs(off) > (giri ? .4 : contro ? .9 : 1.3) && spd < (contro || giri ? 4.5 : 3.2) && !(v.pivotNo && st.clock - v.pivotNo < .9) && giraBmx(st, v, d.want, 6, dt)) {
           v.vx = v.vy = 0; v.speed = 0; v.w = 0; v.pivot = st.clock; if (v.sb) { v.sb.t = 0; v.sb.rev = 0; v.sb.px = undefined; }   // la manovra all'indietro di sblocca non parte mentre si gira
           vehicleMotion(st, v, dt, null, 0, true, false, false, 0); p.x = v.x; p.y = v.y; p.face = v.ang; p.speed = v.speed; return; } }
       if (d.assist && d.thr > 0 && !d.hb && spd0 > 6 && Math.abs(sIn) < .05) sIn += roadMagnet(v);   // calamita leggera: la strada tira l'auto dritta
@@ -37468,7 +37498,7 @@ var Game = (function () {
       v.pace = inp.pace ? PACE_BMX[inp.pace] : 1; v.pedal = thr > 0 && !p.jz;
       if (GUIDA2 && want !== null && !p.jz) {   // [guida2] col clic: la meta dietro (o di lato, piano) si gira sul posto alzando la ruota dietro, invece di girare in tondo contro il muro
         const off = angDiff(want, v.ang), spd = Math.abs(fwd(v));
-        if (Math.abs(off) > 1.3 && spd < 3.2) { const r = Math.sign(off) * Math.min(Math.abs(off), 5 * dt); if (vehicleFree(v, v.x, v.y, v.ang + r)) v.ang += r; v.w = 0; v.pivot = st.clock;
+        if (Math.abs(off) > 1.3 && spd < 3.2 && !(v.pivotNo && st.clock - v.pivotNo < .9) && giraBmx(st, v, want, 5, dt)) { v.w = 0; v.pivot = st.clock;
           vehicleMotion(st, v, dt, null, 0, true, false, false, 0); p.x = v.x; p.y = v.y; p.face = v.ang; p.speed = v.speed; return; }
         if (inp.left !== undefined) v.pace = Math.min(v.pace, clamp(.3 + inp.left * .09, .3, 1));   // vicino alla meta si rallenta (prima ci girava attorno)
         if (Math.abs(off) > .55) v.pace = Math.min(v.pace, .5);
@@ -37478,6 +37508,22 @@ var Game = (function () {
     vehicleMotion(st, v, dt, rev ? null : want, thr, inp.back && v.speed >= 1.2, inp.sprint, inp.brake);
     p.x = v.x; p.y = v.y; p.face = v.ang; p.speed = v.speed;
     runOver(st, v, 'player');
+  }
+  // [ritocchi] LA BMX GIRATA SUL POSTO (il committente: «la bici a volte si incastra ancora un po'»): si gira verso want a rate rad/s; se la
+  // posa girata tocca, un saltello indietro (0,1-0,3 m); se non basta (il vicolo più stretto della bici: fra i due versi le pose di traverso
+  // toccano tutte, e prima si restava fermi per sempre a spingere), la bici si alza e si gira in aria verso la posa libera più vicina alla
+  // levetta (entro 30°, spostata al più 0,35 m), a 9 rad/s. Se nemmeno quella c'è: false, e per 0,9 s niente giro sul posto (v.pivotNo): la
+  // levetta torna gas e sterzo, e la manovra di sblocca può partire
+  function giraBmx(st, v, want, rate, dt) {
+    const off = angDiff(want, v.ang), r = Math.sign(off) * Math.min(Math.abs(off), rate * dt);
+    if (vehicleFree(v, v.x, v.y, v.ang + r)) { v.ang += r; v.hopT = 0; return true; }
+    for (const b of [.1, .2, .3]) { const bx = v.x - Math.cos(v.ang) * b, by = v.y - Math.sin(v.ang) * b; if (vehicleFree(v, bx, by, v.ang + r)) { v.x = bx; v.y = by; v.ang += r; return true; } }   // il muso nel muro: un saltello indietro e si gira
+    let M = v.hop && Math.abs(angDiff(v.hop.want, want)) < .05 && vehicleFree(v, v.hop.x, v.hop.y, v.hop.a) ? v.hop : null;
+    if (!M) { cerca: for (const sr of [0, .12, .25, .35]) for (let k = 0; k < (sr ? 8 : 1); k++) for (const da of [0, .15, -.15, .3, -.3, .5, -.5]) {
+      const x = v.x + Math.cos(k * Math.PI / 4) * sr, y = v.y + Math.sin(k * Math.PI / 4) * sr, a = want + da; if (vehicleFree(v, x, y, a)) { M = { x, y, a, want }; break cerca; } } }
+    if (!M || Math.abs(angDiff(M.a, v.ang)) < 1e-3) { v.hop = null; v.pivotNo = st.clock; return false; }
+    v.hop = M; const dA = angDiff(M.a, v.ang), q = Math.min(1, 9 * dt / Math.abs(dA)); v.ang += dA * q; v.x += (M.x - v.x) * q; v.y += (M.y - v.y) * q; v.hopT = (v.hopT || 0) + dt;
+    if (q >= 1) v.hop = null; return true;
   }
   // [guida2] L'USCITA DAGLI INCASTRI: gas (o retro) tenuto e il mezzo sotto mezzo metro al secondo per un secondo: fa da solo 0,9 s di manovra
   // nel verso opposto, girando il muso verso il lato dove c'è più spazio. Poi il comando torna al giocatore
@@ -38796,7 +38842,7 @@ var Game = (function () {
 
   return {
     TS, GW, GH, WW, WH, T, OX, MAP, BUILDINGS, propHit, glassFront, npcThrow, PLACES, LABEL, NEG, SEV, JOBS, WEAPONS, VK, PICKUP_LABEL, DEBT, START_T, END_T, PLAYER_NAME,
-    tileAt, walkT, walkM, driveM, novAt, NOV, taglia, muroM, barriera, quotaScala, quotaSuolo, SUP, FIX_SUOLO2, BLK, LINK, tryMove, seaM, boatM, bIndex, create, step, act, bmx, jumpHold, fire, reload, switchWeapon, context, talk, talkChoice, jobTarget, knowers, reputation, opinions, hostile, pickupVisible,
+    PORTA_CAMMINO, tileAt, walkT, walkM, driveM, novAt, NOV, taglia, muroM, barriera, quotaScala, quotaSuolo, SUP, FIX_SUOLO2, BLK, LINK, tryMove, seaM, boatM, bIndex, create, step, act, bmx, jumpHold, fire, reload, switchWeapon, context, talk, talkChoice, jobTarget, knowers, reputation, opinions, hostile, pickupVisible,
     attitude, opSpingi, cervello, CATENA, RANGHI, CERVELLI, enterBuilding, exitBuilding, DOOR_OF, DOORS_AT, doorFront, actionKey, SHOP_T, INT, wanted: wantedLevel, wantedLevel, priceFor, clockStr, hour, day, dayName, isNight, nameOf, byId, fresh, weight, visionRange, canSee, nearestNpc, nearestVehicle,
     verbPast, youVerb, rumorText, tono, worstAboutPlayer, hoursLeft, findPath, vehicleName,
     GUIDA2, SCIVOLA, pilota, pathR, isTheft, bmxTrick, BT, sblocca, vehicleFree,   // [guida2]
@@ -73987,8 +74033,13 @@ var Cinema = (function () {
     // la camera a piedi: CALMA → AZIONE (camera7.js K: arm, pitch, vfov, ahead, recent*, yawT)
     // [prova sul telefono, 1.7-regia] «troppo lontano a piedi»: il braccio da 10,6 a 8,2 m in pace (e da 7,6 a 6,4 in azione); il ricentro
     // e lo yaw svelti come camera7 (0,12 s): la camera non resta indietro rispetto alla levetta
-    calma: { arm: 8.2, pitch: 30 * D, vfov: 46, recentAfter: 2, recentMax: 90 * D, yawT: .12, ahead: 1.5 },
-    azione: { arm: 6.4, pitch: 24 * D, vfov: 55, recentAfter: .9, recentMax: 160 * D, yawT: .08, ahead: 2.4 },
+    // [ritocchi] il committente: «quando muovi la camminata a destra e a sinistra deve influenzare anche la visuale in modo che si guardi
+    // sempre dove sta andando il personaggio»: la vista va dietro la marcia più svelta (recentK 2,2/s: ~0,5 s, esponenziale, niente oltre;
+    // fino a 110°/s, la partenza piano in 0,35 s), dopo 0,3 s di via tenuta (segui.tieni, era 1 s di camera7 K8.recentHold), e guarda più
+    // avanti di lato (segui.lato: il 60% dello sguardo avanti, era il 30%); la levetta destra (GIRA GUARDA) la ferma 2,5 s (era 2)
+    calma: { arm: 8.2, pitch: 30 * D, vfov: 46, recentAfter: 2.5, recentMax: 110 * D, yawT: .12, ahead: 1.5, recentK: 2.2, recentRamp: .35 },
+    azione: { arm: 6.4, pitch: 24 * D, vfov: 55, recentAfter: .9, recentMax: 160 * D, yawT: .08, ahead: 2.4, recentK: 2.2, recentRamp: .35 },
+    segui: { tieni: .3, lato: .6 },
     // IL MURO: con la bomboletta (o il pennarello) in mano la camera scende e guarda la parete davanti (la cornice gialla al centro dello
     // schermo cade sul muro, non sul selciato); il ricentro svelto: girandoti verso un altro muro la camera ti viene dietro
     muro: { arm: 5.6, pitch: 13 * D, vfov: 50, recentAfter: .5, recentMax: 150 * D, yawT: .1, ahead: 1.2 }, muroT: .5,
@@ -74075,7 +74126,7 @@ var Cinema = (function () {
     if (!F.camera || !base) return base;
     const spray = !!(p && !p.vehicle && (p.hand === 'bomboletta' || p.hand === 'pennarello')), now = S.tempo;
     S.muro = S.muro === undefined ? 0 : S.muro; const dm = Math.min(.25, Math.max(0, now - (S.muroT0 || now))); S.muroT0 = now; S.muro += ((spray ? 1 : 0) - S.muro) * (1 - Math.exp(-dm * 3 / K.muroT));
-    if (K8) { if (K8.__ahead0 === undefined) K8.__ahead0 = K8.ahead; K8.ahead = lerp(K8.__ahead0, K.azione.ahead, liscia(S.v)); }   // [controlli8] lo sguardo avanti di camera7 sta in K8
+    if (K8) { if (K8.__ahead0 === undefined) K8.__ahead0 = K8.ahead; K8.ahead = lerp(K8.__ahead0, K.azione.ahead, liscia(S.v)); K8.recentHold = K.segui.tieni; K8.aheadLat = K.segui.lato; }   // [ritocchi] la vista segue la marcia   // [controlli8] lo sguardo avanti di camera7 sta in K8
     if (K7.base !== base) { K7.base = base; K7.k = Object.assign({}, base); }
     const k = K7.k, t = liscia(S.v), C = K.calma, A = K.azione;
     for (const n in C) k[n] = lerp(C[n], A[n], t);
@@ -90924,10 +90975,13 @@ ${PRATO_PAL}
     // (?telpr=1.5 per un'altra misura, ?telpr=0 com'era): nel Game Boy di traverso sono 380-490 righe invece di 640, il 40-60% dei pixel in
     // meno, e su uno schermo da 6 pollici non si vede (il passo unico e i suoi fili sono già in «pixel stabili», HDR.k). Se c'è margine il
     // regolatore (peso_ritmo.js) sale come prima, fino al lato vero dello schermo
-    const TPR = PHONE ? (q => q ? +q[1] : 1)((typeof location !== 'undefined' ? location.search : '').match(/[?&]telpr=([\d.]+)/)) : 0;
+    // [ritocchi] HD (il committente: «la qualità va resa HD»): la soglia sale a 1,25 px per px CSS (era 1: nel Game Boy 390 righe → 490) e il
+    // regolatore sale fino a 1,5 (TPRMAX, ?telmax=), mai oltre: sopra non si vede sullo schermo da 6 pollici e costa il quadrato
+    const TPR = PHONE ? (q => q ? +q[1] : 1.25)((typeof location !== 'undefined' ? location.search : '').match(/[?&]telpr=([\d.]+)/)) : 0;
+    const TPRMAX = PHONE ? (q => q ? +q[1] : 1.5)((typeof location !== 'undefined' ? location.search : '').match(/[?&]telmax=([\d.]+)/)) : 0;
     // [fluido2] 1 px per px CSS (era 1,25: nel Game Boy 365 righe invece di 456, −36% di pixel), fino a 300 righe se lo schermo è basso
     const LO = TPR > 0 ? Math.max(260, Math.min(640, Math.round(Math.min(cw, ch) * TPR * TELQ.scala))) : 640;
-    HDR.NW = NW; HDR.NH = NH; HDR.ref = Math.min(NL, PHONE ? 640 : 1080); HDR.lo = Math.min(NL, LO); HDR.hi = Math.min(NL, 1080); HDR.kmin = HDR.lo / HDR.hi;
+    HDR.NW = NW; HDR.NH = NH; HDR.ref = Math.min(NL, PHONE ? 640 : 1080); HDR.hi = Math.min(NL, 1080, TPRMAX > 0 ? Math.max(Math.round(Math.min(cw, ch) * TPRMAX), 64) : 1e9); HDR.lo = Math.min(HDR.hi, NL, LO); HDR.kmin = HDR.lo / HDR.hi;
     if (!HDR.iniz) { HDR.iniz = true; if (HD.risdin && PHONE) RES = HDR.kmin; }
     if (TELQ.giu) { TELQ.giu = false; RES = HDR.kmin; }   // [fluido2] la soglia del telefono è scesa (o salita) e si stava sulla soglia: si resta lì   // il profilo leggero parte dalla soglia e sale se c'è margine (peso_ritmo.js)
     let L;
@@ -90976,7 +91030,7 @@ ${PRATO_PAL}
           vec3 mn = min(min(p00, p10), min(p01, p11)), mx = max(max(p00, p10), max(p01, p11));
           vec3 bl = T(vUv); float dl = dot(c - bl, vec3(.299, .587, .114));
           c = clamp(c + dl * k, mn, mx);
-          vec2 fp = floor(vUv * dst); c += (fract(sin(dot(fp + fract(tm) * 61., vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;
+          vec2 fp = floor(vUv * dst); c += (fract(sin(dot(fp, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;   /* [ritocchi] fermo fra i fotogrammi */
           gl_FragColor = vec4(c, 1.); }`,
       depthTest: false, depthWrite: false, toneMapped: false });
     UPS.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), UPS.mat));
@@ -92003,7 +92057,7 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
       fragmentShader: (PRO.look ? '#define SG_PRO\n' : '') + (AAA.on ? '#define SG_AAA\n' : '') + (PRO.prof ? '#define SG_PROD\nprecision highp float;' : 'precision mediump float;') + (PHONE ? '\n#define SG_TEL' : '') + (NIT.on && PRO.look ? '\n#define SG_NIT' : '') + (LOOK.on ? '\n#define SG_LOOK' : '') + (PELL.on ? '\n#define SG_STR' : '') + (AD.on ? '\n#define SG_AD' : '') + (CAT.on ? '\n#define SG_CAT' : '') + ((PHONE || LOWQ.on) && !msaaHD() ? '\n#define SG_FXAA' : '') + (msaaHD() ? '\n#define SG_HDAA' : '') + (DIR.on ? '\n#define SG_DIR' : '') + (PFD.on ? '\n#define SG_PFD' : '') + (STILE.url ? '\n#define SG_STILE' : '') + (LKD.on ? '\n#define SG_LK' : '') + `
         uniform float fI;   // [fumetto] passo 2: l'inchiostro unico (1), com'era (0)
 #define PV_INK vec3(.086, .071, .106)
-        uniform sampler2D t; uniform vec2 src; uniform vec3 sh; uniform vec3 hi; uniform vec4 gK; uniform vec4 gN; uniform vec4 fx; uniform vec2 lb; uniform float tm; varying vec2 vUv0; uniform vec4 gS; uniform vec4 cK; uniform vec4 cL; uniform vec4 dI; uniform float rv; uniform float cT; uniform vec4 dV; uniform vec4 dW; uniform vec4 dF;   // rv: [riv] lo stato della rivoluzione (1 strada, 0 regime)   // gS: [strada] rigonfiamento, pellicola; cK, cL: [cat] la gerarchia e le linee per categoria
+        uniform sampler2D t; uniform vec2 src; uniform vec3 sh; uniform vec3 hi; uniform vec4 gK; uniform vec4 gN; uniform vec4 fx; uniform vec2 lb; uniform float tm; varying highp vec2 vUv0; uniform vec4 gS; uniform vec4 cK; uniform vec4 cL; uniform vec4 dI; uniform float rv; uniform float cT; uniform vec4 dV; uniform vec4 dW; uniform vec4 dF;   // rv: [riv] lo stato della rivoluzione (1 strada, 0 regime)   // gS: [strada] rigonfiamento, pellicola; cK, cL: [cat] la gerarchia e le linee per categoria
         // gK: saturazione, contrasto, vignetta, nitidezza; gN: neri, colore pieno; fx: ferita, lampo, buio, grigio; lb: bande, colonne
 #ifdef SG_PRO
         uniform vec4 pT; uniform vec4 pI; uniform vec4 pV;
@@ -92035,12 +92089,12 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
            del personaggio); fB: filo (forza, soglia, px che il fondo dura, metri dove è a metà); fC: piede (forza, quota max, distanza max, -);
            fH: il colore dell'aria; fXr, fYr, fZr: le righe della camera (vista → mondo) */
         uniform highp sampler2D fT; uniform highp vec4 fN; uniform vec2 fQ; uniform vec4 fP; uniform vec2 fE; uniform vec4 fA; uniform vec4 fB; uniform vec4 fC; uniform vec3 fH; uniform highp vec4 fXr; uniform highp vec4 fYr; uniform highp vec4 fZr;
-        highp float fD(vec2 q){ highp float z = texture2D(fT, q).r * 2. - 1.; return 2. * fN.x * fN.y / (fN.y + fN.x - z * (fN.y - fN.x)); }   /* la distanza lungo l'asse (m) */
-        highp vec3 fW(vec2 q, highp float d){ highp vec3 v = vec3((q * 2. - 1.) * fN.zw * d, -d); return vec3(dot(fXr.xyz, v) + fXr.w, dot(fYr.xyz, v) + fYr.w, dot(fZr.xyz, v) + fZr.w); }   /* il punto nel mondo */
+        highp float fD(highp vec2 q){ highp float z = texture2D(fT, q).r * 2. - 1.; return 2. * fN.x * fN.y / (fN.y + fN.x - z * (fN.y - fN.x)); }   /* la distanza lungo l'asse (m) */
+        highp vec3 fW(highp vec2 q, highp float d){ highp vec3 v = vec3((q * 2. - 1.) * fN.zw * d, -d); return vec3(dot(fXr.xyz, v) + fXr.w, dot(fYr.xyz, v) + fYr.w, dot(fZr.xyz, v) + fZr.w); }   /* il punto nel mondo */
 #ifdef SG_STILE
         uniform vec4 sV; uniform vec4 sW;   /* [stile] le varianti B e C (ANALISI_STILE2.md); a zero il passo di A, identico */
         uniform vec4 sE; uniform vec4 eK[20]; uniform highp vec3 eO; uniform sampler2D eD; uniform vec4 eT; uniform vec4 eS; uniform sampler2D eMk;   /* eT: sotto quanti px@1080 di spessore niente inchiostro, sotto quanti di lunghezza niente, il filo di luce, la fascia */   /* [fumetto2] E «la via di mezzo» (BIBBIA_STILE.md): a sE.x = 0 niente */
-        float ePm(vec2 q){ float a = texture2D(t, q).a; return smoothstep(.665, .68, a) * (1. - smoothstep(.835, .85, a)); }   /* [fumetto2] quanto q è persona: la categoria 4 nell'alfa, letta filtrata (continua fra i pixel: il contorno vettoriale) */
+        float ePm(highp vec2 q){ float a = texture2D(t, q).a; return smoothstep(.665, .68, a) * (1. - smoothstep(.835, .85, a)); }   /* [fumetto2] quanto q è persona: la categoria 4 nell'alfa, letta filtrata (continua fra i pixel: il contorno vettoriale) */
         float eRig(highp float x, float s5){ highp float g = max(fwidth(x), 1e-5); float ot = clamp(floor(log2(1. / (g * 12. * s5))) + 1., 0., 4.); highp float xx = x * exp2(ot); g *= exp2(ot);
           float dp = abs(fract(xx + .5) - .5) / g; return (1. - smoothstep(.7 * s5 - .5, .7 * s5 + .5, dp)) * smoothstep(5. * s5, 7. * s5, 1. / g); }   /* [fumetto2] una famiglia di righe: passo 6-12 px a 540 righe (ottave annidate), riga 1,4 px antialiasata, svanisce sotto 5 px */
 #ifdef SG_LK
@@ -92053,12 +92107,12 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
 #define fAcc vec2(.8, .9)
 #endif
         void main(){
-          vec2 vUv = vUv0;
+          highp vec2 vUv = vUv0;   /* [ritocchi] le coordinate in highp: in mediump (il passo del telefono) vUv a 11 bit cadeva fra le righe della tela, la profondità letta una riga accanto faceva l'inchiostro a righe orizzontali sul suolo lontano e le facciate a blocchi */
 #ifdef SG_STR
-          { vec2 q0 = vUv0 - .5; vec2 qa = q0 * vec2(src.x / src.y, 1.); float r2 = dot(qa, qa) / (.25 * (src.x * src.x / (src.y * src.y)) + .25);   // [strada] il rigonfiamento: il centro si gonfia, gli angoli fermi
+          { highp vec2 q0 = vUv0 - .5; vec2 qa = q0 * vec2(src.x / src.y, 1.); float r2 = dot(qa, qa) / (.25 * (src.x * src.x / (src.y * src.y)) + .25);   // [strada] il rigonfiamento: il centro si gonfia, gli angoli fermi
             vUv = .5 + q0 * (1. - gS.x * (1. - r2)); }
 #endif
-          vec2 e = 1. / src; vec3 c = texture2D(t, vUv).rgb; float shp = gK.w;
+          highp vec2 e = 1. / src; vec3 c = texture2D(t, vUv).rgb; float shp = gK.w;
 #ifdef SG_FXAA
           {   /* [vettore] FXAA (Lottes): nel profilo leggero la scena è senza multicampionamento e ingrandita, gli spigoli facevano la scaletta */
             vec3 cNW = texture2D(t, vUv + vec2(-1., -1.) * e).rgb, cNE = texture2D(t, vUv + vec2(1., -1.) * e).rgb, cSW = texture2D(t, vUv + vec2(-1., 1.) * e).rgb, cSE = texture2D(t, vUv + vec2(1., 1.) * e).rgb;
@@ -92316,7 +92370,7 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
               if (wS > .5) {   /* [profondita2] IL PIEDE FISICO: il suolo si scurisce solo se la cosa appena sopra sullo schermo sta davvero lì, a meno di fC.z m nel
                                   mondo e più in alto di qualche centimetro (un muro, una persona, un palo che toccano terra); una chioma a mezz'aria è lontana nel
                                   mondo e non fa il cerchio. Quattro letture della profondità al posto delle quattro della categoria */
-                for (int k = 0; k < 4; k++) { float d = .005 + float(k) * .0065, wk = .4 - float(k) * .09; vec2 q = vUv + vec2(0., d); highp vec3 pq = fW(q, fD(q));
+                for (int k = 0; k < 4; k++) { float d = .005 + float(k) * .0065, wk = .4 - float(k) * .09; highp vec2 q = vUv + vec2(0., d); highp vec3 pq = fW(q, fD(q));
                   float dh = pq.y - fp0.y, dx = length(pq.xz - fp0.xz);
                   vS += wk * smoothstep(.06, .3, dh) * (1. - smoothstep(fC.y * .6, fC.y, dh)) * (1. - smoothstep(fC.z * .55, fC.z, dx)); }
                 float kp = floor(floor(texture2D(t, vUv + vec2(0., .011)).a * 35. + .5) / 6. + .001);   /* [profondita3] sotto una persona niente fascia: la sua ombra di contatto basta (la fascia allungava l'ombra in una pozza) */
@@ -92363,7 +92417,7 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
             if (j2 > jm) { jm = j2; od = vec2(-1., 0.); } j2 = (dU - fd0) / fd0; if (j2 > jm) { jm = j2; od = vec2(0., 1.); } j2 = (dB - fd0) / fd0; if (j2 > jm) { jm = j2; od = vec2(0., -1.); }
             float jg = jm, th = 1.; vec3 bg = c;
             if (jm > fB.y) {   /* le letture in più solo sui bordi (pochi pixel) */
-              vec2 qg = vUv + od * e * fB.z; jg = min(jm, (fD(qg) - fd0) / fd0); bg = texture2D(t, qg).rgb;
+              highp vec2 qg = vUv + od * e * fB.z; jg = min(jm, (fD(qg) - fd0) / fd0); bg = texture2D(t, qg).rgb;
               /* [profondita3] LO SPESSORE DELLA COSA DAVANTI, attraverso il bordo: se 2 px più in là dall'altra parte c'è già il fondo è un palo, un
                  lampione, un cavo (il filo quasi sparisce: era una barra nera); a 5 px una cosa sottile (metà); oltre, una cosa vera (pieno) */
               float t2 = (fD(vUv - od * e * 2.) - fd0) / fd0, t5 = (fD(vUv - od * e * 5.) - fd0) / fd0;
@@ -92556,7 +92610,8 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
             // (3) l'inchiostro e il bordo dalla profondità: d2 = la seconda differenza dell'inverso (su un piano zero a ogni distanza e pendenza)
             highp float i0 = 1. / fd0; float sil = 0., cre = 0., rimv = 0., r = lkI.x * s5 * mix(1., .55, lon), pa = 2. * fN.w / src.y;
             for (int j = 0; j < 6; j++) {
-              vec2 dv = (j == 0 || j == 4 ? vec2(1., 0.) : j == 1 || j == 5 ? vec2(0., 1.) : j == 2 ? vec2(.7071, .7071) : vec2(.7071, -.7071)) * e * (j > 3 ? r * .5 : r);
+              vec2 du = (j == 0 || j == 4 ? vec2(1., 0.) : j == 1 || j == 5 ? vec2(0., 1.) : j == 2 ? vec2(.7071, .7071) : vec2(.7071, -.7071)) * (j > 3 ? r * .5 : r);
+              vec2 dv = floor(abs(du) + .5) * sign(du) * e;   /* [ritocchi] lo scarto a pixel interi: le letture cadono sul centro del texel (la profondità è senza filtro), il contorno non striscia né sfarfalla quando la camera scorre di mezzo pixel */
               highp float ip = 1. / fD(vUv + dv), im = 1. / fD(vUv - dv), d2 = (ip + im - 2. * i0) / i0;
               float ok = 1. - smoothstep(.008, .02, abs(d2));
               sil = max(sil, smoothstep(.012, .045, d2));   /* il fondo accanto a una cosa più vicina: la sagoma, fuori dalla cosa */
@@ -92564,12 +92619,12 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
               rimv = max(rimv, smoothstep(.012, .045, -d2) * (.3 + .7 * max(0., dot(normalize(dv * src) * sign(im - ip), lkO.zw)))); }   /* il bordo della cosa davanti, più forte dal lato della luce */
             float bold = 0.;
             for (int j = 0; j < 4; j++) {   /* l'inchiostro spesso attorno ai mezzi (la categoria data dal gioco, 5·1) */
-              vec2 qb = vUv + vec2(j == 0 ? 1. : j == 1 ? -1. : 0., j == 2 ? 1. : j == 3 ? -1. : 0.) * e * r * lkI.w;
+              highp vec2 qb = vUv + vec2(j == 0 ? 1. : j == 1 ? -1. : 0., j == 2 ? 1. : j == 3 ? -1. : 0.) * e * floor(r * lkI.w + .5);   /* [ritocchi] a pixel interi: la categoria letta fra due texel (filtrata) cambiava a ogni mezzo pixel */
               float vb = floor(texture2D(t, qb).a * 35. + .5); bold = max(bold, smoothstep(1.04, 1.1, fd0 / fD(qb)) * step(abs(vb - 31.), .5)); }
             // il bordo di luce
             c += lkR.rgb * rimv * lkR.w * (1. - lon) * (1. - fSky) * (1. - .5 * Y);
             // (4) il retino: punti a 45° fermi sullo schermo (l'origine segue il suolo quando la camera scorre), il raggio dall'ombra, il bordo antialiasato
-            { float cell = lkH.y * s5; vec2 gq = (gl_FragCoord.xy - lkO.xy) / cell; gq = vec2(gq.x + gq.y, gq.y - gq.x) * .7071;
+            { float cell = lkH.y * s5; highp vec2 gq = (gl_FragCoord.xy - lkO.xy) / cell; gq = vec2(gq.x + gq.y, gq.y - gq.x) * .7071;
               float dd = length(fract(gq) - .5), dk = smoothstep(lkH.z, lkH.z - .34, Y), rad = .6 * sqrt(dk), aa = .8 / cell + .015;
               float dotv = (1. - smoothstep(rad - aa, rad + aa, dd)) * smoothstep(.02, .08, dk);
               float hm = lkH.x * (1. - pers) * (1. - eZ) * mix(1., lkC.w, fSky) * (1. - lon * .5);
@@ -92587,7 +92642,7 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
           c += fx.y * vec3(.9, .2, .3);
           float asp = src.x / src.y, bw = max(0., (1. - (4. / 3.) / asp) * .5) * lb.y, b = step(vUv0.y, lb.x * .11) + step(1. - lb.x * .11, vUv0.y) + step(vUv0.x, bw) + step(1. - bw, vUv0.x);   // [ad] le bande sullo schermo vero: dritte
           c = mix(c, vec3(0.), clamp(b, 0., 1.)) * (1. - fx.z);
-          c += (fract(sin(dot(gl_FragCoord.xy + fract(tm) * 61., vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;   // contro le bande degli 8 bit
+          c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;   // contro le bande degli 8 bit   // [ritocchi] fermo: il rumore che cambiava a ogni fotogramma faceva brulicare i bordi
           gl_FragColor = vec4(c, 1.); }`,
       depthTest: false, depthWrite: false, toneMapped: false });
     if (STILE.url) SGP.mat.extensions.derivatives = true;   // [fumetto] le fasce del lontano (fwidth) anche in WebGL1; senza ?stile il programma resta quello di prima
@@ -105775,7 +105830,7 @@ if (typeof module !== 'undefined') module.exports = Orienta;
       const sx = pr.x * W, sy = pr.y * H;
       if (n.bark && n.bark.until > st.clock && d < 26) {
         const hot = ['affronta', 'insegue', 'fugge', 'combatte'].includes(n.action.name) || n.framedAngry; const rum = /^Hai sentito/.test(n.bark.text);
-        put('bub', n, d, 'bub' + (hot ? ' hot' : rum ? ' rumor' : ''), `<span class="who">${esc(n.first)}</span><span class="t">${esc(n.bark.text)}</span>`, sx, sy - 6, { hot: hot ? 1 : 0 });
+        put('bub', n, d, 'bub' + (hot ? ' hot' : rum ? ' rumor' : ''), `<span class="who">${esc(n.first)}</span><span class="t">${esc(n.bark.text)}</span>`, sx, sy - 6, { hot: hot ? 1 : 0, len: String(n.bark.text).length, nl: String(n.first || '').length });   // [ritocchi] len, nl: la misura stimata per non sovrapporre le battute (interfaccia.js)
         return;
       }
       const pm = n.mem.filter(m => m.actor === 'player');
@@ -107139,7 +107194,7 @@ var RisaccaUI = (function () {
      1. L'OBIETTIVO di adesso: l'unico segno sempre in vista (la riga in alto a sinistra, il diamante nel mondo, la freccia a bordo
         schermo quando è fuori, il segnaposto sulla minimappa). Non lo tocca questo file: sta in orienta.js, main.js e render.js.
      2. I SUGGERIMENTI d'azione (le chip E/T/F): solo quando sei a portata e servono (G.context, com'era).
-     3. I SEGNI SULLA GENTE: il fumetto di chi parla (al più 3, al telefono 2, entro 22 m), il nome con l'umore solo di chi hai
+     3. I SEGNI SULLA GENTE: il fumetto di chi parla (al più 6, i più vicini, entro 24 m: [ritocchi]), il nome con l'umore solo di chi hai
         accanto (al più 2, entro 4,5 m), le icone (!! e ✚ pericolo entro 22 m; ! visto, ? sentito, € comprato entro 14 m; al più 3;
         il «+» degli amici non c'è più: il colore sulla minimappa dice già chi ti vuole bene). Nessuno copre il protagonista.
      4. I NOMI DEI POSTI: mai sempre accesi. Il nome di una casa compare piccolo, in alto a sinistra, quando entri (2,6 s), quando
@@ -107157,7 +107212,7 @@ var Interfaccia = (function () {
     // le etichette di risacca_ui.js: il raggio per tipo (m) e quante insieme; le porte non ci sono più (vedi luogo)
     etichette: { max: 4, raggio: { base: 25, space: 15, site: 25, lot: 8, tg: 30, off: 30, wave: 10, mural: 12, mem: 12 }, memVicino: 5.5 },
     // la gente (main.js drawBubbles)
-    npc: { fumetti: 3, fumettiTel: 2, fumettoR: 22, nomi: 2, nomeR: 4.5, icone: 3, iconaR: 14, pericoloR: 22, amici: false },
+    npc: { fumetti: 6, fumettiTel: 6, fumettoR: 24, nomi: 2, nomeR: 4.5, icone: 3, iconaR: 14, pericoloR: 22, amici: false },
     // la cronaca
     avvisi: { max: 2, maxTel: 1, coda: 3, min: 2.6, max_s: 6.5, perCar: 1 / 16 },
     // il nome del posto: quanto resta entrando, la porta davanti (m, coseno dello sguardo)
@@ -107192,6 +107247,18 @@ body.if-on #rs-indoor { display: none !important; }
   // C: [{ k: 'bub'|'tag'|'ico', d, cls, html, sx, sy, hot, ico }] → la scelta, con le posizioni spostate fuori dal protagonista.
   // pl: la scatola del protagonista sullo schermo { x0, x1, y0, y1 } (px) o null
   const PRI = { fear: 0, seen: 1, heard: 2, bribe: 3, friend: 4 };
+  // [ritocchi] le battute non si sovrappongono: la scatola stimata (15 px, al più due righe, larga al più 210 px, il nome sopra); dalla più
+  // vicina al giocatore, ognuna che tocca una già messa sale sopra di lei (e se uscisse dallo schermo in alto si lascia fuori)
+  const PXL = 7.4, BW = 210, LH = 18;
+  function scatola(c) { const n = c.len || 20, w = Math.min(BW, n * PXL + 8), r = Math.min(2, Math.max(1, Math.ceil(n * PXL / BW))), h = r * LH + 15; return { w: Math.max(w, (c.nl || 6) * 8), h }; }
+  function scansa(bub) {
+    const messi = [];
+    bub.forEach(c => { const B = scatola(c); let y = c.sy;
+      for (let giro = 0; giro < 8; giro++) { const o = messi.find(m => Math.abs(m.x - c.sx) < (m.w + B.w) / 2 + 4 && y > m.y - m.h - 2 && y - B.h < m.y + 2); if (!o) break; y = o.y - o.h - 3; }
+      c.sy = y; if (y - B.h < 0) c.fuori = true; else messi.push({ x: c.sx, y, w: B.w, h: B.h }); });
+    for (let i = bub.length - 1; i >= 0; i--) if (bub[i].fuori) bub.splice(i, 1);
+  }
+  I.__scansa = scansa;
   I.scegliGente = function (C, pl) {
     const N = CFG.npc, out = [];
     const bub = C.filter(c => c.k === 'bub' && c.d < N.fumettoR).sort((a, b) => (b.hot - a.hot) || a.d - b.d).slice(0, tel() ? N.fumettiTel : N.fumetti);
@@ -107204,7 +107271,8 @@ body.if-on #rs-indoor { display: none !important; }
     const conNome = new Set(tag.map(c => c.n));
     out.push(...bub, ...tag, ...ico.filter(c => !conNome.has(c.n)));
     if (pl) out.forEach(c => { if (c.sx > pl.x0 - 30 && c.sx < pl.x1 + 30 && c.sy > pl.y0 && c.sy - (c.k === 'bub' ? 40 : 18) < pl.y1) c.sy = pl.y0 - 4; });   // sopra la testa, mai sul corpo
-    return out;
+    scansa(bub);
+    return out.filter(c => !c.fuori);
   };
 
   // ---------------- LE ETICHETTE NEL MONDO (risacca_ui.js) ----------------
