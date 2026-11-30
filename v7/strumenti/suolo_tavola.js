@@ -15,7 +15,7 @@ const srv = http.createServer((req, res) => {
   if (u.includes('/api/')) { res.writeHead(503); res.end(); return; }
   const f = u.startsWith('/gioco/') ? path.join(V7, u.slice(7)) : path.join(ING, u);
   fs.readFile(f, (e, d) => { if (e) { res.writeHead(404); res.end(); return; }
-    if (Q_GIOCO && u === '/gioco/index.html') d = Buffer.from(String(d).replace('<head>', `<head><script>history.replaceState(null, '', location.pathname + '?' + ${JSON.stringify(Q_GIOCO)});</script>`));
+    if (Q_GIOCO && u === '/gioco/index.html') d = Buffer.from(String(d).replace('<head>', `<head><script>history.replaceState(null, '', location.pathname + (location.search ? location.search + '&' : '?') + ${JSON.stringify(Q_GIOCO)});</script>`));
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); res.end(d); });
 }).listen(0, async () => {
   const T0 = Date.now(), log = (...a) => console.log(`[${((Date.now() - T0) / 1000).toFixed(0)} s]`, ...a);

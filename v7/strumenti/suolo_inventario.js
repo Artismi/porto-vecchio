@@ -21,12 +21,14 @@ const PIANI = {
   pozzo: p => { const R = ((p.opz || {}).r || .8) + .8; return [['piattaforma del pozzo', -R * .92, R * .92, -R * .92, R * .92, .15]]; },
   fontana: p => { const R = ((p.opz || {}).r || 2.2) + .5; return [['gradino della fontana', -R * .92, R * .92, -R * .92, R * .92, .18]]; },
   scalinata: p => { const o = p.opz || {}, H = o.dislivello || 8, n = Math.max(1, Math.ceil(H / .17)), w = o.w || 4; return [['primo gradino della scalinata', 0, .36, -w / 2, w / 2, H / n]]; },
-  gradone: p => { const o = p.opz || {}; if (!o.scala || !o.scalaX) return []; const W2 = 1.8, za = o.h * .12 * .5; return [['piede della scala del gradone', o.scalaX[0] - .15, o.scalaX[0] + o.pd, za, za + W2, (o.yb || 0) + o.h / Math.max(1, o.n)]]; },
+  gradone: p => { const o = p.opz || {}; if (!o.scala || !o.scalaX) return []; const W2 = 1.8, za = o.h * .12 * .5; const D = (o.yb || 0) - ((o.fondo || 0) + .15), ne = !process.env.PRIMA && D >= .12 ? Math.ceil(D / .17) : 0, xi = o.scalaX[0] - ne * .3, top = ne ? (o.yb || 0) - (ne - 1) * D / ne : (o.yb || 0) + o.hs / Math.max(1, o.n);
+    return [['piede della scala del gradone', xi - 1, xi - .1, za + .2, za + W2 - .2, top, true]]; },   // con i gradini del piede (pezzi_citta.js gradiniPiede): l'ultimo sul terreno davanti; PRIMA=1: senza   // [suolo] il primo gradino sul terreno davanti (dentro la striscia)
 };
 const out = [];
 (W.pezzi || []).forEach(p => { const f = PIANI[p.tipo]; if (!f || p.q === undefined) return;
-  f(p).forEach(([nome, x0, x1, z0, z1, h0]) => { const hF = typeof h0 === 'function' ? h0 : () => h0, top = p.q + hF(x0); let salto = -9, sepolto = -9, nS = 0, nP = 0;
+  f(p).forEach(([nome, x0, x1, z0, z1, h0, dentro]) => { const hF = typeof h0 === 'function' ? h0 : () => h0, top = p.q + hF(x0); let salto = -9, sepolto = -9, nS = 0, nP = 0;
     const per = []; for (let t = 0; t <= 1.0001; t += .05) { per.push([x0 + (x1 - x0) * t, z0 - .3], [x0 + (x1 - x0) * t, z1 + .3]); per.push([x0 - .3, z0 + (z1 - z0) * t], [x1 + .3, z0 + (z1 - z0) * t]); }
+    if (dentro) { per.length = 0; for (let a = 0; a <= 1.0001; a += .25) for (let b = 0; b <= 1.0001; b += .25) per.push([x0 + (x1 - x0) * a, z0 + (z1 - z0) * b]); }   // il piede: il terreno davanti, non il bordo
     per.forEach(([lx, lz]) => { const [x, z] = pzW(p, lx, lz), g = terr(x, z); salto = Math.max(salto, p.q + hF(Math.max(x0, Math.min(x1, lx))) - g); nP++; });
     for (let a = .1; a < .91; a += .2) for (let b = .1; b < .91; b += .2) { const lx = x0 + (x1 - x0) * a, [x, z] = pzW(p, lx, z0 + (z1 - z0) * b), g = terr(x, z), t = p.q + hF(lx); sepolto = Math.max(sepolto, g - t); if (g - t > .02) nS++; }
     out.push({ tipo: p.tipo, nome: p.nome || '', pezzo: nome, x: +p.x.toFixed(1), y: +p.y.toFixed(1), q: p.q, top: +top.toFixed(2), fine: +(p.q + hF(x1)).toFixed(2), salto: +salto.toFixed(2), sepolto: +sepolto.toFixed(2), puntiSepolti: nS }); }); });

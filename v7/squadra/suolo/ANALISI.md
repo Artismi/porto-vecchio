@@ -57,9 +57,8 @@ nel Game Boy), la sonda in pagina (raggi dall'alto sulle mesh vere della scena: 
 
 ## 4. Cosa resta aperto
 
-- Le scale dei gradoni del Mercato (3): il terreno scende di traverso alla scala, il primo gradino sul lato basso è alto fino a 60 cm (lo
-  zoccolo scuro lo chiude). Da rifare col posto della scala (`scalaGradone`) o con un pianerottolo al piede: è un lavoro di squadra/mappa.
-- I cordoli (`marciapiedi38`): il marciapiede è già un gradino vero (15 cm, smusso di 3 cm a 45°, il fianco del cordolo in granito chiaro);
+- ~~Le scale dei gradoni del Mercato~~: fatto nel giro 2 (sotto).
+- ~~I cordoli~~: il fianco più scuro nel giro 2 (sotto). Prima: il marciapiede è già un gradino vero (15 cm, smusso di 3 cm a 45°, il fianco del cordolo in granito chiaro);
   col look D il fianco in piedi è «muro» per il passo (il valore dei muri, più chiaro) e il cordolo si legge come una riga chiara più che come
   uno spessore. Toccarlo vuol dire o il colore del fianco (squadra/texture: è la pelle del marciapiede) o la categoria nel passo: non toccato.
 - Le fontane (4) e il pozzo: il gradino di 18/15 cm posa sul punto più basso; sul lato a monte il terreno lo copre di 5 cm al più. Lasciati.
@@ -87,3 +86,26 @@ nel Game Boy), la sonda in pagina (raggi dall'alto sulle mesh vere della scena: 
   test_segnaletica (2), test_strade_integre (case fessura), test_costa2 (1) falliscono uguali sulla base.
 - **sonda_incastri** 300 punti: ferme 98, di sbieco 82, strisciano 189, scale ferme a metà 0 — identica a prima.
 - **sonda_partenza**: «tutto ok»; una volta su cinque esce un NO a 0° (0,4 m) dal punto della partenza, anche sulla base prima di ogni modifica.
+
+## 7. Giro 2: il piede delle scale dei gradoni, il fianco dei cordoli, la grinta dei piani dei pezzi
+
+- **Il piede delle scale dei gradoni** (3, il Mercato). Il terreno scende di traverso alla scala: il piede sta alla quota del punto più alto
+  (`scalaGradone`, yb), dal lato basso restava lo zoccolo scuro scoperto. Primo tentativo: rialzare il terreno davanti (riporto e raccordo):
+  coi vertici del suolo a 2 m il riporto alzava per interpolazione anche il terreno dentro il primo gradino (test_pedonale: «terreno sopra i
+  gradini») e, tolto quello, non restava niente: scartato. Fatto invece **coi gradini**: la scala prosegue verso il basso davanti al piede
+  con alzate ≤ 17 cm (e pedate di 30 cm) fino al punto più basso del suo basamento (`pezzi_citta.js gradiniPiede`; `game.js` ci cammina con la
+  stessa regola, come piano normale: dove il terreno è più alto vince il terreno). Dal lato alto i gradini in più stanno sotto il terreno, dal
+  lato basso sono gradini veri. Il primo gradino sul terreno davanti (`suolo_inventario.js`, `PRIMA=1` senza): 0,35 / 0,67 / 0,70 m → 0,01 /
+  sotto terra / sotto terra (2 + 3 + 5 gradini in più).
+- **Il fianco del cordolo** (`marciapiedi38`, i colori dei vertici del fianco): dal granito chiaro pieno (1 in cima, .62 al piede) a .80 in
+  cima e .46 al piede, dove c'è la canaletta: il fianco si legge come uno spessore in ombra sotto il filo chiaro del ciglio, non come una
+  riga chiara. Solo il fianco del cordolo (non quello verso le case); la pelle (pavimenti.js) non toccata.
+- **La grinta dei piani dei pezzi** (portici, lavatoio, fontane, pozzo, camminamento e scale dei gradoni: pietra «a file» nelle vesti di
+  `pezzi_citta.js`, fuori dallo shader del suolo, il caso che squadra/texture lascia aperto): sulle facce in piano fino a 3 m dal piano di posa
+  lo sporco caldo nei giunti, l'erba in qualche giunto (a macchie), una pietra su nove crepata (la riga storta da giunto a giunto, svanisce
+  quando la pietra è piccola sullo schermo), qualche pietra affondata più scura. Dentro la stessa veste: niente disegni né materiali in più.
+- Il resto della grinta (crepe, sporco nei giunti e al piede dei muri, buche, ghiaia ai margini, erba nelle fessure e ciuffi 3D) c'è già nel
+  suolo e nei marciapiedi da squadra/texture (pavimenti.js, erbacce.js): non rifatto.
+- `?vecchiosuolo3` spegne anche questi tre (per la grafica; game.js cammina sui gradini del piede comunque).
+- Prove: test_cotto, test_suolo2, test_pedonale passano; test_posa e test_imperfezioni come prima; sonda_incastri 98/82/189 → 96/80/187, scale
+  ferme a metà 0; sonda_partenza «tutto ok». La veste compilata in Chromium (portico, lavatoio, gradone, fontana): nessun errore.

@@ -31,6 +31,7 @@ var PezziCitta = (function () {
     mattone: '#9a5a40', lamiera: '#7d8288', intonacoGrigio: '#b9b4aa', azzurro: '#8fb0c0', verdeScuro: '#2c3d2e', corda: '#b8a27a', legnoScuro: '#5a4028', tela: '#a8936a'
   };
   const MC = {};
+  const VSU3_P = typeof location !== 'undefined' && /[?&]vecchiosuolo3\b/.test(location.search);   // [suolo] la veste dei piani com'era
   function mat(nome) {
     if (MC[nome]) return MC[nome];
     const o = { color: COL[nome] || nome, roughness: .85, metalness: 0 };
@@ -97,6 +98,15 @@ var PezziCitta = (function () {
   function vesteGLSL() {
     if (VESTE_GLSL) return VESTE_GLSL;
     const G = 'pzA.x', U = SE ? '(pzA.y * (1. - .7 * rcK))' : 'pzA.y', RH = 'pzA.z', RL = 'pzA.w', GI = 'pzB.x', TO = SE ? '(pzB.y * (1. - .4 * rcK))' : 'pzB.y', MA = 'pzB.z', LA = 'pzB.w';
+    // [suolo] LA GRINTA DEI PIANI DEI PEZZI (pavimento dei portici, selciato del lavatoio, gradino delle fontane, piattaforma del pozzo, camminamento
+    // e scala dei gradoni): sono pietra «a file» ma non passano dallo shader del suolo (pavimenti.js). Sulle facce in piano fino a 3 m dal piano di
+    // posa: lo sporco nei giunti (caldo e scuro), l'erba in qualche giunto, una pietra su nove crepata (la riga storta da giunto a giunto), le
+    // pietre affondate più scure. Tutto dentro la stessa veste: niente disegni né materiali in più. ?vecchiosuolo3: com'era
+    const GRINTA = VSU3_P ? '' : `{ float fl = (1. - ver) * (1. - step(3., hB)), jn = (1. - jm) * fd * fl, t2 = pzH1(vec2(ci, row) + 7.3), mo = smoothstep(.62, .78, pzF(p * .9 + 17.));
+      c = mix(c, c * vec3(.6, .55, .5), jn * .55); c = mix(c, vec3(.2, .27, .13) * (.8 + gr * .6), jn * mo * .6);   // lo sporco e l'erba nei giunti
+      float u = fract(bx), v = fract(q.y / rh), cr = abs(v - .5 - .32 * sin(u * 5.3 + t2 * 40.) * (u - .5)) * rh;
+      c *= 1. - step(t2, .11) * (1. - smoothstep(max(.004, px * .6), max(.008, px * 1.3), cr)) * fd * fl * .55;   // la crepa
+      c *= 1. - step(.93, t2) * fl * .14; }`;   // la pietra affondata, sporca
     return VESTE_GLSL = `{ vec3 nW = normalize(vPzN), aN = abs(nW); float ver = 1. - step(.6, aN.y);
   vec2 p = ver > .5 ? vec2(aN.x > aN.z ? vPzW.z : vPzW.x, vPzW.y) : vPzW.xz;
   vec2 nh = length(nW.xz) > .05 ? normalize(nW.xz) : vec2(0., 1.); vec2 pf = vec2(dot(vPzW.xz, vec2(-nh.y, nh.x)), dot(vPzW.xz, nh));   // in falda: lungo e attraverso
@@ -113,6 +123,7 @@ var PezziCitta = (function () {
     c *= (1. - ${TO} * .5 + tn * ${TO}) * (1. + gr * .1) * mix(.68, 1., jm) * mix(1., .92, 1. - fd) * (.88 + pzN(p * .3 + 4.) * .24);   // (le zone di pietra di cava diversa: si leggono a ogni distanza)
     c *= 1. - step(.94, pzH1(floor(q * 11.) + 3.1)) * .16;   // i pori
     float ma = step(tn, ${MA}) * ver; c = mix(c, c * .45, ma);   // la pietra mancante
+    ${GRINTA}
     H = jm * .7 + gr * .12 - ma; } }
   else if (${G} < 3.5) { c *= (1. - ${TO} * .5 + fn * ${TO}) * (1. + gr * .09); H = gr * .1; }
   else if (${G} < 4.5)
@@ -1552,6 +1563,13 @@ float pzF(vec2 p) { return pzN(p) * .64 + pzN(p * 2.37 + 7.1) * .36; }`)
 
 
   // ================= 7. LE PIETRE MINUTE E IL GARANTE: gradoni, archi, edicole, acqua, Muro, riflettori =================
+  // [suolo] I GRADINI DEL PIEDE delle scale dei gradoni: il piede della scala sta alla quota del punto più alto del terreno davanti (yb,
+  // world_cittanuova.js scalaGradone); dove il terreno scende di traverso, dal lato basso restava scoperto lo zoccolo scuro e il primo gradino
+  // era alto fino a 70 cm. Qui la scala prosegue verso il basso davanti al piede con alzate di ≤ 17 cm fino al punto più basso (o.fondo + 15 cm):
+  // dal lato alto i gradini in più stanno sotto il terreno, dal lato basso sono gradini veri. game.js ci cammina sopra con la stessa regola.
+  // null: niente gradini in più (il terreno davanti è in piano). ?vecchiosuolo3: com'era
+  function gradiniPiede(o) { if (VSU3_P || !o || o.yb === undefined || o.fondo === undefined) return null; const D = o.yb - (o.fondo + .15); if (D < .12) return null;
+    const ne = Math.ceil(D / .17); return { ne, a: D / ne, pd: .3 }; }
   DOC.gradone = { L: 12, h: 2.4, P: 4, rampa: true, scala: false, ringhiera: true, nota: 'gradone con il muro di sostegno lungo X: muro di tufo a scarpa col fronte a +Z (il piano basso), terrapieno dietro (−Z) fino a quota h, copertina, ringhiera, barbacani con le colature, capperi; la cordonata (rampa coi cordoni) o la scala addossata al fronte che sale lungo +X' };
   T.gradone = o => {
     o = def(o, DOC.gradone); const g = new THREE.Group(), L = o.L, h = o.h, P = o.P, k = .12;
@@ -1574,6 +1592,7 @@ float pzF(vec2 p) { return pzN(p) * .64 + pzN(p * 2.37 + 7.1) * .36; }`)
         for (let i = 0; i < n; i++) blocco(g, .03, aa * .55, W - .02, 'pietraScura', xi + i * pd - .016, yb + aa * i, z0);
         const run = x - xi, len = Math.hypot(run, hs), sp = add(g, new THREE.BoxGeometry(len + .3, .24, .16), 'pietraScura', xi + run / 2, yb + hs / 2 + .1, z0 - W / 2 + .08); sp.rotation.z = Math.atan2(hs, run);
         blocco(g, xe - xi + .3, yb + .06 - fondo + .04, W + .16, 'pietraScura', (xi + xe) / 2, fondo - .04, z0 + .02); }   // lo zoccolo al piede (e il basamento sotto, dove il terreno scende)
+      { const E = gradiniPiede(o); if (SC && E) for (let k = 1; k <= E.ne; k++) blocco(g, E.pd, yb - (k - 1) * E.a - fondo, W, SGUARDO ? 'travertino' : 'pietraChiara', xi - (k - .5) * E.pd, fondo, z0); }   // [suolo] i gradini del piede, dove il terreno scende di traverso
       if (cord && !LOD) for (let i = 0; i < n; i++) blocco(g, .14, .14, W, 'pietraChiara', xi + i * pd + .07, Math.max(0, aa * i + aa * .4 - .1), z0);   // i cordoni
       if (!LOD) asta(g, [xi + .3, yb + 1, z0 + W / 2 - .05], [x, h + 1, z0 + W / 2 - .05], .03, 'ferro');
       if (!LOD) { cil(g, .03, .03, 1, 6, 'ferro', xi + .3, yb, z0 + W / 2 - .05); cil(g, .03, .03, 1, 6, 'ferro', x, h, z0 + W / 2 - .05); }
