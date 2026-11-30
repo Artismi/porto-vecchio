@@ -13670,7 +13670,7 @@ ${PRATO_PAL}
   // interna (W×H, le righe di HDR.L), poi upscalePasso() ingrandisce una volta sola fino alla tela, nitido. ?upscale=0 (o il ripiego, se il
   // passo costa troppo): la tela torna alla risoluzione interna e la stende il browser, come prima (ma senza il secondo ricampionamento)
   function resizeHD(cw, ch, dpr) {
-    if (NTD.on && PHONE) { const DV0 = typeof devicePixelRatio !== 'undefined' ? devicePixelRatio || 1 : 1; if (DV0 > dpr) dpr = Math.min(3, DV0); }   // [nitido] sul telefono (dpr 2,6-3) la tela è lo schermo vero: l'ingrandimento lo fa il passo che conosce i bordi (upsInit), non più il browser a 2,2× bilineare
+    if (NTD.on && PHONE && !UPS.ripiego) { const DV0 = typeof devicePixelRatio !== 'undefined' ? devicePixelRatio || 1 : 1; if (DV0 > dpr) dpr = Math.min(2, DV0); }   // [nitido2] tela al massimo a dpr 2 (era 3: la 1.14 sul telefono partiva bloccata)   // [nitido] sul telefono (dpr 2,6-3) la tela è lo schermo vero: l'ingrandimento lo fa il passo che conosce i bordi (upsInit), non più il browser a 2,2× bilineare
     const NW = Math.max(64, Math.floor(cw * dpr)), NH = Math.max(64, Math.floor(ch * dpr)), NL = PHONE ? Math.min(NW, NH) : NH;
     // [fluido] sul telefono la soglia (dove parte e il minimo della scala) non è più 640 righe fisse ma 1,25 pixel per pixel CSS del lato corto
     // (?telpr=1.5 per un'altra misura, ?telpr=0 com'era): nel Game Boy di traverso sono 380-490 righe invece di 640, il 40-60% dei pixel in
@@ -13767,6 +13767,10 @@ ${PRATO_PAL}
     renderer.setRenderTarget(null); renderer.render(UPS.scene, UPS.cam);
     if (GPUT.on && GPUT.ext) gpuE(); else if (q) { gl.endQuery(UPS.ext.TIME_ELAPSED_EXT); UPS.q = q; }
     const now = performance.now(); let ms = null;
+    // [nitido2] senza timer della scheda (quasi tutti i WebView Android) il ripiego non scattava mai: misura il fotogramma intero. Oltre 40 ms
+    // di media per 2 s (dopo i primi 8 s di carico) la tela torna alla risoluzione interna; ?ripiego=0 lo spegne
+    if (!(GPUT.on && GPUT.ext) && !UPS.ext && !UPS.fisso) { if (!UPS.t0) UPS.t0 = now; if (UPS.tl) UPS.dt = (UPS.dt || 16) + (Math.min(500, now - UPS.tl) - (UPS.dt || 16)) * .1; UPS.tl = now;
+      if (now - UPS.t0 > 8000 && UPS.dt > 40) { if (!UPS.lento) UPS.lento = now; else if (now - UPS.lento > 2000) { UPS.ripiego = true; console.warn('[hd] fotogramma', UPS.dt.toFixed(0), 'ms: la tela torna alla risoluzione interna'); if (lastSize) resize(...lastSize); return; } } else UPS.lento = 0; }
     if (GPUT.on && GPUT.res.upscale !== undefined) ms = GPUT.res.upscale;
     else if (UPS.q && gl.getQueryParameter(UPS.q, gl.QUERY_RESULT_AVAILABLE)) { if (!gl.getParameter(UPS.ext.GPU_DISJOINT_EXT)) ms = gl.getQueryParameter(UPS.q, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(UPS.q); UPS.q = null; }
     if (ms !== null) { UPS.ms += (ms - UPS.ms) * .2; if (UPS.ms > 4 && !UPS.fisso) { if (!UPS.lento) UPS.lento = now; else if (now - UPS.lento > 2000) { UPS.ripiego = true; console.warn('[hd] l\'ingrandimento costa', UPS.ms.toFixed(1), 'ms: la tela torna alla risoluzione interna'); if (lastSize) resize(...lastSize); } } else UPS.lento = 0; }
