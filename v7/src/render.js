@@ -16,6 +16,7 @@ var Render = (function () {
   if (!(typeof location !== 'undefined' && /[?&]vecchiolook\b/.test(location.search))) VIEW = 35;   // [cat] era 38: il personaggio e la strada più grandi nel quadro, meno tetti   // [look] il personaggio più grande nel quadro (era 44 m: 15-18 px di omino, non si trovava)
   const cam = { x: 0, y: 0, zoom: 1, tx: 0, ty: 0, tz: 1, shake: 0, h: 0 };
   const YAW = Math.PI / 4, PITCH = 0.78;
+  const VSU3 = typeof location !== 'undefined' && /[?&]vecchiosuolo3\b/.test(location.search);   // [suolo] squadra/suolo: le giunzioni del suolo com'erano
 
   function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   const pick = (r, a) => a[Math.floor(r() * a.length)];
@@ -10819,7 +10820,7 @@ ${PRATO_PAL}
     const BEV = window.Pavimenti && Pavimenti.attivo() ? .03 : 0;   // [pavimenti] lo smusso del ciglio: 3 cm a 45°, prende la luce
     const emitTop = (P) => { for (let q = 1; q < P.length - 1; q++) for (const p of [P[0], P[q], P[q + 1]]) { pos.push(p.x, terr(p.x, p.z) + HC - Math.max(0, BEV - p.s), p.z); topCol(p.x, p.z, p.dc, p.de); col.push(c.r, c.g, c.b); uv.push(p.x / 2, p.z / 2); } };
     const emitWall = (a, b) => { const curb = (a.dc + b.dc) * .5 < 1, w = curb ? cs : ce, ya0 = terr(a.x, a.z) - .06, yb0 = terr(b.x, b.z) - .06, ya1 = ya0 + .06 + HC - BEV, yb1 = yb0 + .06 + HC - BEV;
-      [[a.x, ya0, a.z], [b.x, yb0, b.z], [b.x, yb1, b.z], [a.x, ya0, a.z], [b.x, yb1, b.z], [a.x, ya1, a.z]].forEach((p, k) => { wpos.push(p[0], p[1], p[2]); const s = k === 2 || k === 4 || k === 5 ? 1 : .62; wcol.push(w.r * s, w.g * s, w.b * s); }); };
+      [[a.x, ya0, a.z], [b.x, yb0, b.z], [b.x, yb1, b.z], [a.x, ya0, a.z], [b.x, yb1, b.z], [a.x, ya1, a.z]].forEach((p, k) => { wpos.push(p[0], p[1], p[2]); const top = k === 2 || k === 4 || k === 5, s = VSU3 || !curb ? (top ? 1 : .62) : (top ? .8 : .46); wcol.push(w.r * s, w.g * s, w.b * s); }); };   // [suolo] il fianco del cordolo in ombra (un gradino sotto il piano, più scuro al piede dove c'è la canaletta): si legge lo spessore, non una riga chiara
     const V = (i, j) => { const k = j * NW + i, s = S38[k], d = D38[k]; return { x: i * R, z: j * R, s, dc: d, de: 2.1 - d, iso: false }; };
     const lerpP = (p, q, c0) => { c0 = c0 || 0; const t = (p.s - c0) / (p.s - q.s); return { x: p.x + (q.x - p.x) * t, z: p.z + (q.z - p.z) * t, s: c0, dc: p.dc + (q.dc - p.dc) * t, de: p.de + (q.de - p.de) * t, iso: true }; };
     const clip = (T3) => { const out = []; for (let k = 0; k < 3; k++) { const p = T3[k], q = T3[(k + 1) % 3]; if (p.s >= 0) out.push(p); if ((p.s >= 0) !== (q.s >= 0)) out.push(lerpP(p, q)); } return out; };
@@ -18057,8 +18058,10 @@ float tH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`
         // blocchi alti quanto tutto il dislivello (fino a un metro)
         const fH = Math.min(base, Math.max(low, groundH(ex + side[0] * .9, ez + side[1] * .9))), top = base + .2, R = top - fH, ns = Math.max(1, Math.round(R / .17)), rz = R / ns, td = Math.max(.2, Math.min(.34, 1.3 / ns));   // [strade] la scala non sporge più di 1,3-1,4 m
         for (let k = 0; k < ns; k++) { const dep = (k + 1) * td, yt = top - k * rz, st = new THREE.Mesh(gradino1(dep, yt - low, 1.7, .03), sM); st.position.set(ex, low, ez); st.rotation.y = Math.atan2(-side[1], side[0]); addStatic(rotRec(rec, st));   // [pulizia] la pietra col naso smussato
-          if (nuova) { const nm = BOT.naso || (BOT.naso = std({ color: '#f4ecd8', emissive: '#4a3e28', emissiveIntensity: .6, roughness: .35 })), nz = box(side[0] ? .05 : 1.72, .03, side[1] ? .05 : 1.72, nm); nz.position.set(ex + side[0] * (dep - .06), yt + .004, ez + side[1] * (dep - .06)); addStatic(rotRec(rec, nz)); } }
-        if (nuova) { const fd = ns * td + .04, fm = BOT.piede || (BOT.piede = sm('#1c1816', { roughness: 1 })), fo = box(side[0] ? .1 : 1.86, .03, side[1] ? .1 : 1.86, fm); fo.position.set(ex + side[0] * fd, (window.Pavimenti && Pavimenti.attivo() ? groundH(ex + side[0] * fd, ez + side[1] * fd) : low) + .005, ez + side[1] * fd);   /* [pavimenti] la riga del piede sul suolo vero */ addStatic(rotRec(rec, fo)); }
+          if (nuova) { const nm = BOT.naso || (BOT.naso = std(VSU3 ? { color: '#f4ecd8', emissive: '#4a3e28', emissiveIntensity: .6, roughness: .35 } : { color: '#f4ecd8', roughness: .35 })), nz = box(side[0] ? .05 : 1.72, .03, side[1] ? .05 : 1.72, nm); nz.position.set(ex + side[0] * (dep - .06), yt + .004, ez + side[1] * (dep - .06)); addStatic(rotRec(rec, nz)); } }
+        // [suolo] niente più la lastrina nera del piede (3 cm piatti posati sul selciato: sul pendio un capo galleggiava e l'altro affondava, e
+        // col look D l'inchiostro del piede c'è già) e niente naso che si accende (emissivo: una luce sua, diversa da quella del suolo). ?vecchiosuolo3: com'era
+        if (nuova && VSU3) { const fd = ns * td + .04, fm = BOT.piede || (BOT.piede = sm('#1c1816', { roughness: 1 })), fo = box(side[0] ? .1 : 1.86, .03, side[1] ? .1 : 1.86, fm); fo.position.set(ex + side[0] * fd, (window.Pavimenti && Pavimenti.attivo() ? groundH(ex + side[0] * fd, ez + side[1] * fd) : low) + .005, ez + side[1] * fd);   /* [pavimenti] la riga del piede sul suolo vero */ addStatic(rotRec(rec, fo)); }
         // [botteghe] il gradino consumato: in mezzo la pietra è lisciata e più chiara, dove si mette il piede da cent'anni
         const wd = Math.min(.3, td - .06), wm = nuova ? (BOT.worn2 || (BOT.worn2 = sm('#e6dcc6', { roughness: .3 }))) : BOT.worn || (BOT.worn = sm('#8a857c', { roughness: .35 })), wn = box(side[0] ? wd : .8, .012, side[1] ? wd : .8, wm); wn.position.set(ex + side[0] * td * .5, top + .002, ez + side[1] * td * .5); addStatic(rotRec(rec, wn));
       }); P2.k = null;

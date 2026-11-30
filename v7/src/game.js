@@ -170,7 +170,9 @@ var Game = (function () {
         const xi = SC ? SX[0] : Math.max(0, L - n * pd - 1.4), xt = xi + n * pd, xe = SC ? SX[2] : Math.min(L, xt + 1.4);
         F.push([xi, xe, C8.on ? Math.min(za, .1) : za, za + W, cord ? (lx => { const t = (lx - xi) / pd, i = Math.min(n - 1, Math.floor(t)); return lx >= xt ? h : aa * i + aa * .4 + aa * .6 * (t - i); })   // la cordonata: ogni rampa sale da 0,4 a 1 alzata
           : (lx => lx >= xt ? h : yb + aa * Math.min(n, Math.floor((lx - xi) / pd + 1e-6) + 1)), true]);   // i gradini: la pedata i alla sua alzata
-        if (SC) F.push([xi - .15, xi, za - .08, za + W + .08, () => yb + .06, true]); }   // lo zoccolo al piede
+        if (SC) F.push([xi - .15, xi, za - .08, za + W + .08, () => yb + .06, true]);   // lo zoccolo al piede
+        const D = SC && o.fondo !== undefined ? yb - (o.fondo + .15) : 0;   // [suolo] i gradini del piede (pezzi_citta.js gradiniPiede): dove il terreno scende di traverso
+        if (D >= .12) { const ne = Math.ceil(D / .17), a2 = D / ne, p2 = .3; F.push([xi - ne * p2, xi - .15, za, za + W, lx => yb - Math.max(0, Math.ceil((xi - lx) / p2 - 1e-6) - 1) * a2, false]); } }
       supAdd(p, F, [-.2, L + .2, -P, h * k * .5 + 2]); }
     else if (p.tipo === 'scalinata') { const o = DEF2(p.opz, { w: 4, dislivello: 8, pianerottoli: 1, pedata: .36 }), H = o.dislivello, n = Math.max(1, Math.ceil(H / .17)), a = H / n, pd = o.pedata, nf = Math.max(1, o.pianerottoli + 1), W = o.w, T0 = [];
       let x = 0, y = 0; for (let f = 0; f < nf; f++) { const kk = Math.round(n * (f + 1) / nf) - Math.round(n * f / nf); for (let i = 0; i < kk; i++) { y += a; T0.push([x, y]); x += pd; } const lx = f < nf - 1 ? 1.6 - pd : 1.2; x += lx; }
@@ -215,8 +217,8 @@ var Game = (function () {
       if (wv) F.push([xv - (wv + 7) / 2, xv + (wv + 7) / 2, -.2, 5.8, () => .05, false], [xv - wv / 2, xv + wv / 2, -4.5, 4.5, () => .06, false]);
       supAdd(p, F, [0, L, -4.5, 5.8]); }
     else if (p.tipo === 'portico') {   // il pavimento del portico (15 cm; lo stesso nel portico d'Ottocento)
-      const o = DEF2(p.opz, { campate: 6, campata: 4, profondita: 4 }), L = o.campate * o.campata, P = o.profondita;
-      supAdd(p, [[0, L, -.25 - (P + .5) / 2, -.25 + (P + .5) / 2, () => .15, false]], [0, L, -.25 - (P + .5) / 2, -.25 + (P + .5) / 2]); }
+      const o = DEF2(p.opz, { campate: 6, campata: 4, profondita: 4 }), L = o.campate * o.campata, P = o.profondita, a = (o.y0 || 0) + .15, s = o.salita || 0;   // [suolo] inclinato come la via (world_cittanuova.js 8b)
+      supAdd(p, [[0, L, -.25 - (P + .5) / 2, -.25 + (P + .5) / 2, s || o.y0 ? (lx => Math.max(.15, a + s * Math.max(0, Math.min(1, lx / L)))) : () => .15, false]], [0, L, -.25 - (P + .5) / 2, -.25 + (P + .5) / 2]); }
   } catch (e) { if (typeof console !== 'undefined') console.warn('[suolo2]', p.tipo, e); } });
   function quotaSuolo(x, y, g) {
     const L = SUPC.size ? SUPC.get(Math.floor(y / TS) * GW + Math.floor(x / TS)) : null; if (!L) return null;

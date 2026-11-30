@@ -3870,6 +3870,22 @@ var World = (function () {
         if (p.tipo === 'passaggio_livello') p.q = Rf(pzW(p, 11, 0)[0]) - .45;
         if (p.tipo === 'torre_littoria' || (p.tipo === 'torre_guardia' && p.recinto)) p.q = Math.max(p.q, .3); });   // [sporcherie] la torre littoria e le torri di guardia del Recinto (la Torre del canale) posano sulla banchina, non sotto il pelo dell'acqua
       PEZZI.forEach(p => { p.q = Math.round(p.q * 100) / 100; });
+      // [suolo] 8b) IL PAVIMENTO DEI PORTICI SEGUE LA VIA. Il portico posava in piano sul punto più basso del suo fronte: sulla Vittoria, che sale
+      // di 5 m in 110, ogni pezzo era un gradino (fra due portici vicini 25-90 cm) e al capo alto il terreno passava 15-23 cm sopra il pavimento
+      // (la lastra che sparisce a pezzi nel suolo). Ora il pavimento sale col fronte: y0 = il fronte al capo x = 0 sopra q, salita = quanto sale
+      // fino a x = L (pezzi_citta.js lo inclina, game.js ci cammina sopra); la massa sotto scende sempre fino a q (niente vuoti)
+      PEZZI.forEach(p => { if (p.tipo !== 'portico' || !p.opz) return; const L = p.opz.campate * p.opz.campata, f = x => (vAt(...pzW(p, x, 1.5)) + vAt(...pzW(p, x, 2.1))) / 2, f0 = f(0), f1 = f(L);
+        if (Math.abs(f1 - f0) < .05) return; p.opz.y0 = +Math.max(0, f0 - p.q).toFixed(2); p.opz.salita = +(f1 - f0).toFixed(2); });
+      // [suolo] 8c) IL LAVATOIO IN PIANO. Sta sulla Piazza della Marina, che sale di quasi 2 m sotto la sua impronta: posato sul punto più basso,
+      // il selciato (8 cm), la vasca e i pilastri della tettoia sparivano fino a 1,6 m dentro il pendio. Ora il terreno sotto il selciato sta
+      // in piano alla quota di mezzo (sterro a monte, riporto a valle) e fuori si raccorda in R m; i vertici che toccano una casa o una via no
+      PEZZI.forEach(p => { if (p.tipo !== 'lavatoio' || !p.opz) return; const L = p.opz.L || 6, xc = L / 2 + .6, hx = (L + 3.2) / 2, hz = 2.5, R = 4, hs = [];
+        for (let a = -1; a <= 1.001; a += .25) for (let b = -1; b <= 1.001; b += .25) hs.push(vAt(...pzW(p, xc + a * hx, b * hz)));
+        hs.sort((u, v) => u - v); const q = Math.round(hs[hs.length >> 1] * 100) / 100, tt = new Set();
+        const tocca = (i, j) => { for (let b = -1; b <= 0; b++) for (let a = -1; a <= 0; a++) { const tx = i + a, ty = j + b; if (tx < 0 || ty < 0 || tx >= GW || ty >= GH) continue; const k = ty * GW + tx; if (bIndex[k] >= 0 || roadW[k] > 0) return true; } return false; };
+        eachVL(p, xc - hx - R - TS, xc + hx + R + TS, -hz - R - TS, hz + R + TS, (i, j, lx, lz) => { const d = Math.max(Math.abs(lx - xc) - hx - .6, Math.abs(lz) - hz - .6); if (d >= R || (d > 0 && tocca(i, j))) return;
+          const k = j * VW + i; vh[k] = d <= 0 ? q - .02 : q + (vh[k] - q) * sstep(0, R, d); for (let b = -1; b <= 0; b++) for (let a = -1; a <= 0; a++) if (i + a >= 0 && j + b >= 0 && i + a < GW && j + b < GH) tt.add((j + b) * GW + i + a); });
+        tt.forEach(t => { const k = ((t / GW) | 0) * VW + t % GW; elev[t] = (vh[k] + vh[k + 1] + vh[k + VW] + vh[k + VW + 1]) / 4; }); p.q = q; });
       if (typeof process !== 'undefined' && process.env && process.env.PV_DBG) { const c = {}; PEZZI.forEach(p => { c[p.tipo] = (c[p.tipo] || 0) + 1; }); console.log('[posa] pezzi', PEZZI.length, JSON.stringify(c), 'rilevato al sottopasso', Rtop.toFixed(2), 'strada', Lr.toFixed(2)); }
     }
     // ---------------- PARTENZE DEI VEICOLI E CORSIE ----------------

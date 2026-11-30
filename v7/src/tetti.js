@@ -806,6 +806,7 @@ var Tetti = (function () {
   // fra due strade: il pergolato sopra). I percorsi ci passano: una scala minio scende dal tetto nella corte (è il premio «corte» dei
   // giri), il passaggio lega due strade. CORTI: { i, k, nome, x, y, celle: [[tx, ty]], n, era, scala }.
   const CORTI = [];
+  const VSU3_4 = typeof location !== 'undefined' && /[?&]vecchiosuolo3\b/.test(location.search);   // [suolo] il lastrico delle corti com'era
   function corti4() {
     CORTI.length = 0; if (!CN3) return;
     const T0 = G.T, seen = new Uint8Array(GW * GH), suolo = (tx, ty) => { if (!inb(tx, ty)) return false; const k = ty * GW + tx, v = G.tileAt(tx, ty); return BI[k] < 0 && !(W.roadW[k] > 0) && G.walkT(tx, ty) && v !== T0.PIAZZA && v !== T0.WATER && v !== T0.QUAY && v !== T0.PIER && v !== T0.SAND; };
@@ -1356,7 +1357,10 @@ var Tetti = (function () {
     const PIEDI = new Map(); LADDERS.forEach(L => { const k = Math.floor(L.fx / 1.6) + ',' + Math.floor(L.fy / 1.6); const a = PIEDI.get(k); if (a) a.push(L); else PIEDI.set(k, [L]); });
     const piede = (x, y) => { const i0 = Math.floor(x / 1.6), j0 = Math.floor(y / 1.6); for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) { const a = PIEDI.get(i + ',' + j); if (a) for (const L of a) if (hyp(L.fx - x, L.fy - y) < 1.6) return true; } return false; };
     CORTI.forEach(C => { const foot = piede, hc = (x, y) => tileH(x, y);
-      C.celle.forEach(([tx, ty]) => { const x = (tx + .5) * TS, y = (ty + .5) * TS; put(lastr, x, hc(x, y) + .02, y, TS - .04, .03, TS - .04, 0); });
+      // [suolo] niente più il lastrico chiaro a quadri di 2 m (3 cm, ognuno in piano alla quota del suo centro, coi giunti di 4 cm sul suolo): erano i
+      // «blocchi bianchi appoggiati sopra l'altro pavimento» (davanti al bar della Rua, nei cortili), con la loro luce. La corte resta il suolo
+      // del posto (pavimenti.js), la cosa che dice lo scopo resta. ?vecchiosuolo3: com'era
+      if (VSU3_4) C.celle.forEach(([tx, ty]) => { const x = (tx + .5) * TS, y = (ty + .5) * TS; put(lastr, x, hc(x, y) + .02, y, TS - .04, .03, TS - .04, 0); });
       const cel = C.celle.map(([tx, ty]) => [(tx + .5) * TS, (ty + .5) * TS]).filter(([x, y]) => !foot(x, y)).sort((a, b) => hyp(a[0] - C.x, a[1] - C.y) - hyp(b[0] - C.x, b[1] - C.y));
       if (!cel.length) return; const [cx, cy] = cel[0], g0 = hc(cx, cy);
       if (C.k === 'pozzo') {   // la vera di pietra, la bocca scura, i due ritti col trave e la carrucola, il secchio
@@ -1410,7 +1414,7 @@ var Tetti = (function () {
       const im = new T3.InstancedMesh(G3.box, m, Math.max(8, Math.ceil(arr.length * 1.5))); arr.forEach((mm, i) => im.setMatrixAt(i, mm)); im.count = arr.length; im.castShadow = true; im.receiveShadow = true; im.userData.noRoof = true; im.frustumCulled = false; scene.add(im); return im; };
     GFX.meshes = [mk(rails, G3.iron), mk(rungs, G3.iron), mk(hoops, G3.rust), mk(yel, G3.yell), mk(lamps, G3.lamp), mk(boards, G3.wood), mk(ropes, G3.rope), mk(flags, G3.flag), mk(crema, G3.crema), mk(traccia, G3.traccia), mk(fondo, G3.fondo),
       mk(pietra, G3.pietra), mk(terra, G3.terra), mk(verde, G3.verde), mk(lastr, G3.lastrico)];   // [tetti4]
-    GFX.meshes[14].castShadow = false;
+    GFX.meshes[14].castShadow = false; GFX.meshes[14].visible = lastr.length > 0;   // [suolo] senza il lastrico delle corti, niente disegno
     GFX.meshes[9].castShadow = false; GFX.meshes[9].renderOrder = 1;   // [percorsi] la traccia è un velo sul lastrico
     GFX.meshes[10].castShadow = false;   // [percorsi2] la base del piede della scala è piatta
     GFX.meshes[4].castShadow = false;

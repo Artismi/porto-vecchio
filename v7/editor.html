@@ -16187,6 +16187,7 @@ var PezziCitta = (function () {
     mattone: '#9a5a40', lamiera: '#7d8288', intonacoGrigio: '#b9b4aa', azzurro: '#8fb0c0', verdeScuro: '#2c3d2e', corda: '#b8a27a', legnoScuro: '#5a4028', tela: '#a8936a'
   };
   const MC = {};
+  const VSU3_P = typeof location !== 'undefined' && /[?&]vecchiosuolo3\b/.test(location.search);   // [suolo] la veste dei piani com'era
   function mat(nome) {
     if (MC[nome]) return MC[nome];
     const o = { color: COL[nome] || nome, roughness: .85, metalness: 0 };
@@ -16253,6 +16254,15 @@ var PezziCitta = (function () {
   function vesteGLSL() {
     if (VESTE_GLSL) return VESTE_GLSL;
     const G = 'pzA.x', U = SE ? '(pzA.y * (1. - .7 * rcK))' : 'pzA.y', RH = 'pzA.z', RL = 'pzA.w', GI = 'pzB.x', TO = SE ? '(pzB.y * (1. - .4 * rcK))' : 'pzB.y', MA = 'pzB.z', LA = 'pzB.w';
+    // [suolo] LA GRINTA DEI PIANI DEI PEZZI (pavimento dei portici, selciato del lavatoio, gradino delle fontane, piattaforma del pozzo, camminamento
+    // e scala dei gradoni): sono pietra «a file» ma non passano dallo shader del suolo (pavimenti.js). Sulle facce in piano fino a 3 m dal piano di
+    // posa: lo sporco nei giunti (caldo e scuro), l'erba in qualche giunto, una pietra su nove crepata (la riga storta da giunto a giunto), le
+    // pietre affondate più scure. Tutto dentro la stessa veste: niente disegni né materiali in più. ?vecchiosuolo3: com'era
+    const GRINTA = VSU3_P ? '' : `{ float fl = (1. - ver) * (1. - step(3., hB)), jn = (1. - jm) * fd * fl, t2 = pzH1(vec2(ci, row) + 7.3), mo = smoothstep(.62, .78, pzF(p * .9 + 17.));
+      c = mix(c, c * vec3(.6, .55, .5), jn * .55); c = mix(c, vec3(.2, .27, .13) * (.8 + gr * .6), jn * mo * .6);   // lo sporco e l'erba nei giunti
+      float u = fract(bx), v = fract(q.y / rh), cr = abs(v - .5 - .32 * sin(u * 5.3 + t2 * 40.) * (u - .5)) * rh;
+      c *= 1. - step(t2, .11) * (1. - smoothstep(max(.004, px * .6), max(.008, px * 1.3), cr)) * fd * fl * .55;   // la crepa
+      c *= 1. - step(.93, t2) * fl * .14; }`;   // la pietra affondata, sporca
     return VESTE_GLSL = `{ vec3 nW = normalize(vPzN), aN = abs(nW); float ver = 1. - step(.6, aN.y);
   vec2 p = ver > .5 ? vec2(aN.x > aN.z ? vPzW.z : vPzW.x, vPzW.y) : vPzW.xz;
   vec2 nh = length(nW.xz) > .05 ? normalize(nW.xz) : vec2(0., 1.); vec2 pf = vec2(dot(vPzW.xz, vec2(-nh.y, nh.x)), dot(vPzW.xz, nh));   // in falda: lungo e attraverso
@@ -16269,6 +16279,7 @@ var PezziCitta = (function () {
     c *= (1. - ${TO} * .5 + tn * ${TO}) * (1. + gr * .1) * mix(.68, 1., jm) * mix(1., .92, 1. - fd) * (.88 + pzN(p * .3 + 4.) * .24);   // (le zone di pietra di cava diversa: si leggono a ogni distanza)
     c *= 1. - step(.94, pzH1(floor(q * 11.) + 3.1)) * .16;   // i pori
     float ma = step(tn, ${MA}) * ver; c = mix(c, c * .45, ma);   // la pietra mancante
+    ${GRINTA}
     H = jm * .7 + gr * .12 - ma; } }
   else if (${G} < 3.5) { c *= (1. - ${TO} * .5 + fn * ${TO}) * (1. + gr * .09); H = gr * .1; }
   else if (${G} < 4.5)
@@ -16577,11 +16588,18 @@ float pzF(vec2 p) { return pzN(p) * .64 + pzN(p * 2.37 + 7.1) * .36; }`)
   // nel muro d'intonaco (tinta), lo zoccolo e le imposte di pietra, la chiave in cima a ogni arco, sotto le vetrine e i portoni di legno delle
   // botteghe, il soffitto a volta in ombra; sopra uno o due piani d'intonaco con le finestre incorniciate e le persiane verdi, il marcapiano,
   // il cornicione su mensole e il tetto di coppi che scende verso la strada. Stesse misure e stesso piano di posa del portico del regime.
+  // [suolo] il pavimento del portico (15 cm sopra il piano di posa): in piano, o inclinato come la via sul fronte (o.y0 al capo x = 0, o.salita
+  // fino a x = L, da world_cittanuova.js 8b); la massa scende sempre fino al piano di posa, il fianco sul capo basso fa il gradino in pietra
+  function pavPortico(g, o, L, P, m) {
+    if (!o.salita && !o.y0) return blocco(g, L, .15, P + .5, m, L / 2, 0, -.25);
+    const a = (o.y0 || 0) + .15, b = a + (o.salita || 0);
+    return profilo(g, [[0, 0], [L, 0], [L, Math.max(.15, b)], [0, Math.max(.15, a)]], P + .5, m, 0, 0, -.25);
+  }
   function porticoOttocento(o) {
     const g = new THREE.Group(), cw = o.campata, n = o.campate, L = n * cw, P = o.profondita, H = o.h, pl = o.pilastro, hP = o.piani * 3.2, tinta = o.tinta || 'ocra';
     const hs = (a, b) => { let h = (a * 374761393 + b * 668265263 + L * 131) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
     const zF = P / 2 - .25, hA = H + .7;   // il filo dell'arcata, l'altezza del piano delle arcate (chiave e imposta comprese)
-    blocco(g, L, .15, P + .5, 'pietra', L / 2, 0, -.25);                                       // il pavimento del portico, a lastre
+    pavPortico(g, o, L, P, 'pietra');                                                          // il pavimento del portico, a lastre
     const archi = []; for (let i = 0; i < n; i++) archi.push({ x: i * cw + cw / 2, w: cw - pl, h: H });
     pareteArchi(g, L, hA, .5, archi, tinta, 0, 0, zF);                                         // l'arcata nel muro d'intonaco
     for (let i = 0; i <= n; i++) { const x = Math.min(L - pl / 2, Math.max(pl / 2, i * cw));
@@ -16614,7 +16632,7 @@ float pzF(vec2 p) { return pzN(p) * .64 + pzN(p * 2.37 + 7.1) * .36; }`)
     if (o && o.stile === 'ottocento') return porticoOttocento(def(o, DOC.portico));
     o = def(o, DOC.portico); const g = new THREE.Group(), L = o.campate * o.campata, P = o.profondita, H = o.h, pl = o.pilastro, hP = o.piani * 3.4, zF = P / 2 - pl / 2, cw = o.campata;
     const hs = (a, b) => { let h = (a * 374761393 + b * 668265263 + L * 97) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
-    blocco(g, L, .15, P + .5, 'travertino', L / 2, 0, -.25);                                 // il pavimento del portico
+    pavPortico(g, o, L, P, 'travertino');                                                    // il pavimento del portico
     for (let i = 0; i <= o.campate; i++) { const x = i * cw + (i === 0 ? pl / 2 : i === o.campate ? -pl / 2 : 0);
       blocco(g, pl, H - .15, pl, 'travertino', x, .15, zF, .03);
       if (!LOD) { blocco(g, pl + .2, .45, pl + .2, 'travertinoScuro', x, .15, zF, .03); blocco(g, pl + .26, .12, pl + .26, 'travertino', x, .6, zF, .02);   // la base a due gradi, sporca in basso
@@ -17701,6 +17719,13 @@ float pzF(vec2 p) { return pzN(p) * .64 + pzN(p * 2.37 + 7.1) * .36; }`)
 
 
   // ================= 7. LE PIETRE MINUTE E IL GARANTE: gradoni, archi, edicole, acqua, Muro, riflettori =================
+  // [suolo] I GRADINI DEL PIEDE delle scale dei gradoni: il piede della scala sta alla quota del punto più alto del terreno davanti (yb,
+  // world_cittanuova.js scalaGradone); dove il terreno scende di traverso, dal lato basso restava scoperto lo zoccolo scuro e il primo gradino
+  // era alto fino a 70 cm. Qui la scala prosegue verso il basso davanti al piede con alzate di ≤ 17 cm fino al punto più basso (o.fondo + 15 cm):
+  // dal lato alto i gradini in più stanno sotto il terreno, dal lato basso sono gradini veri. game.js ci cammina sopra con la stessa regola.
+  // null: niente gradini in più (il terreno davanti è in piano). ?vecchiosuolo3: com'era
+  function gradiniPiede(o) { if (VSU3_P || !o || o.yb === undefined || o.fondo === undefined) return null; const D = o.yb - (o.fondo + .15); if (D < .12) return null;
+    const ne = Math.ceil(D / .17); return { ne, a: D / ne, pd: .3 }; }
   DOC.gradone = { L: 12, h: 2.4, P: 4, rampa: true, scala: false, ringhiera: true, nota: 'gradone con il muro di sostegno lungo X: muro di tufo a scarpa col fronte a +Z (il piano basso), terrapieno dietro (−Z) fino a quota h, copertina, ringhiera, barbacani con le colature, capperi; la cordonata (rampa coi cordoni) o la scala addossata al fronte che sale lungo +X' };
   T.gradone = o => {
     o = def(o, DOC.gradone); const g = new THREE.Group(), L = o.L, h = o.h, P = o.P, k = .12;
@@ -17723,6 +17748,7 @@ float pzF(vec2 p) { return pzN(p) * .64 + pzN(p * 2.37 + 7.1) * .36; }`)
         for (let i = 0; i < n; i++) blocco(g, .03, aa * .55, W - .02, 'pietraScura', xi + i * pd - .016, yb + aa * i, z0);
         const run = x - xi, len = Math.hypot(run, hs), sp = add(g, new THREE.BoxGeometry(len + .3, .24, .16), 'pietraScura', xi + run / 2, yb + hs / 2 + .1, z0 - W / 2 + .08); sp.rotation.z = Math.atan2(hs, run);
         blocco(g, xe - xi + .3, yb + .06 - fondo + .04, W + .16, 'pietraScura', (xi + xe) / 2, fondo - .04, z0 + .02); }   // lo zoccolo al piede (e il basamento sotto, dove il terreno scende)
+      { const E = gradiniPiede(o); if (SC && E) for (let k = 1; k <= E.ne; k++) blocco(g, E.pd, yb - (k - 1) * E.a - fondo, W, SGUARDO ? 'travertino' : 'pietraChiara', xi - (k - .5) * E.pd, fondo, z0); }   // [suolo] i gradini del piede, dove il terreno scende di traverso
       if (cord && !LOD) for (let i = 0; i < n; i++) blocco(g, .14, .14, W, 'pietraChiara', xi + i * pd + .07, Math.max(0, aa * i + aa * .4 - .1), z0);   // i cordoni
       if (!LOD) asta(g, [xi + .3, yb + 1, z0 + W / 2 - .05], [x, h + 1, z0 + W / 2 - .05], .03, 'ferro');
       if (!LOD) { cil(g, .03, .03, 1, 6, 'ferro', xi + .3, yb, z0 + W / 2 - .05); cil(g, .03, .03, 1, 6, 'ferro', x, h, z0 + W / 2 - .05); }
@@ -24052,8 +24078,8 @@ if (typeof module !== 'undefined') module.exports = Arredo3D;
 <script>window.PV_NUOVA = (function () { try { const q = location.search; if (/[?&]vecchia/.test(q)) return false; return true; } catch (e) { return true; } })();</script>
 <!-- [cotto] il mondo cotto nella build (strumenti/cuoci.js, lo chiama build.py): la mappa e la rete dei tetti già calcolate. Se il file
      manca o ha un'altra impronta dei sorgenti, o con ?cuoci=0, il gioco calcola come prima (src/cotto.js) -->
-<script>window.PV_IMPRONTA_MONDO = 'b5f50aab615c7154';</script>
-<script>window.PV_IMPRONTA_TASS = 'e6ef63f49bd937c2';</script>   <!-- [tasselli] l'impronta della città a tasselli (build.py): tasselli/indice.json deve avere la stessa -->
+<script>window.PV_IMPRONTA_MONDO = '9c61edb12b02c97d';</script>
+<script>window.PV_IMPRONTA_TASS = '6ea248c31517de9b';</script>   <!-- [tasselli] l'impronta della città a tasselli (build.py): tasselli/indice.json deve avere la stessa -->
 <!-- [dieta] il file cotto letto come testo (una richiesta sincrona), non come <script>: lo script di 24 MB restava in memoria per sempre
      (il sorgente in V8 e la copia nella cache delle risorse, ~70 MB). Le due stringhe (i punti in JSON, il blocco in base64) si leggono
      e il testo si butta. Se la richiesta non va (file://) si torna al <script> di prima -->
@@ -32193,6 +32219,22 @@ var World = (function () {
         if (p.tipo === 'passaggio_livello') p.q = Rf(pzW(p, 11, 0)[0]) - .45;
         if (p.tipo === 'torre_littoria' || (p.tipo === 'torre_guardia' && p.recinto)) p.q = Math.max(p.q, .3); });   // [sporcherie] la torre littoria e le torri di guardia del Recinto (la Torre del canale) posano sulla banchina, non sotto il pelo dell'acqua
       PEZZI.forEach(p => { p.q = Math.round(p.q * 100) / 100; });
+      // [suolo] 8b) IL PAVIMENTO DEI PORTICI SEGUE LA VIA. Il portico posava in piano sul punto più basso del suo fronte: sulla Vittoria, che sale
+      // di 5 m in 110, ogni pezzo era un gradino (fra due portici vicini 25-90 cm) e al capo alto il terreno passava 15-23 cm sopra il pavimento
+      // (la lastra che sparisce a pezzi nel suolo). Ora il pavimento sale col fronte: y0 = il fronte al capo x = 0 sopra q, salita = quanto sale
+      // fino a x = L (pezzi_citta.js lo inclina, game.js ci cammina sopra); la massa sotto scende sempre fino a q (niente vuoti)
+      PEZZI.forEach(p => { if (p.tipo !== 'portico' || !p.opz) return; const L = p.opz.campate * p.opz.campata, f = x => (vAt(...pzW(p, x, 1.5)) + vAt(...pzW(p, x, 2.1))) / 2, f0 = f(0), f1 = f(L);
+        if (Math.abs(f1 - f0) < .05) return; p.opz.y0 = +Math.max(0, f0 - p.q).toFixed(2); p.opz.salita = +(f1 - f0).toFixed(2); });
+      // [suolo] 8c) IL LAVATOIO IN PIANO. Sta sulla Piazza della Marina, che sale di quasi 2 m sotto la sua impronta: posato sul punto più basso,
+      // il selciato (8 cm), la vasca e i pilastri della tettoia sparivano fino a 1,6 m dentro il pendio. Ora il terreno sotto il selciato sta
+      // in piano alla quota di mezzo (sterro a monte, riporto a valle) e fuori si raccorda in R m; i vertici che toccano una casa o una via no
+      PEZZI.forEach(p => { if (p.tipo !== 'lavatoio' || !p.opz) return; const L = p.opz.L || 6, xc = L / 2 + .6, hx = (L + 3.2) / 2, hz = 2.5, R = 4, hs = [];
+        for (let a = -1; a <= 1.001; a += .25) for (let b = -1; b <= 1.001; b += .25) hs.push(vAt(...pzW(p, xc + a * hx, b * hz)));
+        hs.sort((u, v) => u - v); const q = Math.round(hs[hs.length >> 1] * 100) / 100, tt = new Set();
+        const tocca = (i, j) => { for (let b = -1; b <= 0; b++) for (let a = -1; a <= 0; a++) { const tx = i + a, ty = j + b; if (tx < 0 || ty < 0 || tx >= GW || ty >= GH) continue; const k = ty * GW + tx; if (bIndex[k] >= 0 || roadW[k] > 0) return true; } return false; };
+        eachVL(p, xc - hx - R - TS, xc + hx + R + TS, -hz - R - TS, hz + R + TS, (i, j, lx, lz) => { const d = Math.max(Math.abs(lx - xc) - hx - .6, Math.abs(lz) - hz - .6); if (d >= R || (d > 0 && tocca(i, j))) return;
+          const k = j * VW + i; vh[k] = d <= 0 ? q - .02 : q + (vh[k] - q) * sstep(0, R, d); for (let b = -1; b <= 0; b++) for (let a = -1; a <= 0; a++) if (i + a >= 0 && j + b >= 0 && i + a < GW && j + b < GH) tt.add((j + b) * GW + i + a); });
+        tt.forEach(t => { const k = ((t / GW) | 0) * VW + t % GW; elev[t] = (vh[k] + vh[k + 1] + vh[k + VW] + vh[k + VW + 1]) / 4; }); p.q = q; });
       if (typeof process !== 'undefined' && process.env && process.env.PV_DBG) { const c = {}; PEZZI.forEach(p => { c[p.tipo] = (c[p.tipo] || 0) + 1; }); console.log('[posa] pezzi', PEZZI.length, JSON.stringify(c), 'rilevato al sottopasso', Rtop.toFixed(2), 'strada', Lr.toFixed(2)); }
     }
     // ---------------- PARTENZE DEI VEICOLI E CORSIE ----------------
@@ -35182,7 +35224,9 @@ var Game = (function () {
         const xi = SC ? SX[0] : Math.max(0, L - n * pd - 1.4), xt = xi + n * pd, xe = SC ? SX[2] : Math.min(L, xt + 1.4);
         F.push([xi, xe, C8.on ? Math.min(za, .1) : za, za + W, cord ? (lx => { const t = (lx - xi) / pd, i = Math.min(n - 1, Math.floor(t)); return lx >= xt ? h : aa * i + aa * .4 + aa * .6 * (t - i); })   // la cordonata: ogni rampa sale da 0,4 a 1 alzata
           : (lx => lx >= xt ? h : yb + aa * Math.min(n, Math.floor((lx - xi) / pd + 1e-6) + 1)), true]);   // i gradini: la pedata i alla sua alzata
-        if (SC) F.push([xi - .15, xi, za - .08, za + W + .08, () => yb + .06, true]); }   // lo zoccolo al piede
+        if (SC) F.push([xi - .15, xi, za - .08, za + W + .08, () => yb + .06, true]);   // lo zoccolo al piede
+        const D = SC && o.fondo !== undefined ? yb - (o.fondo + .15) : 0;   // [suolo] i gradini del piede (pezzi_citta.js gradiniPiede): dove il terreno scende di traverso
+        if (D >= .12) { const ne = Math.ceil(D / .17), a2 = D / ne, p2 = .3; F.push([xi - ne * p2, xi - .15, za, za + W, lx => yb - Math.max(0, Math.ceil((xi - lx) / p2 - 1e-6) - 1) * a2, false]); } }
       supAdd(p, F, [-.2, L + .2, -P, h * k * .5 + 2]); }
     else if (p.tipo === 'scalinata') { const o = DEF2(p.opz, { w: 4, dislivello: 8, pianerottoli: 1, pedata: .36 }), H = o.dislivello, n = Math.max(1, Math.ceil(H / .17)), a = H / n, pd = o.pedata, nf = Math.max(1, o.pianerottoli + 1), W = o.w, T0 = [];
       let x = 0, y = 0; for (let f = 0; f < nf; f++) { const kk = Math.round(n * (f + 1) / nf) - Math.round(n * f / nf); for (let i = 0; i < kk; i++) { y += a; T0.push([x, y]); x += pd; } const lx = f < nf - 1 ? 1.6 - pd : 1.2; x += lx; }
@@ -35227,8 +35271,8 @@ var Game = (function () {
       if (wv) F.push([xv - (wv + 7) / 2, xv + (wv + 7) / 2, -.2, 5.8, () => .05, false], [xv - wv / 2, xv + wv / 2, -4.5, 4.5, () => .06, false]);
       supAdd(p, F, [0, L, -4.5, 5.8]); }
     else if (p.tipo === 'portico') {   // il pavimento del portico (15 cm; lo stesso nel portico d'Ottocento)
-      const o = DEF2(p.opz, { campate: 6, campata: 4, profondita: 4 }), L = o.campate * o.campata, P = o.profondita;
-      supAdd(p, [[0, L, -.25 - (P + .5) / 2, -.25 + (P + .5) / 2, () => .15, false]], [0, L, -.25 - (P + .5) / 2, -.25 + (P + .5) / 2]); }
+      const o = DEF2(p.opz, { campate: 6, campata: 4, profondita: 4 }), L = o.campate * o.campata, P = o.profondita, a = (o.y0 || 0) + .15, s = o.salita || 0;   // [suolo] inclinato come la via (world_cittanuova.js 8b)
+      supAdd(p, [[0, L, -.25 - (P + .5) / 2, -.25 + (P + .5) / 2, s || o.y0 ? (lx => Math.max(.15, a + s * Math.max(0, Math.min(1, lx / L)))) : () => .15, false]], [0, L, -.25 - (P + .5) / 2, -.25 + (P + .5) / 2]); }
   } catch (e) { if (typeof console !== 'undefined') console.warn('[suolo2]', p.tipo, e); } });
   function quotaSuolo(x, y, g) {
     const L = SUPC.size ? SUPC.get(Math.floor(y / TS) * GW + Math.floor(x / TS)) : null; if (!L) return null;
@@ -56377,6 +56421,7 @@ var Tetti = (function () {
   // fra due strade: il pergolato sopra). I percorsi ci passano: una scala minio scende dal tetto nella corte (è il premio «corte» dei
   // giri), il passaggio lega due strade. CORTI: { i, k, nome, x, y, celle: [[tx, ty]], n, era, scala }.
   const CORTI = [];
+  const VSU3_4 = typeof location !== 'undefined' && /[?&]vecchiosuolo3\b/.test(location.search);   // [suolo] il lastrico delle corti com'era
   function corti4() {
     CORTI.length = 0; if (!CN3) return;
     const T0 = G.T, seen = new Uint8Array(GW * GH), suolo = (tx, ty) => { if (!inb(tx, ty)) return false; const k = ty * GW + tx, v = G.tileAt(tx, ty); return BI[k] < 0 && !(W.roadW[k] > 0) && G.walkT(tx, ty) && v !== T0.PIAZZA && v !== T0.WATER && v !== T0.QUAY && v !== T0.PIER && v !== T0.SAND; };
@@ -56927,7 +56972,10 @@ var Tetti = (function () {
     const PIEDI = new Map(); LADDERS.forEach(L => { const k = Math.floor(L.fx / 1.6) + ',' + Math.floor(L.fy / 1.6); const a = PIEDI.get(k); if (a) a.push(L); else PIEDI.set(k, [L]); });
     const piede = (x, y) => { const i0 = Math.floor(x / 1.6), j0 = Math.floor(y / 1.6); for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) { const a = PIEDI.get(i + ',' + j); if (a) for (const L of a) if (hyp(L.fx - x, L.fy - y) < 1.6) return true; } return false; };
     CORTI.forEach(C => { const foot = piede, hc = (x, y) => tileH(x, y);
-      C.celle.forEach(([tx, ty]) => { const x = (tx + .5) * TS, y = (ty + .5) * TS; put(lastr, x, hc(x, y) + .02, y, TS - .04, .03, TS - .04, 0); });
+      // [suolo] niente più il lastrico chiaro a quadri di 2 m (3 cm, ognuno in piano alla quota del suo centro, coi giunti di 4 cm sul suolo): erano i
+      // «blocchi bianchi appoggiati sopra l'altro pavimento» (davanti al bar della Rua, nei cortili), con la loro luce. La corte resta il suolo
+      // del posto (pavimenti.js), la cosa che dice lo scopo resta. ?vecchiosuolo3: com'era
+      if (VSU3_4) C.celle.forEach(([tx, ty]) => { const x = (tx + .5) * TS, y = (ty + .5) * TS; put(lastr, x, hc(x, y) + .02, y, TS - .04, .03, TS - .04, 0); });
       const cel = C.celle.map(([tx, ty]) => [(tx + .5) * TS, (ty + .5) * TS]).filter(([x, y]) => !foot(x, y)).sort((a, b) => hyp(a[0] - C.x, a[1] - C.y) - hyp(b[0] - C.x, b[1] - C.y));
       if (!cel.length) return; const [cx, cy] = cel[0], g0 = hc(cx, cy);
       if (C.k === 'pozzo') {   // la vera di pietra, la bocca scura, i due ritti col trave e la carrucola, il secchio
@@ -56981,7 +57029,7 @@ var Tetti = (function () {
       const im = new T3.InstancedMesh(G3.box, m, Math.max(8, Math.ceil(arr.length * 1.5))); arr.forEach((mm, i) => im.setMatrixAt(i, mm)); im.count = arr.length; im.castShadow = true; im.receiveShadow = true; im.userData.noRoof = true; im.frustumCulled = false; scene.add(im); return im; };
     GFX.meshes = [mk(rails, G3.iron), mk(rungs, G3.iron), mk(hoops, G3.rust), mk(yel, G3.yell), mk(lamps, G3.lamp), mk(boards, G3.wood), mk(ropes, G3.rope), mk(flags, G3.flag), mk(crema, G3.crema), mk(traccia, G3.traccia), mk(fondo, G3.fondo),
       mk(pietra, G3.pietra), mk(terra, G3.terra), mk(verde, G3.verde), mk(lastr, G3.lastrico)];   // [tetti4]
-    GFX.meshes[14].castShadow = false;
+    GFX.meshes[14].castShadow = false; GFX.meshes[14].visible = lastr.length > 0;   // [suolo] senza il lastrico delle corti, niente disegno
     GFX.meshes[9].castShadow = false; GFX.meshes[9].renderOrder = 1;   // [percorsi] la traccia è un velo sul lastrico
     GFX.meshes[10].castShadow = false;   // [percorsi2] la base del piede della scala è piatta
     GFX.meshes[4].castShadow = false;
@@ -77410,6 +77458,7 @@ var Render = (function () {
   if (!(typeof location !== 'undefined' && /[?&]vecchiolook\b/.test(location.search))) VIEW = 35;   // [cat] era 38: il personaggio e la strada più grandi nel quadro, meno tetti   // [look] il personaggio più grande nel quadro (era 44 m: 15-18 px di omino, non si trovava)
   const cam = { x: 0, y: 0, zoom: 1, tx: 0, ty: 0, tz: 1, shake: 0, h: 0 };
   const YAW = Math.PI / 4, PITCH = 0.78;
+  const VSU3 = typeof location !== 'undefined' && /[?&]vecchiosuolo3\b/.test(location.search);   // [suolo] squadra/suolo: le giunzioni del suolo com'erano
 
   function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   const pick = (r, a) => a[Math.floor(r() * a.length)];
@@ -88213,7 +88262,7 @@ ${PRATO_PAL}
     const BEV = window.Pavimenti && Pavimenti.attivo() ? .03 : 0;   // [pavimenti] lo smusso del ciglio: 3 cm a 45°, prende la luce
     const emitTop = (P) => { for (let q = 1; q < P.length - 1; q++) for (const p of [P[0], P[q], P[q + 1]]) { pos.push(p.x, terr(p.x, p.z) + HC - Math.max(0, BEV - p.s), p.z); topCol(p.x, p.z, p.dc, p.de); col.push(c.r, c.g, c.b); uv.push(p.x / 2, p.z / 2); } };
     const emitWall = (a, b) => { const curb = (a.dc + b.dc) * .5 < 1, w = curb ? cs : ce, ya0 = terr(a.x, a.z) - .06, yb0 = terr(b.x, b.z) - .06, ya1 = ya0 + .06 + HC - BEV, yb1 = yb0 + .06 + HC - BEV;
-      [[a.x, ya0, a.z], [b.x, yb0, b.z], [b.x, yb1, b.z], [a.x, ya0, a.z], [b.x, yb1, b.z], [a.x, ya1, a.z]].forEach((p, k) => { wpos.push(p[0], p[1], p[2]); const s = k === 2 || k === 4 || k === 5 ? 1 : .62; wcol.push(w.r * s, w.g * s, w.b * s); }); };
+      [[a.x, ya0, a.z], [b.x, yb0, b.z], [b.x, yb1, b.z], [a.x, ya0, a.z], [b.x, yb1, b.z], [a.x, ya1, a.z]].forEach((p, k) => { wpos.push(p[0], p[1], p[2]); const top = k === 2 || k === 4 || k === 5, s = VSU3 || !curb ? (top ? 1 : .62) : (top ? .8 : .46); wcol.push(w.r * s, w.g * s, w.b * s); }); };   // [suolo] il fianco del cordolo in ombra (un gradino sotto il piano, più scuro al piede dove c'è la canaletta): si legge lo spessore, non una riga chiara
     const V = (i, j) => { const k = j * NW + i, s = S38[k], d = D38[k]; return { x: i * R, z: j * R, s, dc: d, de: 2.1 - d, iso: false }; };
     const lerpP = (p, q, c0) => { c0 = c0 || 0; const t = (p.s - c0) / (p.s - q.s); return { x: p.x + (q.x - p.x) * t, z: p.z + (q.z - p.z) * t, s: c0, dc: p.dc + (q.dc - p.dc) * t, de: p.de + (q.de - p.de) * t, iso: true }; };
     const clip = (T3) => { const out = []; for (let k = 0; k < 3; k++) { const p = T3[k], q = T3[(k + 1) % 3]; if (p.s >= 0) out.push(p); if ((p.s >= 0) !== (q.s >= 0)) out.push(lerpP(p, q)); } return out; };
@@ -95451,8 +95500,10 @@ float tH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`
         // blocchi alti quanto tutto il dislivello (fino a un metro)
         const fH = Math.min(base, Math.max(low, groundH(ex + side[0] * .9, ez + side[1] * .9))), top = base + .2, R = top - fH, ns = Math.max(1, Math.round(R / .17)), rz = R / ns, td = Math.max(.2, Math.min(.34, 1.3 / ns));   // [strade] la scala non sporge più di 1,3-1,4 m
         for (let k = 0; k < ns; k++) { const dep = (k + 1) * td, yt = top - k * rz, st = new THREE.Mesh(gradino1(dep, yt - low, 1.7, .03), sM); st.position.set(ex, low, ez); st.rotation.y = Math.atan2(-side[1], side[0]); addStatic(rotRec(rec, st));   // [pulizia] la pietra col naso smussato
-          if (nuova) { const nm = BOT.naso || (BOT.naso = std({ color: '#f4ecd8', emissive: '#4a3e28', emissiveIntensity: .6, roughness: .35 })), nz = box(side[0] ? .05 : 1.72, .03, side[1] ? .05 : 1.72, nm); nz.position.set(ex + side[0] * (dep - .06), yt + .004, ez + side[1] * (dep - .06)); addStatic(rotRec(rec, nz)); } }
-        if (nuova) { const fd = ns * td + .04, fm = BOT.piede || (BOT.piede = sm('#1c1816', { roughness: 1 })), fo = box(side[0] ? .1 : 1.86, .03, side[1] ? .1 : 1.86, fm); fo.position.set(ex + side[0] * fd, (window.Pavimenti && Pavimenti.attivo() ? groundH(ex + side[0] * fd, ez + side[1] * fd) : low) + .005, ez + side[1] * fd);   /* [pavimenti] la riga del piede sul suolo vero */ addStatic(rotRec(rec, fo)); }
+          if (nuova) { const nm = BOT.naso || (BOT.naso = std(VSU3 ? { color: '#f4ecd8', emissive: '#4a3e28', emissiveIntensity: .6, roughness: .35 } : { color: '#f4ecd8', roughness: .35 })), nz = box(side[0] ? .05 : 1.72, .03, side[1] ? .05 : 1.72, nm); nz.position.set(ex + side[0] * (dep - .06), yt + .004, ez + side[1] * (dep - .06)); addStatic(rotRec(rec, nz)); } }
+        // [suolo] niente più la lastrina nera del piede (3 cm piatti posati sul selciato: sul pendio un capo galleggiava e l'altro affondava, e
+        // col look D l'inchiostro del piede c'è già) e niente naso che si accende (emissivo: una luce sua, diversa da quella del suolo). ?vecchiosuolo3: com'era
+        if (nuova && VSU3) { const fd = ns * td + .04, fm = BOT.piede || (BOT.piede = sm('#1c1816', { roughness: 1 })), fo = box(side[0] ? .1 : 1.86, .03, side[1] ? .1 : 1.86, fm); fo.position.set(ex + side[0] * fd, (window.Pavimenti && Pavimenti.attivo() ? groundH(ex + side[0] * fd, ez + side[1] * fd) : low) + .005, ez + side[1] * fd);   /* [pavimenti] la riga del piede sul suolo vero */ addStatic(rotRec(rec, fo)); }
         // [botteghe] il gradino consumato: in mezzo la pietra è lisciata e più chiara, dove si mette il piede da cent'anni
         const wd = Math.min(.3, td - .06), wm = nuova ? (BOT.worn2 || (BOT.worn2 = sm('#e6dcc6', { roughness: .3 }))) : BOT.worn || (BOT.worn = sm('#8a857c', { roughness: .35 })), wn = box(side[0] ? wd : .8, .012, side[1] ? wd : .8, wm); wn.position.set(ex + side[0] * td * .5, top + .002, ez + side[1] * td * .5); addStatic(rotRec(rec, wn));
       }); P2.k = null;
