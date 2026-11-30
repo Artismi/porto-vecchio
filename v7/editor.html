@@ -24047,7 +24047,7 @@ if (typeof module !== 'undefined') module.exports = Arredo3D;
 <!-- [cotto] il mondo cotto nella build (strumenti/cuoci.js, lo chiama build.py): la mappa e la rete dei tetti già calcolate. Se il file
      manca o ha un'altra impronta dei sorgenti, o con ?cuoci=0, il gioco calcola come prima (src/cotto.js) -->
 <script>window.PV_IMPRONTA_MONDO = '0c4ed286f0ec7a1b';</script>
-<script>window.PV_IMPRONTA_TASS = '20e01d5ae684bcad';</script>   <!-- [tasselli] l'impronta della città a tasselli (build.py): tasselli/indice.json deve avere la stessa -->
+<script>window.PV_IMPRONTA_TASS = 'b2523e0b00441b72';</script>   <!-- [tasselli] l'impronta della città a tasselli (build.py): tasselli/indice.json deve avere la stessa -->
 <!-- [dieta] il file cotto letto come testo (una richiesta sincrona), non come <script>: lo script di 24 MB restava in memoria per sempre
      (il sorgente in V8 e la copia nella cache delle risorse, ~70 MB). Le due stringhe (i punti in JSON, il blocco in base64) si leggono
      e il testo si butta. Se la richiesta non va (file://) si torna al <script> di prima -->
@@ -91975,7 +91975,7 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
       fragmentShader: (PRO.look ? '#define SG_PRO\n' : '') + (AAA.on ? '#define SG_AAA\n' : '') + (PRO.prof ? '#define SG_PROD\nprecision highp float;' : 'precision mediump float;') + (PHONE ? '\n#define SG_TEL' : '') + (NIT.on && PRO.look ? '\n#define SG_NIT' : '') + (LOOK.on ? '\n#define SG_LOOK' : '') + (PELL.on ? '\n#define SG_STR' : '') + (AD.on ? '\n#define SG_AD' : '') + (CAT.on ? '\n#define SG_CAT' : '') + ((PHONE || LOWQ.on) && !msaaHD() ? '\n#define SG_FXAA' : '') + (msaaHD() ? '\n#define SG_HDAA' : '') + (DIR.on ? '\n#define SG_DIR' : '') + (PFD.on ? '\n#define SG_PFD' : '') + (STILE.url ? '\n#define SG_STILE' : '') + (LKD.on ? '\n#define SG_LK' : '') + `
         uniform float fI;   // [fumetto] passo 2: l'inchiostro unico (1), com'era (0)
 #define PV_INK vec3(.086, .071, .106)
-        uniform sampler2D t; uniform vec2 src; uniform vec3 sh; uniform vec3 hi; uniform vec4 gK; uniform vec4 gN; uniform vec4 fx; uniform vec2 lb; uniform float tm; varying vec2 vUv0; uniform vec4 gS; uniform vec4 cK; uniform vec4 cL; uniform vec4 dI; uniform float rv; uniform float cT; uniform vec4 dV; uniform vec4 dW; uniform vec4 dF;   // rv: [riv] lo stato della rivoluzione (1 strada, 0 regime)   // gS: [strada] rigonfiamento, pellicola; cK, cL: [cat] la gerarchia e le linee per categoria
+        uniform sampler2D t; uniform vec2 src; uniform vec3 sh; uniform vec3 hi; uniform vec4 gK; uniform vec4 gN; uniform vec4 fx; uniform vec2 lb; uniform float tm; varying highp vec2 vUv0; uniform vec4 gS; uniform vec4 cK; uniform vec4 cL; uniform vec4 dI; uniform float rv; uniform float cT; uniform vec4 dV; uniform vec4 dW; uniform vec4 dF;   // rv: [riv] lo stato della rivoluzione (1 strada, 0 regime)   // gS: [strada] rigonfiamento, pellicola; cK, cL: [cat] la gerarchia e le linee per categoria
         // gK: saturazione, contrasto, vignetta, nitidezza; gN: neri, colore pieno; fx: ferita, lampo, buio, grigio; lb: bande, colonne
 #ifdef SG_PRO
         uniform vec4 pT; uniform vec4 pI; uniform vec4 pV;
@@ -92007,12 +92007,12 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
            del personaggio); fB: filo (forza, soglia, px che il fondo dura, metri dove è a metà); fC: piede (forza, quota max, distanza max, -);
            fH: il colore dell'aria; fXr, fYr, fZr: le righe della camera (vista → mondo) */
         uniform highp sampler2D fT; uniform highp vec4 fN; uniform vec2 fQ; uniform vec4 fP; uniform vec2 fE; uniform vec4 fA; uniform vec4 fB; uniform vec4 fC; uniform vec3 fH; uniform highp vec4 fXr; uniform highp vec4 fYr; uniform highp vec4 fZr;
-        highp float fD(vec2 q){ highp float z = texture2D(fT, q).r * 2. - 1.; return 2. * fN.x * fN.y / (fN.y + fN.x - z * (fN.y - fN.x)); }   /* la distanza lungo l'asse (m) */
-        highp vec3 fW(vec2 q, highp float d){ highp vec3 v = vec3((q * 2. - 1.) * fN.zw * d, -d); return vec3(dot(fXr.xyz, v) + fXr.w, dot(fYr.xyz, v) + fYr.w, dot(fZr.xyz, v) + fZr.w); }   /* il punto nel mondo */
+        highp float fD(highp vec2 q){ highp float z = texture2D(fT, q).r * 2. - 1.; return 2. * fN.x * fN.y / (fN.y + fN.x - z * (fN.y - fN.x)); }   /* la distanza lungo l'asse (m) */
+        highp vec3 fW(highp vec2 q, highp float d){ highp vec3 v = vec3((q * 2. - 1.) * fN.zw * d, -d); return vec3(dot(fXr.xyz, v) + fXr.w, dot(fYr.xyz, v) + fYr.w, dot(fZr.xyz, v) + fZr.w); }   /* il punto nel mondo */
 #ifdef SG_STILE
         uniform vec4 sV; uniform vec4 sW;   /* [stile] le varianti B e C (ANALISI_STILE2.md); a zero il passo di A, identico */
         uniform vec4 sE; uniform vec4 eK[20]; uniform highp vec3 eO; uniform sampler2D eD; uniform vec4 eT; uniform vec4 eS; uniform sampler2D eMk;   /* eT: sotto quanti px@1080 di spessore niente inchiostro, sotto quanti di lunghezza niente, il filo di luce, la fascia */   /* [fumetto2] E «la via di mezzo» (BIBBIA_STILE.md): a sE.x = 0 niente */
-        float ePm(vec2 q){ float a = texture2D(t, q).a; return smoothstep(.665, .68, a) * (1. - smoothstep(.835, .85, a)); }   /* [fumetto2] quanto q è persona: la categoria 4 nell'alfa, letta filtrata (continua fra i pixel: il contorno vettoriale) */
+        float ePm(highp vec2 q){ float a = texture2D(t, q).a; return smoothstep(.665, .68, a) * (1. - smoothstep(.835, .85, a)); }   /* [fumetto2] quanto q è persona: la categoria 4 nell'alfa, letta filtrata (continua fra i pixel: il contorno vettoriale) */
         float eRig(highp float x, float s5){ highp float g = max(fwidth(x), 1e-5); float ot = clamp(floor(log2(1. / (g * 12. * s5))) + 1., 0., 4.); highp float xx = x * exp2(ot); g *= exp2(ot);
           float dp = abs(fract(xx + .5) - .5) / g; return (1. - smoothstep(.7 * s5 - .5, .7 * s5 + .5, dp)) * smoothstep(5. * s5, 7. * s5, 1. / g); }   /* [fumetto2] una famiglia di righe: passo 6-12 px a 540 righe (ottave annidate), riga 1,4 px antialiasata, svanisce sotto 5 px */
 #ifdef SG_LK
@@ -92025,12 +92025,12 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
 #define fAcc vec2(.8, .9)
 #endif
         void main(){
-          vec2 vUv = vUv0;
+          highp vec2 vUv = vUv0;   /* [ritocchi] le coordinate in highp: in mediump (il passo del telefono) vUv a 11 bit cadeva fra le righe della tela, la profondità letta una riga accanto faceva l'inchiostro a righe orizzontali sul suolo lontano e le facciate a blocchi */
 #ifdef SG_STR
-          { vec2 q0 = vUv0 - .5; vec2 qa = q0 * vec2(src.x / src.y, 1.); float r2 = dot(qa, qa) / (.25 * (src.x * src.x / (src.y * src.y)) + .25);   // [strada] il rigonfiamento: il centro si gonfia, gli angoli fermi
+          { highp vec2 q0 = vUv0 - .5; vec2 qa = q0 * vec2(src.x / src.y, 1.); float r2 = dot(qa, qa) / (.25 * (src.x * src.x / (src.y * src.y)) + .25);   // [strada] il rigonfiamento: il centro si gonfia, gli angoli fermi
             vUv = .5 + q0 * (1. - gS.x * (1. - r2)); }
 #endif
-          vec2 e = 1. / src; vec3 c = texture2D(t, vUv).rgb; float shp = gK.w;
+          highp vec2 e = 1. / src; vec3 c = texture2D(t, vUv).rgb; float shp = gK.w;
 #ifdef SG_FXAA
           {   /* [vettore] FXAA (Lottes): nel profilo leggero la scena è senza multicampionamento e ingrandita, gli spigoli facevano la scaletta */
             vec3 cNW = texture2D(t, vUv + vec2(-1., -1.) * e).rgb, cNE = texture2D(t, vUv + vec2(1., -1.) * e).rgb, cSW = texture2D(t, vUv + vec2(-1., 1.) * e).rgb, cSE = texture2D(t, vUv + vec2(1., 1.) * e).rgb;
@@ -92288,7 +92288,7 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
               if (wS > .5) {   /* [profondita2] IL PIEDE FISICO: il suolo si scurisce solo se la cosa appena sopra sullo schermo sta davvero lì, a meno di fC.z m nel
                                   mondo e più in alto di qualche centimetro (un muro, una persona, un palo che toccano terra); una chioma a mezz'aria è lontana nel
                                   mondo e non fa il cerchio. Quattro letture della profondità al posto delle quattro della categoria */
-                for (int k = 0; k < 4; k++) { float d = .005 + float(k) * .0065, wk = .4 - float(k) * .09; vec2 q = vUv + vec2(0., d); highp vec3 pq = fW(q, fD(q));
+                for (int k = 0; k < 4; k++) { float d = .005 + float(k) * .0065, wk = .4 - float(k) * .09; highp vec2 q = vUv + vec2(0., d); highp vec3 pq = fW(q, fD(q));
                   float dh = pq.y - fp0.y, dx = length(pq.xz - fp0.xz);
                   vS += wk * smoothstep(.06, .3, dh) * (1. - smoothstep(fC.y * .6, fC.y, dh)) * (1. - smoothstep(fC.z * .55, fC.z, dx)); }
                 float kp = floor(floor(texture2D(t, vUv + vec2(0., .011)).a * 35. + .5) / 6. + .001);   /* [profondita3] sotto una persona niente fascia: la sua ombra di contatto basta (la fascia allungava l'ombra in una pozza) */
@@ -92335,7 +92335,7 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
             if (j2 > jm) { jm = j2; od = vec2(-1., 0.); } j2 = (dU - fd0) / fd0; if (j2 > jm) { jm = j2; od = vec2(0., 1.); } j2 = (dB - fd0) / fd0; if (j2 > jm) { jm = j2; od = vec2(0., -1.); }
             float jg = jm, th = 1.; vec3 bg = c;
             if (jm > fB.y) {   /* le letture in più solo sui bordi (pochi pixel) */
-              vec2 qg = vUv + od * e * fB.z; jg = min(jm, (fD(qg) - fd0) / fd0); bg = texture2D(t, qg).rgb;
+              highp vec2 qg = vUv + od * e * fB.z; jg = min(jm, (fD(qg) - fd0) / fd0); bg = texture2D(t, qg).rgb;
               /* [profondita3] LO SPESSORE DELLA COSA DAVANTI, attraverso il bordo: se 2 px più in là dall'altra parte c'è già il fondo è un palo, un
                  lampione, un cavo (il filo quasi sparisce: era una barra nera); a 5 px una cosa sottile (metà); oltre, una cosa vera (pieno) */
               float t2 = (fD(vUv - od * e * 2.) - fd0) / fd0, t5 = (fD(vUv - od * e * 5.) - fd0) / fd0;
@@ -92536,12 +92536,12 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
               rimv = max(rimv, smoothstep(.012, .045, -d2) * (.3 + .7 * max(0., dot(normalize(dv * src) * sign(im - ip), lkO.zw)))); }   /* il bordo della cosa davanti, più forte dal lato della luce */
             float bold = 0.;
             for (int j = 0; j < 4; j++) {   /* l'inchiostro spesso attorno ai mezzi (la categoria data dal gioco, 5·1) */
-              vec2 qb = vUv + vec2(j == 0 ? 1. : j == 1 ? -1. : 0., j == 2 ? 1. : j == 3 ? -1. : 0.) * e * r * lkI.w;
+              highp vec2 qb = vUv + vec2(j == 0 ? 1. : j == 1 ? -1. : 0., j == 2 ? 1. : j == 3 ? -1. : 0.) * e * r * lkI.w;
               float vb = floor(texture2D(t, qb).a * 35. + .5); bold = max(bold, smoothstep(1.04, 1.1, fd0 / fD(qb)) * step(abs(vb - 31.), .5)); }
             // il bordo di luce
             c += lkR.rgb * rimv * lkR.w * (1. - lon) * (1. - fSky) * (1. - .5 * Y);
             // (4) il retino: punti a 45° fermi sullo schermo (l'origine segue il suolo quando la camera scorre), il raggio dall'ombra, il bordo antialiasato
-            { float cell = lkH.y * s5; vec2 gq = (gl_FragCoord.xy - lkO.xy) / cell; gq = vec2(gq.x + gq.y, gq.y - gq.x) * .7071;
+            { float cell = lkH.y * s5; highp vec2 gq = (gl_FragCoord.xy - lkO.xy) / cell; gq = vec2(gq.x + gq.y, gq.y - gq.x) * .7071;
               float dd = length(fract(gq) - .5), dk = smoothstep(lkH.z, lkH.z - .34, Y), rad = .6 * sqrt(dk), aa = .8 / cell + .015;
               float dotv = (1. - smoothstep(rad - aa, rad + aa, dd)) * smoothstep(.02, .08, dk);
               float hm = lkH.x * (1. - pers) * (1. - eZ) * mix(1., lkC.w, fSky) * (1. - lon * .5);
