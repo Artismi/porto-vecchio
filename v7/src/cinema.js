@@ -38,8 +38,13 @@ var Cinema = (function () {
     // la camera a piedi: CALMA → AZIONE (camera7.js K: arm, pitch, vfov, ahead, recent*, yawT)
     // [prova sul telefono, 1.7-regia] «troppo lontano a piedi»: il braccio da 10,6 a 8,2 m in pace (e da 7,6 a 6,4 in azione); il ricentro
     // e lo yaw svelti come camera7 (0,12 s): la camera non resta indietro rispetto alla levetta
-    calma: { arm: 8.2, pitch: 30 * D, vfov: 46, recentAfter: 2, recentMax: 90 * D, yawT: .12, ahead: 1.5 },
-    azione: { arm: 6.4, pitch: 24 * D, vfov: 55, recentAfter: .9, recentMax: 160 * D, yawT: .08, ahead: 2.4 },
+    // [ritocchi] il committente: «quando muovi la camminata a destra e a sinistra deve influenzare anche la visuale in modo che si guardi
+    // sempre dove sta andando il personaggio»: la vista va dietro la marcia più svelta (recentK 2,2/s: ~0,5 s, esponenziale, niente oltre;
+    // fino a 110°/s, la partenza piano in 0,35 s), dopo 0,3 s di via tenuta (segui.tieni, era 1 s di camera7 K8.recentHold), e guarda più
+    // avanti di lato (segui.lato: il 60% dello sguardo avanti, era il 30%); la levetta destra (GIRA GUARDA) la ferma 2,5 s (era 2)
+    calma: { arm: 8.2, pitch: 30 * D, vfov: 46, recentAfter: 2.5, recentMax: 110 * D, yawT: .12, ahead: 1.5, recentK: 2.2, recentRamp: .35 },
+    azione: { arm: 6.4, pitch: 24 * D, vfov: 55, recentAfter: .9, recentMax: 160 * D, yawT: .08, ahead: 2.4, recentK: 2.2, recentRamp: .35 },
+    segui: { tieni: .3, lato: .6 },
     // IL MURO: con la bomboletta (o il pennarello) in mano la camera scende e guarda la parete davanti (la cornice gialla al centro dello
     // schermo cade sul muro, non sul selciato); il ricentro svelto: girandoti verso un altro muro la camera ti viene dietro
     muro: { arm: 5.6, pitch: 13 * D, vfov: 50, recentAfter: .5, recentMax: 150 * D, yawT: .1, ahead: 1.2 }, muroT: .5,
@@ -126,7 +131,7 @@ var Cinema = (function () {
     if (!F.camera || !base) return base;
     const spray = !!(p && !p.vehicle && (p.hand === 'bomboletta' || p.hand === 'pennarello')), now = S.tempo;
     S.muro = S.muro === undefined ? 0 : S.muro; const dm = Math.min(.25, Math.max(0, now - (S.muroT0 || now))); S.muroT0 = now; S.muro += ((spray ? 1 : 0) - S.muro) * (1 - Math.exp(-dm * 3 / K.muroT));
-    if (K8) { if (K8.__ahead0 === undefined) K8.__ahead0 = K8.ahead; K8.ahead = lerp(K8.__ahead0, K.azione.ahead, liscia(S.v)); }   // [controlli8] lo sguardo avanti di camera7 sta in K8
+    if (K8) { if (K8.__ahead0 === undefined) K8.__ahead0 = K8.ahead; K8.ahead = lerp(K8.__ahead0, K.azione.ahead, liscia(S.v)); K8.recentHold = K.segui.tieni; K8.aheadLat = K.segui.lato; }   // [ritocchi] la vista segue la marcia   // [controlli8] lo sguardo avanti di camera7 sta in K8
     if (K7.base !== base) { K7.base = base; K7.k = Object.assign({}, base); }
     const k = K7.k, t = liscia(S.v), C = K.calma, A = K.azione;
     for (const n in C) k[n] = lerp(C[n], A[n], t);

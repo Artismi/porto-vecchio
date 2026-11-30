@@ -24051,8 +24051,8 @@ if (typeof module !== 'undefined') module.exports = Arredo3D;
 <script>window.PV_NUOVA = (function () { try { const q = location.search; if (/[?&]vecchia/.test(q)) return false; return true; } catch (e) { return true; } })();</script>
 <!-- [cotto] il mondo cotto nella build (strumenti/cuoci.js, lo chiama build.py): la mappa e la rete dei tetti già calcolate. Se il file
      manca o ha un'altra impronta dei sorgenti, o con ?cuoci=0, il gioco calcola come prima (src/cotto.js) -->
-<script>window.PV_IMPRONTA_MONDO = '6e32b3c121c065a2';</script>
-<script>window.PV_IMPRONTA_TASS = 'daaa6c6f43cfbac1';</script>   <!-- [tasselli] l'impronta della città a tasselli (build.py): tasselli/indice.json deve avere la stessa -->
+<script>window.PV_IMPRONTA_MONDO = '6b7d44e3bf34044b';</script>
+<script>window.PV_IMPRONTA_TASS = 'eb81d40a7d2cd5ae';</script>   <!-- [tasselli] l'impronta della città a tasselli (build.py): tasselli/indice.json deve avere la stessa -->
 <!-- [dieta] il file cotto letto come testo (una richiesta sincrona), non come <script>: lo script di 24 MB restava in memoria per sempre
      (il sorgente in V8 e la copia nella cache delle risorse, ~70 MB). Le due stringhe (i punti in JSON, il blocco in base64) si leggono
      e il testo si butta. Se la richiesta non va (file://) si torna al <script> di prima -->
@@ -35226,6 +35226,22 @@ var Game = (function () {
     }
     return best;
   }
+  // [ritocchi] CAMMINANDO VERSO UNA PORTA SI ENTRA (il committente: «se si cammina verso una porta come per entrare si entra anche senza
+  // click»): la levetta spinta (oltre un terzo) verso la facciata dietro la porta entro 35°, il personaggio girato verso di lei entro 35°,
+  // a meno di 1,25 m dal centro della casella della porta, per 0,25 s di fila: come il tasto Entra. Mai sul mezzo, sullo skate, in acqua,
+  // sui livelli (tetti, sotto terra), né andando a un punto cliccato (lì vale la porta cliccata). Passare accanto o di sbieco non apre
+  const PORTA_CAMMINO = { cos: Math.cos(35 * Math.PI / 180), d: 1.25, t: .25, lev: .35 };
+  function portaCammino(st, p, ix, iy, dt, inp) {
+    const l = Math.hypot(ix || 0, iy || 0);
+    if (l < PORTA_CAMMINO.lev || p.vehicle || p.lv || p.indoor || p.swim || (p.sk && p.sk.on) || p.stun > 0 || (inp && (inp.door != null || inp.noDoor === true))) { p.__porta = null; return false; }
+    const D = doorFront(st, [ix, iy], null, PORTA_CAMMINO.cos);
+    const fx = Math.cos(p.face), fy = Math.sin(p.face);
+    const guarda = D && D.d < PORTA_CAMMINO.d && (() => { const b = W0.BUILDINGS[D.bi], ux = clamp(D.x, b.x * TS, (b.x + b.w) * TS) - p.x, uy = clamp(D.y, b.y * TS, (b.y + b.h) * TS) - p.y, ul = Math.hypot(ux, uy) || 1; return (ux * fx + uy * fy) / ul > PORTA_CAMMINO.cos; })();
+    if (!guarda) { p.__porta = null; return false; }
+    const P = p.__porta && p.__porta.bi === D.bi && p.__porta.shop === D.shop ? p.__porta : (p.__porta = { bi: D.bi, shop: D.shop, t: 0 });
+    P.t += dt; if (P.t < PORTA_CAMMINO.t) return false;
+    p.__porta = null; const ok = enterBuilding(st, D.bi, D.shop); if (ok) { p.vx = p.vy = 0; } return ok;
+  }
   const entNear = (L, o) => L.ent2 && (!L.ent || Math.hypot(o.x - L.ent2.in[0], o.y - L.ent2.in[1]) < Math.hypot(o.x - L.ent.in[0], o.y - L.ent.in[1])) ? L.ent2 : L.ent;
   function enterBuilding(st, bi, shop) {
     const p = st.player, b = W0.BUILDINGS[bi]; if (!INT || !b || p.vehicle) return false;
@@ -36955,7 +36971,7 @@ var Game = (function () {
         // 'porta'; sul telefono e sul Game Boy il pulsante Entra). Non serve più sbattere contro il muro (hitWall): alcune case della città
         // nuova hanno la casella dietro la porta senza muro (la casa bi 489, larga una casella) e lì non si entrava mai
         const D = doorFront(st, [ix, iy], inp.door, .35); if (D) enterBuilding(st, D.bi, D.shop);   // [botteghe] la porta della bottega o il portone
-      }
+      } else if (!p.lv) portaCammino(st, p, ix, iy, dt, inp);   // [ritocchi] camminando verso la porta si entra
       const back = inp.aim !== undefined && Math.abs(angDiff(Math.atan2(iy, ix), inp.aim)) > 2.2;
       const ta = inp.aim !== undefined ? inp.aim : Math.atan2(iy, ix); p.face += angDiff(ta, p.face) * (1 - Math.exp(-dt * 28)); p.speed = back ? -sp : sp;   // [fluido] girarsi non dipende dai fotogrammi (1 - e^-k·dt) ed è svelto: un dietrofront in ~0,1 s (prima ~0,2 s e più lento coi fotogrammi lunghi)
     } else { p.speed = 0; if (inp.aim !== undefined) p.face += angDiff(inp.aim, p.face) * (1 - Math.exp(-dt * 14)); }   // [fluido]
@@ -36985,6 +37001,7 @@ var Game = (function () {
     p.vx = vx; p.vy = vy; p.swim = !p.indoor && !p.lv && seaM(p.x, p.y);
     if (l > 0) { const LVm = typeof Livelli !== 'undefined' ? Livelli : null; if (LVm) LVm.moved(st, ix / l, iy / l, hitWall);   // [monte] le scale a pioli, i tetti: i livelli sanno dove si sale
       if (inp.door !== undefined && inp.door !== null && !p.lv) { const D = doorFront(st, [ix, iy], inp.door, .35); if (D) enterBuilding(st, D.bi, D.shop); } }   // [porte] solo dalla porta cliccata
+    if (!p.indoor) portaCammino(st, p, ix, iy, dt, inp);   // [ritocchi] camminando verso la porta si entra
     const sn = Math.hypot(vx, vy), vd = Math.atan2(vy, vx);
     const ta = inp.aim !== undefined ? inp.aim : l > 0 ? Math.atan2(iy, ix) : sn > .3 ? vd : null;
     if (ta !== null) { const d = angDiff(ta, p.face), w = C8.on ? Math.max(14, K.giro - K.giroV * sn) : Math.max(8, 20 - 1.6 * sn), st1 = d * (1 - Math.exp(-dt * (C8.on ? K.giroK : l > 0 || sn > .3 ? 22 : 14))); p.face += Math.sign(st1) * Math.min(Math.abs(st1), w * dt); }   // girarsi ha un tetto che scende con la velocità   // [controlli8] più svelto
@@ -37439,9 +37456,7 @@ var Game = (function () {
       if (VK[v.kind].pocket && isFinite(d.want) && !p.jz && typeof Cinema !== 'undefined' && Cinema.F.scivola) {   // [cinema] LA BMX CHE GIRA CONTRO IL MURO: la levetta (telefono, Game Boy) chiede di tornare indietro e la bici è piano (o ferma contro l'ostacolo): si gira sul posto alzando la ruota dietro, come col clic (prima sterzava in tondo contro il muro)
         const off = angDiff(d.want, v.ang), spd = Math.abs(fwd(v)), contro = v.cont && st.clock - v.cont.t < .3;
         const giri = v.pivot && st.clock - v.pivot < .12;   // già girando: si gira finché il muso è quasi dove vuoi (niente ripartenza di sbieco)
-        if (Math.abs(off) > (giri ? .4 : contro ? .9 : 1.3) && spd < (contro || giri ? 4.5 : 3.2)) { const r = Math.sign(off) * Math.min(Math.abs(off), 6 * dt);
-          if (vehicleFree(v, v.x, v.y, v.ang + r)) v.ang += r;
-          else for (const b of [.1, .2, .3]) { const bx = v.x - Math.cos(v.ang) * b, by = v.y - Math.sin(v.ang) * b; if (vehicleFree(v, bx, by, v.ang + r)) { v.x = bx; v.y = by; v.ang += r; break; } }   // il muso nel muro: un saltello indietro e si gira
+        if (Math.abs(off) > (giri ? .4 : contro ? .9 : 1.3) && spd < (contro || giri ? 4.5 : 3.2) && !(v.pivotNo && st.clock - v.pivotNo < .9) && giraBmx(st, v, d.want, 6, dt)) {
           v.vx = v.vy = 0; v.speed = 0; v.w = 0; v.pivot = st.clock; if (v.sb) { v.sb.t = 0; v.sb.rev = 0; v.sb.px = undefined; }   // la manovra all'indietro di sblocca non parte mentre si gira
           vehicleMotion(st, v, dt, null, 0, true, false, false, 0); p.x = v.x; p.y = v.y; p.face = v.ang; p.speed = v.speed; return; } }
       if (d.assist && d.thr > 0 && !d.hb && spd0 > 6 && Math.abs(sIn) < .05) sIn += roadMagnet(v);   // calamita leggera: la strada tira l'auto dritta
@@ -37459,7 +37474,7 @@ var Game = (function () {
       v.pace = inp.pace ? PACE_BMX[inp.pace] : 1; v.pedal = thr > 0 && !p.jz;
       if (GUIDA2 && want !== null && !p.jz) {   // [guida2] col clic: la meta dietro (o di lato, piano) si gira sul posto alzando la ruota dietro, invece di girare in tondo contro il muro
         const off = angDiff(want, v.ang), spd = Math.abs(fwd(v));
-        if (Math.abs(off) > 1.3 && spd < 3.2) { const r = Math.sign(off) * Math.min(Math.abs(off), 5 * dt); if (vehicleFree(v, v.x, v.y, v.ang + r)) v.ang += r; v.w = 0; v.pivot = st.clock;
+        if (Math.abs(off) > 1.3 && spd < 3.2 && !(v.pivotNo && st.clock - v.pivotNo < .9) && giraBmx(st, v, want, 5, dt)) { v.w = 0; v.pivot = st.clock;
           vehicleMotion(st, v, dt, null, 0, true, false, false, 0); p.x = v.x; p.y = v.y; p.face = v.ang; p.speed = v.speed; return; }
         if (inp.left !== undefined) v.pace = Math.min(v.pace, clamp(.3 + inp.left * .09, .3, 1));   // vicino alla meta si rallenta (prima ci girava attorno)
         if (Math.abs(off) > .55) v.pace = Math.min(v.pace, .5);
@@ -37469,6 +37484,22 @@ var Game = (function () {
     vehicleMotion(st, v, dt, rev ? null : want, thr, inp.back && v.speed >= 1.2, inp.sprint, inp.brake);
     p.x = v.x; p.y = v.y; p.face = v.ang; p.speed = v.speed;
     runOver(st, v, 'player');
+  }
+  // [ritocchi] LA BMX GIRATA SUL POSTO (il committente: «la bici a volte si incastra ancora un po'»): si gira verso want a rate rad/s; se la
+  // posa girata tocca, un saltello indietro (0,1-0,3 m); se non basta (il vicolo più stretto della bici: fra i due versi le pose di traverso
+  // toccano tutte, e prima si restava fermi per sempre a spingere), la bici si alza e si gira in aria verso la posa libera più vicina alla
+  // levetta (entro 30°, spostata al più 0,35 m), a 9 rad/s. Se nemmeno quella c'è: false, e per 0,9 s niente giro sul posto (v.pivotNo): la
+  // levetta torna gas e sterzo, e la manovra di sblocca può partire
+  function giraBmx(st, v, want, rate, dt) {
+    const off = angDiff(want, v.ang), r = Math.sign(off) * Math.min(Math.abs(off), rate * dt);
+    if (vehicleFree(v, v.x, v.y, v.ang + r)) { v.ang += r; v.hopT = 0; return true; }
+    for (const b of [.1, .2, .3]) { const bx = v.x - Math.cos(v.ang) * b, by = v.y - Math.sin(v.ang) * b; if (vehicleFree(v, bx, by, v.ang + r)) { v.x = bx; v.y = by; v.ang += r; return true; } }   // il muso nel muro: un saltello indietro e si gira
+    let M = v.hop && Math.abs(angDiff(v.hop.want, want)) < .05 && vehicleFree(v, v.hop.x, v.hop.y, v.hop.a) ? v.hop : null;
+    if (!M) { cerca: for (const sr of [0, .12, .25, .35]) for (let k = 0; k < (sr ? 8 : 1); k++) for (const da of [0, .15, -.15, .3, -.3, .5, -.5]) {
+      const x = v.x + Math.cos(k * Math.PI / 4) * sr, y = v.y + Math.sin(k * Math.PI / 4) * sr, a = want + da; if (vehicleFree(v, x, y, a)) { M = { x, y, a, want }; break cerca; } } }
+    if (!M || Math.abs(angDiff(M.a, v.ang)) < 1e-3) { v.hop = null; v.pivotNo = st.clock; return false; }
+    v.hop = M; const dA = angDiff(M.a, v.ang), q = Math.min(1, 9 * dt / Math.abs(dA)); v.ang += dA * q; v.x += (M.x - v.x) * q; v.y += (M.y - v.y) * q; v.hopT = (v.hopT || 0) + dt;
+    if (q >= 1) v.hop = null; return true;
   }
   // [guida2] L'USCITA DAGLI INCASTRI: gas (o retro) tenuto e il mezzo sotto mezzo metro al secondo per un secondo: fa da solo 0,9 s di manovra
   // nel verso opposto, girando il muso verso il lato dove c'è più spazio. Poi il comando torna al giocatore
@@ -38787,7 +38818,7 @@ var Game = (function () {
 
   return {
     TS, GW, GH, WW, WH, T, OX, MAP, BUILDINGS, propHit, glassFront, npcThrow, PLACES, LABEL, NEG, SEV, JOBS, WEAPONS, VK, PICKUP_LABEL, DEBT, START_T, END_T, PLAYER_NAME,
-    tileAt, walkT, walkM, driveM, novAt, NOV, taglia, muroM, barriera, quotaScala, quotaSuolo, SUP, FIX_SUOLO2, BLK, LINK, tryMove, seaM, boatM, bIndex, create, step, act, bmx, jumpHold, fire, reload, switchWeapon, context, talk, talkChoice, jobTarget, knowers, reputation, opinions, hostile, pickupVisible,
+    PORTA_CAMMINO, tileAt, walkT, walkM, driveM, novAt, NOV, taglia, muroM, barriera, quotaScala, quotaSuolo, SUP, FIX_SUOLO2, BLK, LINK, tryMove, seaM, boatM, bIndex, create, step, act, bmx, jumpHold, fire, reload, switchWeapon, context, talk, talkChoice, jobTarget, knowers, reputation, opinions, hostile, pickupVisible,
     attitude, opSpingi, cervello, CATENA, RANGHI, CERVELLI, enterBuilding, exitBuilding, DOOR_OF, DOORS_AT, doorFront, actionKey, SHOP_T, INT, wanted: wantedLevel, wantedLevel, priceFor, clockStr, hour, day, dayName, isNight, nameOf, byId, fresh, weight, visionRange, canSee, nearestNpc, nearestVehicle,
     verbPast, youVerb, rumorText, tono, worstAboutPlayer, hoursLeft, findPath, vehicleName,
     GUIDA2, SCIVOLA, pilota, pathR, isTheft, bmxTrick, BT, sblocca, vehicleFree,   // [guida2]
@@ -73974,8 +74005,13 @@ var Cinema = (function () {
     // la camera a piedi: CALMA → AZIONE (camera7.js K: arm, pitch, vfov, ahead, recent*, yawT)
     // [prova sul telefono, 1.7-regia] «troppo lontano a piedi»: il braccio da 10,6 a 8,2 m in pace (e da 7,6 a 6,4 in azione); il ricentro
     // e lo yaw svelti come camera7 (0,12 s): la camera non resta indietro rispetto alla levetta
-    calma: { arm: 8.2, pitch: 30 * D, vfov: 46, recentAfter: 2, recentMax: 90 * D, yawT: .12, ahead: 1.5 },
-    azione: { arm: 6.4, pitch: 24 * D, vfov: 55, recentAfter: .9, recentMax: 160 * D, yawT: .08, ahead: 2.4 },
+    // [ritocchi] il committente: «quando muovi la camminata a destra e a sinistra deve influenzare anche la visuale in modo che si guardi
+    // sempre dove sta andando il personaggio»: la vista va dietro la marcia più svelta (recentK 2,2/s: ~0,5 s, esponenziale, niente oltre;
+    // fino a 110°/s, la partenza piano in 0,35 s), dopo 0,3 s di via tenuta (segui.tieni, era 1 s di camera7 K8.recentHold), e guarda più
+    // avanti di lato (segui.lato: il 60% dello sguardo avanti, era il 30%); la levetta destra (GIRA GUARDA) la ferma 2,5 s (era 2)
+    calma: { arm: 8.2, pitch: 30 * D, vfov: 46, recentAfter: 2.5, recentMax: 110 * D, yawT: .12, ahead: 1.5, recentK: 2.2, recentRamp: .35 },
+    azione: { arm: 6.4, pitch: 24 * D, vfov: 55, recentAfter: .9, recentMax: 160 * D, yawT: .08, ahead: 2.4, recentK: 2.2, recentRamp: .35 },
+    segui: { tieni: .3, lato: .6 },
     // IL MURO: con la bomboletta (o il pennarello) in mano la camera scende e guarda la parete davanti (la cornice gialla al centro dello
     // schermo cade sul muro, non sul selciato); il ricentro svelto: girandoti verso un altro muro la camera ti viene dietro
     muro: { arm: 5.6, pitch: 13 * D, vfov: 50, recentAfter: .5, recentMax: 150 * D, yawT: .1, ahead: 1.2 }, muroT: .5,
@@ -74062,7 +74098,7 @@ var Cinema = (function () {
     if (!F.camera || !base) return base;
     const spray = !!(p && !p.vehicle && (p.hand === 'bomboletta' || p.hand === 'pennarello')), now = S.tempo;
     S.muro = S.muro === undefined ? 0 : S.muro; const dm = Math.min(.25, Math.max(0, now - (S.muroT0 || now))); S.muroT0 = now; S.muro += ((spray ? 1 : 0) - S.muro) * (1 - Math.exp(-dm * 3 / K.muroT));
-    if (K8) { if (K8.__ahead0 === undefined) K8.__ahead0 = K8.ahead; K8.ahead = lerp(K8.__ahead0, K.azione.ahead, liscia(S.v)); }   // [controlli8] lo sguardo avanti di camera7 sta in K8
+    if (K8) { if (K8.__ahead0 === undefined) K8.__ahead0 = K8.ahead; K8.ahead = lerp(K8.__ahead0, K.azione.ahead, liscia(S.v)); K8.recentHold = K.segui.tieni; K8.aheadLat = K.segui.lato; }   // [ritocchi] la vista segue la marcia   // [controlli8] lo sguardo avanti di camera7 sta in K8
     if (K7.base !== base) { K7.base = base; K7.k = Object.assign({}, base); }
     const k = K7.k, t = liscia(S.v), C = K.calma, A = K.azione;
     for (const n in C) k[n] = lerp(C[n], A[n], t);
