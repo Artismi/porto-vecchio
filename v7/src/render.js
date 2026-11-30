@@ -2021,6 +2021,7 @@ var Render = (function () {
     const k = (map ? map.uuid : 'x') + (leafy ? 'L' : 'B') + (erba ? 'E' : '') + (tint || ''); if (NAT.mats[k]) return NAT.mats[k];
     if (map) { map.magFilter = THREE.LinearFilter; map.minFilter = THREE.LinearMipmapLinearFilter; map.generateMipmaps = true; map.needsUpdate = true; }
     const m = new THREE.MeshLambertMaterial({ map, color: tint || '#ffffff', alphaTest: leafy ? .5 : 0, side: leafy ? THREE.DoubleSide : THREE.FrontSide });
+    if (typeof window !== 'undefined' && window.__VEGI) window.__VEGI.tag(m);   // [ferrovia] il verde nell'alfa (VEGI)
     if (leafy) { m.color.multiplyScalar(1.55); m.emissive = new THREE.Color('#34482c'); m.emissiveMap = map; m.emissiveIntensity = .45; }   /* [verde2] era .7: la luce propria appiattiva le chiome */ else m.color.multiplyScalar(1.15);   // [isola33] il bosco vivo
     m.onBeforeCompile = sh => {
       sh.uniforms.vTime = VEGU.time; sh.uniforms.uPl = NATU.pl; sh.uniforms.uCm = NATU.cm; sh.uniforms.wG = VENTO.g;   // [animazioni-mondo]
@@ -8216,6 +8217,7 @@ ${PRATO_PAL}
     }
     { const PLt = palco2(); if (PLt) TREES35 = TREES35.filter(t => !PLt.zona(t.x, t.z)); }
     if (VEGC()) TREES35 = TREES35.filter(t => !(gT(Math.floor(t.x / TS), Math.floor(t.z / TS)) === T.SAND && zoneT(Math.floor(t.x / TS), Math.floor(t.z / TS)) === ZN.CITTA));   // [verde] sulla sabbia del Lido il leccio no: ci stanno le palme del verde di città (Vegetazione.citta)   // [spianata2] sul palco del potere nessun albero: il campo è vuoto e scoperto (LEGGIBILITA: «niente che nasconda»)
+    if (typeof Vegetazione !== 'undefined' && Vegetazione.fuoriSagoma && M.world) TREES35 = TREES35.filter(t => !Vegetazione.fuoriSagoma(M.world, t.sp || 'leccio', t.x, t.z, null, groundH));   // [ferrovia] la sagoma del treno e le chiome sospese accanto al rilevato (vegetazione.js)
     if (window.__dbg35) window.__alb4 = TREES35;   // [verde4] per le sonde
     if (window.__dbg35 && CH) console.log('[dbg] chiarezza alberi', TREES35.length, 'saltati davanti ai fronti', JSON.stringify(scart), 'restano davanti', JSON.stringify(CH.misura(FR, TREES35)));
     if (window.__dbg35) { const k = {}; TREES35.forEach(t => { const q = t.kind + (t.sp ? ':' + t.sp : ''); k[q] = (k[q] || 0) + 1; }); console.log('[dbg] verde4 alberi', JSON.stringify(k), 'giardini', ALB4.length, 'strade alberate', (M.roads || []).filter(rd => rd.alberi).map(rd => rd.name + ':' + rd.alberi + ':' + rd.pts.length).join(' ')); }
@@ -8259,7 +8261,7 @@ ${PRATO_PAL}
   }
   function verdeCitta35(add, tx0, ty0, n, m) {
     const T = G.T, X0 = tx0 * TS, Y0 = ty0 * TS, X1 = (tx0 + n) * TS, Y1 = (ty0 + m) * TS;
-    ALB4.forEach(t => { if (t.x < X0 || t.x >= X1 || t.z < Y0 || t.z >= Y1) return; albero4(add, t, rng((Math.round(t.x * 13) + Math.round(t.z * 7) + 4) >>> 0)); });   // [verde4]
+    ALB4.forEach(t => { if (t.x < X0 || t.x >= X1 || t.z < Y0 || t.z >= Y1) return; if (typeof Vegetazione !== 'undefined' && Vegetazione.fuoriSagoma && M.world && Vegetazione.fuoriSagoma(M.world, t.sp || 'leccio', t.x, t.z, null, groundH)) return;   /* [ferrovia] */ albero4(add, t, rng((Math.round(t.x * 13) + Math.round(t.z * 7) + 4) >>> 0)); });   // [verde4]
     const LEAF = ['#e8f0e0', '#f4f2e4', '#e0ead8', '#fff8e8', '#f0e8c8', '#d4e4c4', '#f8ecc0', '#e4dcb4'];   // [verde] più larghe: il verde fresco all'ombra, la paglia al sole
     alberiCitta35().forEach(t => { if (t.x < X0 || t.x >= X1 || t.z < Y0 || t.z >= Y1) return; const r = rng((Math.round(t.x * 13) + Math.round(t.z * 7)) >>> 0);
       if (t.kind !== 'cortile' || NUOVA4()) { albero4(add, t, r); return; }   // [verde4] viali, filari e piazze: i sempreverdi mediterranei   // [chiarezza] nella città nuova anche i cortili: niente querce lime
@@ -9551,7 +9553,7 @@ ${PRATO_PAL}
   const VDF = { on: typeof location !== 'undefined' && !/[?&]nofixverde\b/.test(location.search), f: 14, u: [{ value: new THREE.Vector3(0, 0, 1e4) }, { value: new THREE.Vector3(0, 0, 1e4) }], m: [] };
   function vdMatF(k) {
     if (!VDF.on) return vdMat(); if (VDF.m[k]) return VDF.m[k];
-    const b = k === 1 ? vdMatErba() : vdMat(), m = b.clone(), ob = b.onBeforeCompile, U = VDF.u[k];   // [arte] il tappeto d'erba (le specie «t…»: erba, fiori, muschio, paglia, erba alta) col materiale dell'erba
+    const b = k === 1 ? vdMatErba() : vdMat(), m = b.clone(), ob = b.onBeforeCompile, U = VDF.u[k]; m.defines = Object.assign({}, b.defines);   // [ferrovia] la categoria del verde anche nella copia   // [arte] il tappeto d'erba (le specie «t…»: erba, fiori, muschio, paglia, erba alta) col materiale dell'erba
     m.onBeforeCompile = (sh, rd) => { ob.call(m, sh, rd); sh.uniforms.uVdC = U;
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uVdC;')
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
@@ -14094,6 +14096,14 @@ ${PRATO_PAL}
   // muri (il tetto di saturazione), tetti (valore e colore stretti), suolo (più scuro al sole), persone (colore e contrasto); le linee
   // (persone, ciglio tetto-muro, piede muro-suolo) e il loro spessore in pixel della scena. ?nocat spegne; window.__CAT dal vivo
   const RIV = { on: LOOK.on && !(typeof location !== 'undefined' && /[?&]noriv\b/.test(location.search)), base: .78, v: .9, want: .9, t: 0 };   // [riv] lo stato della rivoluzione (vedi sguPasso); base: la strada quando la scena dei graffiti è ancora vuota
+  // [ferrovia] IL VERDE SENZA SCARABOCCHI: il committente, «vegetazione pazza». L'inchiostro del passo finale nasce dai salti di profondità: in
+  // una chioma o in un cespuglio fatto di carte ogni carta davanti a un'altra è un salto, e il passo disegnava una riga nera su ogni foglia e
+  // ogni filo. Ora il verde scrive nell'alfa la sua categoria (5·3, VEGI.tag) e dentro la massa (la cosa più vicina è anch'essa verde) la
+  // sagoma e lo spigolo restano a VEGI.k; il contorno della massa contro il suolo, i muri, il cielo resta pieno (sta sul pixel di fuori).
+  // ?vegink: com'era.
+  const VEGI = { on: !(typeof location !== 'undefined' && /[?&]vegink\b/.test(location.search)), k: .12 };
+  VEGI.tag = m => { if (m && VEGI.on) m.defines = Object.assign({}, m.defines, { SG_CATP: '5.0', SG_FCP: '3.0' }); return m; };
+  if (typeof window !== 'undefined') window.__VEGI = VEGI;
   const CAT = { on: LOOK.on && !(typeof location !== 'undefined' && /[?&]nocat\b/.test(location.search)), muri: 1, tetti: 1, suolo: 1, persone: 1, bordoPersone: .2,   /* [velo] era .55: il controluce a mezza risoluzione faceva un alone sgranato attorno al personaggio */ lineaPersone: .95, ciglio: .85, piede: .7, spessore: 1, trama: PHONE || LOWQ.on ? 0 : .15 };   /* [velo] il contrasto locale: nel leggero (mezza risoluzione) era un alone granuloso attorno ai contorni; altrove più lieve */
   // [diorama] IL DIORAMA CURATO (ANALISI_STILE.md §8): l'aria che passa (ombre di nuvole lente, proiettate dal sole), il piede delle cose
   // che si posa (l'occlusione a schermo dove un muro, un oggetto, una persona tocca il suolo; sotto la gronda), lo spigolo in alto preso dalla
@@ -14751,7 +14761,7 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
         fI: { value: 1 }, sE: { value: new THREE.Vector4() }, eK: { value: E_INK.map(x => new THREE.Vector4(x[0], x[1], x[2], x[3])) }, eO: { value: new THREE.Vector3() }, eD: { value: null }, eT: { value: new THREE.Vector4() }, eS: { value: new THREE.Vector4(.44, 0, 0, 0) }, eMk: { value: null },
         lkI: { value: new THREE.Vector4() }, lkH: { value: new THREE.Vector4() }, lkHc: { value: new THREE.Vector4() }, lkC: { value: new THREE.Vector4() }, lkA: { value: new THREE.Vector4() }, lkS: { value: new THREE.Vector4() }, lkL: { value: new THREE.Vector4() }, lkR: { value: new THREE.Vector4() }, lkO: { value: new THREE.Vector4(0, 0, .5, .87) }, lkX: { value: new THREE.Vector4() } },   /* [look] le direzioni (?look=a|b|c): inchiostro, retino, colore del punto, suolo/carta/saturazione/retino in cielo, pastello/accenti/persone/contrasto, ombra, luce, bordo, origine del retino e lato della luce */   /* [fumetto2] E (eD: la distanza dalla sagoma delle persone, eDist): k, inchiostro, bollino, trama; la tavolozza in Oklab (+ famiglie); l'origine locale del tratteggio */   /* [fumetto] sF, sG: l'inchiostro e il lontano di D */   /* [stile] sV: il piano di fondo (forza, metri oltre il personaggio, larghezza, contrasto che resta); sW: l'inchiostro freddo, gli accenti, l'aria calda */   // [look-aaa] il grading (pendenza, spostamento, potenza, viraggio ombre e luci), la tinta della foschia e dell'ombra di contatto   // [scorcio] la proposta: profondità, vicino/lontano, spigoli/pieghe/ao/raggio, miniatura/fuoco/fascia/raggio, l'angolo di un pixel
       vertexShader: 'varying vec2 vUv0; void main(){ vUv0=uv; gl_Position=vec4(position.xy,0.,1.); }',
-      fragmentShader: (PRO.look ? '#define SG_PRO\n' : '') + (AAA.on ? '#define SG_AAA\n' : '') + (PRO.prof ? '#define SG_PROD\nprecision highp float;' : 'precision mediump float;') + (PHONE ? '\n#define SG_TEL' : '') + (NIT.on && PRO.look ? '\n#define SG_NIT' : '') + (LOOK.on ? '\n#define SG_LOOK' : '') + (PELL.on ? '\n#define SG_STR' : '') + (AD.on ? '\n#define SG_AD' : '') + (CAT.on ? '\n#define SG_CAT' : '') + ((PHONE || LOWQ.on) && !msaaHD() ? '\n#define SG_FXAA' : '') + (msaaHD() ? '\n#define SG_HDAA' : '') + (DIR.on ? '\n#define SG_DIR' : '') + (PFD.on ? '\n#define SG_PFD' : '') + (STILE.url ? '\n#define SG_STILE' : '') + (LKD.on ? '\n#define SG_LK' : '') + `
+      fragmentShader: (PRO.look ? '#define SG_PRO\n' : '') + (AAA.on ? '#define SG_AAA\n' : '') + (PRO.prof ? '#define SG_PROD\nprecision highp float;' : 'precision mediump float;') + (PHONE ? '\n#define SG_TEL' : '') + (NIT.on && PRO.look ? '\n#define SG_NIT' : '') + (LOOK.on ? '\n#define SG_LOOK' : '') + (PELL.on ? '\n#define SG_STR' : '') + (AD.on ? '\n#define SG_AD' : '') + (CAT.on ? '\n#define SG_CAT' : '') + ((PHONE || LOWQ.on) && !msaaHD() ? '\n#define SG_FXAA' : '') + (msaaHD() ? '\n#define SG_HDAA' : '') + (DIR.on ? '\n#define SG_DIR' : '') + (PFD.on ? '\n#define SG_PFD' : '') + (STILE.url ? '\n#define SG_STILE' : '') + (LKD.on ? '\n#define SG_LK' : '') + (VEGI.on ? '\n#define SG_VEGI' : '') + '\n#define PV_VEGINK ' + VEGI.k.toFixed(2) + `
         uniform float fI;   // [fumetto] passo 2: l'inchiostro unico (1), com'era (0)
 #define PV_INK vec3(.086, .071, .106)
         uniform sampler2D t; uniform vec2 src; uniform vec3 sh; uniform vec3 hi; uniform vec4 gK; uniform vec4 gN; uniform vec4 fx; uniform vec2 lb; uniform float tm; varying highp vec2 vUv0; uniform vec4 gS; uniform vec4 cK; uniform vec4 cL; uniform vec4 dI; uniform float rv; uniform float cT; uniform vec4 dV; uniform vec4 dW; uniform vec4 dF;   // rv: [riv] lo stato della rivoluzione (1 strada, 0 regime)   // gS: [strada] rigonfiamento, pellicola; cK, cL: [cat] la gerarchia e le linee per categoria
@@ -15288,6 +15298,10 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
                la luce di bordo, il retino nella fascia d'ombra, i bianchi carta, l'inchiostro sopra tutto. Letture: 12 della profondità (4 coppie a r, 2 a r/2),
                4 della profondità e 4 della categoria per l'inchiostro spesso dei mezzi (a 2,2 r); 1 della categoria qui */
             float s5 = src.y / 540., v0 = floor(texture2D(t, vUv).a * 35. + .5), kc = floor(v0 / 6. + .001);
+            float vg = 0.;
+#ifdef SG_VEGI
+            vg = step(abs(v0 - 33.), .5);   /* [ferrovia] il verde (categoria 5·3: chiome, cespugli, erba): dentro la massa l'inchiostro quasi sparisce, resta il contorno della massa */
+#endif
             float lon = smoothstep(30., 90., fd0 - fA.w), pers = max(eP0, step(3.5, kc) * step(kc, 4.5));
             vec3 L3 = vec3(.299, .587, .114); float Y = dot(c, L3); vec3 ch = c - Y;
             float mx = max(c.r, max(c.g, c.b)), sat = (mx - min(c.r, min(c.g, c.b))) / max(mx, .02);
@@ -15311,8 +15325,12 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
               vec2 dv = floor(abs(du) + .5) * sign(du) * e;   /* [ritocchi] lo scarto a pixel interi: le letture cadono sul centro del texel (la profondità è senza filtro), il contorno non striscia né sfarfalla quando la camera scorre di mezzo pixel */
               highp float ip = 1. / fD(vUv + dv), im = 1. / fD(vUv - dv), d2 = (ip + im - 2. * i0) / i0;
               float ok = 1. - smoothstep(.008, .02, abs(d2));
-              sil = max(sil, smoothstep(.012, .045, d2));   /* il fondo accanto a una cosa più vicina: la sagoma, fuori dalla cosa */
-              cre = max(cre, smoothstep(.45, 1., abs((i0 - .5 * (ip + im)) / (i0 * pa * length(dv * src)))) * ok);   /* lo spigolo (vivo o rientrante) */
+              float sj = smoothstep(.012, .045, d2);
+#ifdef SG_VEGI
+              if (vg > .5 && sj > 0.) { float vn = floor(texture2D(t, ip > im ? vUv + dv : vUv - dv).a * 35. + .5); sj *= mix(1., PV_VEGINK, step(abs(vn - 33.), .5)); }   /* [ferrovia] una foglia davanti a un'altra foglia: niente scarabocchio nero */
+#endif
+              sil = max(sil, sj);   /* il fondo accanto a una cosa più vicina: la sagoma, fuori dalla cosa */
+              cre = max(cre, smoothstep(.45, 1., abs((i0 - .5 * (ip + im)) / (i0 * pa * length(dv * src)))) * ok * (1. - vg * (1. - PV_VEGINK)));   /* lo spigolo (vivo o rientrante) */
               rimv = max(rimv, smoothstep(.012, .045, -d2) * (.3 + .7 * max(0., dot(normalize(dv * src) * sign(im - ip), lkO.zw)))); }   /* il bordo della cosa davanti, più forte dal lato della luce */
             float bold = 0.;
             for (int j = 0; j < 4; j++) {   /* l'inchiostro spesso attorno ai mezzi (la categoria data dal gioco, 5·1) */

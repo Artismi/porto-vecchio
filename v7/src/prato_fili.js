@@ -47,7 +47,7 @@
     S.lame = N; S.tri = N * 3; return g;
   }
   function materiale() {
-    const m = new THREE.MeshLambertMaterial({ color: '#c8c8c8', side: THREE.DoubleSide });   // [arte] la luce attenuata: la normale in su prende il sole pieno, le lame si accendevano
+    const m = new THREE.MeshLambertMaterial({ color: '#c8c8c8', side: THREE.DoubleSide }); if (typeof window !== 'undefined' && window.__VEGI) window.__VEGI.tag(m);   // [ferrovia] il verde nell'alfa: dentro la massa niente inchiostro (render.js VEGI)   // [arte] la luce attenuata: la normale in su prende il sole pieno, le lame si accendevano
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>

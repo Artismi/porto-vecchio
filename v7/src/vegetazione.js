@@ -427,6 +427,9 @@ var Vegetazione = (function () {
       const n = 3 + (hash2(Math.round(rd.x), Math.round(rd.y), 7371) < .5 ? 1 : 0), a0 = hash2(Math.round(rd.x), Math.round(rd.y), 7372) * 6.28;
       for (let k = 0; k < n; k++) { const a = a0 + k / n * 6.28, X = rd.x + Math.cos(a) * rd.r * 1.05, Y = rd.y + Math.sin(a) * rd.r * 1.05, i = tI(X, Y); if (i < 0 || dSen[i] < 4) continue;
         const fi = form[i] && form[i] !== F.costa && form[i] !== F.urbano ? form[i] : F.prato, nm = scegliB(fi, 'cornice', hash2(k, Math.round(rd.x), 7373)); if (nm) bq(nm, X, Y, a - Math.PI / 2, fi, 'cornice'); } });
+    // [ferrovia] la sagoma del treno e le chiome sospese: via le piante che entrano nei 2,5 m dall'asse dei binari o che, al piede del rilevato,
+    // alzano la chioma all'altezza del ferro col tronco nascosto dalla scarpata (fuoriSagoma, più sotto)
+    conti.sagoma = 0; for (let k = piante.length - 1; k >= 0; k--) { const p = piante[k]; if (!fuoriSagoma(W, p.sp, p.x, p.y, p.h)) continue; piante.splice(k, 1); conti.sagoma++; const S = SP[p.sp]; conti[S.strato]--; conti.perSpecie[p.sp]--; }
     PIANO = { W, form, piante, radure: rad, sentieri: sen, dSen, conti, fitto };
     return PIANO;
   }
@@ -578,7 +581,44 @@ var Vegetazione = (function () {
         const q = hash2(tx, ty, 8169);
         if (q < .45) { const su = q < .2 ? .5 + hash2(tx, ty, 8170) * 1.4 : 0; posa('cappero', su ? x : x + nx * .3, su ? y : y + ny * .3, { su, dove: su ? 'giunto' : 'crepa', h: su ? .35 + hash2(tx, ty, 8171) * .2 : undefined }); }
         else posa(q < .7 ? 'papavero' : q < .85 ? 'finocchietto' : 'erbaSecca', x + nx * .3, y + ny * .3, { dove: 'crepa' }); } }
+    for (let k = out.length - 1; k >= 0; k--) if (fuoriSagoma(W, out[k].sp, out[k].x, out[k].y, out[k].h)) out.splice(k, 1);   // [ferrovia] la sagoma del treno (le tamerici sulla ghiaia dei binari)
     P.__citta = out; return out;
+  }
+  // ================= [ferrovia] LA SAGOMA DEL TRENO E LE CHIOME SOSPESE =================
+  // Il committente, sulla foto della ferrovia: «chiome sospese in aria», «si sovrappone con le rotaie». Le formazioni e il verde di città non
+  // sapevano dei binari (in città la massicciata è ghiaia: le tamerici e i rosmarini della ghiaia ci crescevano sopra; i lentischi e i mirti
+  // della macchia stavano fra le rotaie; i lecci e i carrubi allungavano la chioma sul binario). Regola per tutta la mappa: nessuna pianta (la
+  // chioma compresa) a meno di SAGOMA.lato dall'asse; e nessun albero al piede del rilevato (più di SAGOMA.salto sotto il ferro) entro
+  // SAGOMA.scarpata dall'asse: da sopra il tronco sparisce dietro la scarpata e la chioma resta a mezz'aria accanto alle rotaie.
+  // La linea è quella del mondo (W.railCity, la città; W.railCampagna.P, la campagna), la quota è quella dei vertici (W.vh) o gH se c'è.
+  const SAGOMA = { lato: 2.5, alto: 5.5, scarpata: 6.5, salto: 1.2 }, BIN9 = new WeakMap();
+  function binari(W) {
+    if (!W) return null; if (BIN9.has(W)) return BIN9.get(W);   // la cache fuori dal mondo (il mondo si cuoce: niente funzioni dentro)
+    const L = []; if (W.railCity && W.railCity.length > 1) L.push(W.railCity); if (W.railCampagna && W.railCampagna.P && W.railCampagna.P.length > 1) L.push(W.railCampagna.P);
+    if (!L.length) { BIN9.set(W, null); return null; }
+    const C = 8, H = new Map(), segs = [], kk = (i, j) => i * 65536 + j;
+    L.forEach(Q => { for (let k = 0; k < Q.length - 1; k++) { const a = Q[k], b = Q[k + 1], n = segs.length; segs.push([a[0], a[1], b[0], b[1]]);
+      for (let i = Math.floor(Math.min(a[0], b[0]) / C); i <= Math.floor(Math.max(a[0], b[0]) / C); i++) for (let j = Math.floor(Math.min(a[1], b[1]) / C); j <= Math.floor(Math.max(a[1], b[1]) / C); j++) { const q = kk(i, j); (H.get(q) || H.set(q, []).get(q)).push(n); } } });
+    const B = { H, C, segs, kk }; BIN9.set(W, B); return B;
+  }
+  // il punto dell'asse più vicino entro R metri: { d, x, y } (null se non c'è)
+  function vicinoBinari(W, x, y, R) {
+    const B = binari(W); if (!B) return null; let best = null; const seen = new Set();
+    for (let i = Math.floor((x - R) / B.C); i <= Math.floor((x + R) / B.C); i++) for (let j = Math.floor((y - R) / B.C); j <= Math.floor((y + R) / B.C); j++) for (const n of B.H.get(B.kk(i, j)) || []) {
+      if (seen.has(n)) continue; seen.add(n); const [ax, ay, bx, by] = B.segs[n], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)), px = ax + dx * t, py = ay + dy * t, d = Math.hypot(px - x, py - y);
+      if (d <= R && (!best || d < best.d)) best = { d, x: px, y: py }; }
+    return best;
+  }
+  const quotaW = (W, x, y) => { if (!W.vh || !W.VW) return 0; const fx = x / W.TS, fy = y / W.TS, i = Math.max(0, Math.min(W.GW - 1, Math.floor(fx))), j = Math.max(0, Math.min(W.GH - 1, Math.floor(fy))), u = Math.max(0, Math.min(1, fx - i)), v = Math.max(0, Math.min(1, fy - j)), V = W.vh, VW = W.VW;
+    return V[j * VW + i] * (1 - u) * (1 - v) + V[j * VW + i + 1] * u * (1 - v) + V[(j + 1) * VW + i] * (1 - u) * v + V[(j + 1) * VW + i + 1] * u * v; };
+  // il raggio che la pianta occupa attorno al tronco (la chioma per gli alberi, il cespo per gli arbusti, il ciuffo per l'erba)
+  const raggioSagoma = (sp, h) => { const S = SP[sp]; if (!S) return .4; const alto = S.strato === 'A' || S.strato === 'M'; if (!alto) return S.strato === 'B' ? Math.min(S.chioma || 1, 1.4) : .4; const H0 = (S.h[0] + S.h[1]) / 2; return S.chioma * Math.max(.75, Math.min(1.25, (h || H0) / H0)); };
+  function fuoriSagoma(W, sp, x, y, h, gH) {
+    const S = SP[sp]; if (!S || !binari(W)) return false; const r = raggioSagoma(sp, h), alto = S.strato === 'A' || S.strato === 'M';
+    const q = vicinoBinari(W, x, y, SAGOMA.scarpata + r + .5); if (!q) return false;
+    if (q.d - r < SAGOMA.lato) return true;
+    if (alto && q.d - r < SAGOMA.scarpata) { const g = gH || ((a, b) => quotaW(W, a, b)); if (g(q.x, q.y) - g(x, y) > SAGOMA.salto) return true; }
+    return false;
   }
 
 
@@ -592,6 +632,7 @@ var Vegetazione = (function () {
   //   occ: 0 dentro e sotto, 1 fuori e in alto) scurisce il cuore della chioma e la base dei cespugli.
   // - Le pennellate sono in grigio: la tinta la dà la specie (colore nei vertici). Fiori, frutti, fronde, pale e agavi hanno le loro
   //   celle a colori. Un atlante solo per tutte le specie (8 × 5 celle da 256 px).
+  const TRONCO_SAGOMA = .26;   // [ferrovia] il raggio minimo del tronco nelle sagome di media distanza e lontane
   const KIT = typeof THREE === 'undefined' ? null : (function () {
     const TAU = Math.PI * 2;
     const rngK = s => { let a = (s >>> 0) || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -1059,7 +1100,7 @@ var Vegetazione = (function () {
     // ---------------- LE SAGOME (media distanza e lontano) ----------------
     function sagomaDi(sp, H, liv) {
       const S = SP[sp], A = Acc(), R = S.chioma, l1 = liv === 1, o = { lobi: l1 ? 3 : 2, ciocche: l1 ? 5 : 2, s: 1.6, detN: 0 };
-      const tr = (h, rr) => { if (S.tronco) tubo(A, [[0, 0, 0], [0, h, 0]], [rr, rr * .7], PAL[S.legno] || '#6a5a4a', H, l1 ? 4 : 3); };
+      const tr = (h, rr) => { rr = Math.max(TRONCO_SAGOMA, rr); if (S.tronco) tubo(A, [[0, 0, 0], [0, h, 0]], [rr, rr * .7], PAL[S.legno] || '#6a5a4a', H, l1 ? 4 : 3); };   // [ferrovia] il tronco della sagoma almeno 26 cm di raggio: da 30-90 m uno più sottile sparisce (meno di un pixel) e la chioma resta sospesa
       const cl = S.sag;
       if (cl === 'ombrello') { tr(H * .8, .03 * H); chioma(A, [0, H * .87, 0], [R, H * .1, R], sp, H, 5, Object.assign({}, o, { fondo: .7, lobi: l1 ? 5 : 3 })); }
       else if (cl === 'tondo') { tr(H * .42, .2); chioma(A, [0, H * .64, 0], [R, H * .34, R], sp, H, 5, o); }
@@ -1094,7 +1135,8 @@ var Vegetazione = (function () {
     opz = opz || {};
     // le carte hanno già le due facce: il materiale guarda solo il davanti (niente rovescio con la luce girata)
     const m = new THREE.MeshLambertMaterial({ vertexColors: true, map: KIT ? KIT.atlante() : null, alphaTest: .5, side: THREE.FrontSide });
-    if (opz.senzaProfondita) m.depthWrite = false;   // [vegetazione] il prato di massa: niente profondità, quindi niente contorno del post
+    if (opz.senzaProfondita) m.depthWrite = false;
+    if (typeof window !== 'undefined' && window.__VEGI) window.__VEGI.tag(m);   // [ferrovia] il verde nell'alfa: dentro la massa niente inchiostro (render.js VEGI)   // [vegetazione] il prato di massa: niente profondità, quindi niente contorno del post
     const uBand = { value: new THREE.Vector4(band[0], band[1], band[2], band[3]) }; m.userData.uBand = uBand;
     m.onBeforeCompile = sh => {
       if (!U.uGamma.value) U.uGamma.value = gammaTex(); for (const k in U) sh.uniforms[k] = U[k]; sh.uniforms.uBand = uBand;
@@ -1457,8 +1499,8 @@ if (uR7 > 0.) { vec3 ab7 = uB7 - uA7; float t7 = clamp(dot(vW7 - uA7, ab7) / max
     const metti = (g, x, y, z, s, ry, t, p, S) => { if (g.n >= g.cap) cresci(g);
       const h2 = hash2(Math.round(x * 13), Math.round(z * 13), 8201), h3 = hash2(Math.round(z * 11), Math.round(x * 9), 8202), h4 = hash2(Math.round(x * 5 + z * 3), Math.round(z * 7), 8203);
       const muro = S && S.forma === 'muro', piatto = S && S.forma === 'tappeto', alto = S && (S.strato === 'A' || S.strato === 'M'), lp = muro || piatto ? 0 : alto ? .035 : .07;
-      eu.set((h4 - .5) * lp, ry, (h2 - .5) * lp); q.setFromEuler(eu); const ky = piatto ? 1 : 1 + (h3 - .5) * .18, kx = piatto ? 1 : 1 - (h3 - .5) * .08; sc.set(s * kx, s * ky, s * kx); ps.set(x, y, z); m4.compose(ps, q, sc); g.mesh.setMatrixAt(g.n, m4);
-      const dd = (t - .5) * .22, hu = (h2 - .5) * .14, c = p && p.c; col.setRGB((1 + dd) * (1 + hu) * (c ? c[0] : 1), (1 + dd * .8) * (c ? c[1] : 1), (1 + dd * .5) * (1 - hu) * (c ? c[2] : 1)); g.mesh.setColorAt(g.n, col); g.n++; };
+      eu.set((h4 - .5) * lp * .5, ry, (h2 - .5) * lp * .5 - lp * .6, 'ZXY'); q.setFromEuler(eu); eu.order = 'XYZ';   /* [ferrovia] la piega: tutte un poco dalla stessa parte (il vento di ponente, nel mondo: prima il giro, poi la piega), poca a caso */ const ky = piatto ? 1 : 1 + (h3 - .5) * .18, kx = piatto ? 1 : 1 - (h3 - .5) * .08; sc.set(s * kx, s * ky, s * kx); ps.set(x, y, z); m4.compose(ps, q, sc); g.mesh.setMatrixAt(g.n, m4);
+      const dd = (t - .5) * .14, hu = (h2 - .5) * .07, c = p && p.c;   /* [ferrovia] più calmo: ±7% di valore e ±3,5% fra caldo e freddo (era ±11% e ±7%): ogni specie si legge come una massa sola, a due-tre valori */ col.setRGB((1 + dd) * (1 + hu) * (c ? c[0] : 1), (1 + dd * .8) * (c ? c[1] : 1), (1 + dd * .5) * (1 - hu) * (c ? c[2] : 1)); g.mesh.setColorAt(g.n, col); g.n++; };
     const cresci = g => { const cap = Math.max(16, g.cap * 2), m = new THREE.InstancedMesh(g.geo, g.mat, cap); m.frustumCulled = false; m.castShadow = !!g.ombre && !tel; m.receiveShadow = true; if (g.ombre) m.customDepthMaterial = ombra(); if (g.mat.depthWrite === false) m.renderOrder = 5;
       if (g.mesh) { for (let i = 0; i < g.n; i++) { g.mesh.getMatrixAt(i, m4); m.setMatrixAt(i, m4); g.mesh.getColorAt(i, col); m.setColorAt(i, col); } gruppo.remove(g.mesh); g.mesh.dispose(); }
       g.mesh = m; g.cap = cap; gruppo.add(m); };
@@ -1509,14 +1551,14 @@ if (uR7 > 0.) { vec3 ab7 = uB7 - uA7; float t7 = clamp(dot(vW7 - uA7, ab7) / max
           if (d > R0 - F0 && S.strato !== 'C' && !p.vicino) metti(im('s|' + p.sp, KIT.sagoma(p.sp, 1), MS, false), p.x, y, p.y, s, p.rot, p.t, p, S); });   // [verde] le piante piccole di città (vicino) niente sagoma
         IM.forEach((g, k) => { if (k.startsWith('c|') || !g.mesh) return; g.mesh.count = g.n; g.mesh.instanceMatrix.needsUpdate = true; if (g.mesh.instanceColor) g.mesh.instanceColor.needsUpdate = true; }); }
       if (!SUOLO && Math.hypot(cx - lc, cz - lcz) > 3) { lc = cx; lcz = cz; IM.forEach((g, k) => { if (k.startsWith('c|')) g.n = 0; });   // [vegetazione] il prato composto
-        prato(P, cx - RC, cz - RC, cx + RC, cz + RC).forEach(f => { if (Math.hypot(f.x - cx, f.y - cz) > RC) return;
+        prato(P, cx - RC, cz - RC, cx + RC, cz + RC).forEach(f => { if (Math.hypot(f.x - cx, f.y - cz) > RC || vicinoBinari(W, f.x, f.y, SAGOMA.lato)) return;   // [ferrovia] niente erba fra le rotaie
           metti(im('c|' + f.sp + '|' + f.v + (f.eroe ? 'e' : 'm'), KIT.modello(f.sp, f.v), f.eroe ? MC : MCm, false), f.x, gH(f.x, f.y) - .02, f.y, f.h / KIT.H0(f.sp), f.rot, f.t, f, SP[f.sp]); });
         IM.forEach((g, k) => { if (!k.startsWith('c|') || !g.mesh) return; g.mesh.count = g.n; g.mesh.instanceMatrix.needsUpdate = true; if (g.mesh.instanceColor) g.mesh.instanceColor.needsUpdate = true; }); }
       if (SUOLO && Math.hypot(cx - lc, cz - lcz) > 2.5) { lc = cx; lcz = cz; IM.forEach((g, k) => { if (k.startsWith('c|')) g.n = 0; });
         const st = tel ? 1.1 : .8;
         for (let y = Math.floor((cz - RC) / st) * st; y < cz + RC; y += st) for (let x = Math.floor((cx - RC) / st) * st; x < cx + RC; x += st) {
           const jx = x + hash2(Math.round(x * 10), Math.round(y * 10), 7901) * st, jy = y + hash2(Math.round(x * 10), Math.round(y * 10), 7902) * st; if (Math.hypot(jx - cx, jy - cz) > RC) continue;
-          const c = copertura(P, jx, jy); if (!c) continue; const S = SP[c.sp]; if (!S) continue; const v = Math.floor(c.t * 4), hh = S.h[0] + (S.h[1] - S.h[0]) * c.t;
+          const c = copertura(P, jx, jy); if (!c || vicinoBinari(W, jx, jy, SAGOMA.lato)) continue;   // [ferrovia] const S = SP[c.sp]; if (!S) continue; const v = Math.floor(c.t * 4), hh = S.h[0] + (S.h[1] - S.h[0]) * c.t;
           const eroe = c.sp === 'finocchietto' || c.sp === 'cardo' || c.sp === 'asfodelo' || (c.sp === 'papavero' && c.t < .3) || c.t < .04;   // [vegetazione] i pochi segni col contorno
           metti(im('c|' + c.sp + '|' + v + (eroe ? 'e' : 'm'), KIT.modello(c.sp, v), eroe ? MC : MCm, false), jx, gH(jx, jy) - .02, jy, hh / KIT.H0(c.sp), c.t * 6.28, c.t, null, S); }
         IM.forEach((g, k) => { if (!k.startsWith('c|') || !g.mesh) return; g.mesh.count = g.n; g.mesh.instanceMatrix.needsUpdate = true; if (g.mesh.instanceColor) g.mesh.instanceColor.needsUpdate = true; }); }
@@ -1524,7 +1566,7 @@ if (uR7 > 0.) { vec3 ab7 = uB7 - uA7; float t7 = clamp(dot(vW7 - uA7, ab7) / max
     return { gruppo, aggiorna, misura: () => { let draw = 1, istanze = 0, tri = 0; IM.forEach(g => { if (g.mesh && g.n) { draw++; istanze += g.n; tri += g.n * g.geo.attributes.position.count / 3; } }); return { draw, istanze, tri: Math.round(tri) }; } };
   }
 
-  const api = { BOUQUET, BQF, SP, SPECIE, PAL, FORM, F, RADURE, SPENTO, piano, pianta, adotta, mia, copertura, misura, citta, RUPE, GIARDINO, BOUG, formazioni, hash2, fbm, KIT, U, materiale, ombra, monta, respiro, fili, strato, ecoTappeto, suoloErboso, suoloErbosoG, prato, FIORI, DERIVE, dipingiSuolo, dipingiSuoloG, SUOLO, casale, aggiungi, GAMMA, gammaAt, attivo: !SPENTO };
+  const api = { SAGOMA, binari, vicinoBinari, fuoriSagoma, raggioSagoma, quotaW, BOUQUET, BQF, SP, SPECIE, PAL, FORM, F, RADURE, SPENTO, piano, pianta, adotta, mia, copertura, misura, citta, RUPE, GIARDINO, BOUG, formazioni, hash2, fbm, KIT, U, materiale, ombra, monta, respiro, fili, strato, ecoTappeto, suoloErboso, suoloErbosoG, prato, FIORI, DERIVE, dipingiSuolo, dipingiSuoloG, SUOLO, casale, aggiungi, GAMMA, gammaAt, attivo: !SPENTO };
   return api;
 })();
 if (typeof module !== 'undefined') module.exports = Vegetazione;

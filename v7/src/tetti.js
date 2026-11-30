@@ -407,7 +407,7 @@ var Tetti = (function () {
   // tavole col corrimano di corda, fra due tetti di quota simile. Così i tetti di un isolato diventano un percorso:
   // si attraversa il quartiere senza scendere. Le estremità scendono a rampa dal parapetto al lastrico.
   // Una passerella: P0 (dentro il tetto a) → P1 (bordo di a) → P2 (bordo di b) → P3 (dentro b), larga 2·hw.
-  const PLANKS = [], PCELL = new Map();
+  const PLANKS = [], PCELL = new Map(), API_SAGOMA4 = {};
   // [tetti4] l'impronta della passerella (col margine di 60 cm per parte, le gronde) tocca solo case col piano dei tetti: sopra un palazzo,
   // una chiesa o un pezzo grande la quota del tetto non si conosce e la passerella non si mette
   // [tetti4] LA TERZA CASA: sotto l'impalcato (teste comprese) nessun'altra casa, letta dal suo lotto (b.cx, b.cy, b.lw, b.ld, b.rot) e non
@@ -419,7 +419,18 @@ var Tetti = (function () {
     if (!vic.length) return false;
     for (let s2 = 0; s2 <= P.L + 1e-6; s2 += .2) for (const t of [-P.hw, 0, P.hw]) { const x = P.x0 + P.ox * s2 + P.px * t, y = P.y0 + P.oy * s2 + P.py * t; if (vic.some(b => dentro4(b, x, y, .02))) return true; }
     return false; };
-  const sgombra4 = P => { if (terza4(P)) return false;
+  // [ferrovia] LA SAGOMA DEL TRENO: il committente, sulla foto dei binari: «le passerelle passano direttamente dove passa il treno». Le assi
+  // fra due tetti scavalcavano il binario della stazione a 1,1 m sopra il ferro. Ora nessuna passerella entra nei 2,5 m dall'asse sotto i
+  // 5,5 m sopra il ferro (game.js layout().rail: un punto ogni metro, con la quota del ferro)
+  let RAILH4 = null;
+  const railH4 = () => { if (RAILH4) return RAILH4; RAILH4 = { P: [], H: new Map() }; try { const R = G.layout().rail; if (R && R.pts) RAILH4.P = R.pts; } catch (e) { }
+    RAILH4.P.forEach((q, i) => { const k = Math.floor(q[0] / 8) * 65536 + Math.floor(q[1] / 8); (RAILH4.H.get(k) || RAILH4.H.set(k, []).get(k)).push(i); }); return RAILH4; };
+  const sullaLinea4 = P => { const R = railH4(); if (R.P.length < 2) return false; const h = Math.min(roofRule(B[P.a]), roofRule(B[P.b])) - .3, lw = P.hw + .1;
+    for (let s2 = 0; s2 <= P.L + 1e-6; s2 += .4) for (const t of [-lw, 0, lw]) { const x = P.x0 + P.ox * s2 + P.px * t, y = P.y0 + P.oy * s2 + P.py * t;
+      for (let i = Math.floor(x / 8) - 1; i <= Math.floor(x / 8) + 1; i++) for (let j = Math.floor(y / 8) - 1; j <= Math.floor(y / 8) + 1; j++) for (const k of R.H.get(i * 65536 + j) || []) { const q = R.P[k]; if (Math.hypot(q[0] - x, q[1] - y) < 2.5 + .5 && h < q[2] + 5.5) return true; } }
+    return false; };
+  API_SAGOMA4.linea = sullaLinea4;
+  const sgombra4 = P => { if (terza4(P) || sullaLinea4(P)) return false;
     for (let s2 = P.s1 + .3; s2 <= P.s2 - .3; s2 += .5) for (const t of [-P.hw - .6, 0, P.hw + .6]) { const v = G.tileAt(Math.floor((P.x0 + P.ox * s2 + P.px * t) / TS), Math.floor((P.y0 + P.oy * s2 + P.py * t) / TS)); if (v === G.T.PIAZZA || v === G.T.FOUNT) return false; }   /* [sporcherie] niente assi sopra le piazzette (la passerella sul Pozzo) */
     for (let s2 = 0; s2 <= P.L + 1e-6; s2 += .25) for (let t = -P.hw - 1.0; t <= P.hw + 1.0 + 1e-6; t += .25) { const x = P.x0 + P.ox * s2 + P.px * t, y = P.y0 + P.oy * s2 + P.py * t, tx = Math.floor(x / TS), ty = Math.floor(y / TS);
     if (!inb(tx, ty)) return false;
@@ -721,6 +732,7 @@ var Tetti = (function () {
             if ((!sotto && roofRule(B[o]) + 2.2 < hq) || (!sotto && era && roofRule(B[o]) <= hq + .3 && Math.abs(t) - lw > .4) || (!dentro4(B[o], x, y, 0) && roofRule(B[o]) + 1.2 < hq) || (!dentro4(B[o], x, y, -.1) && roofRule(B[o]) + .1 < hq)) continue;   // sopra la sola gronda di un vicino più basso si passa (il cornicione sporge 10 cm)
             if (sotto || (!era && Math.abs(t) - lw < .6) || (roofRule(B[o]) > hq + .1 && Math.abs(t) - lw < .95)) return 'ingombro'; }
           if (sotto && BI[ty * GW + tx] < 0 && G.tileAt(tx, ty) === G.T.BLD) return 'pezzo'; }
+        if (sullaLinea4(P)) return 'ingombro';   // [ferrovia] la sagoma del treno
         PLANKS.push(P); passi.push([cx, cy]); if (C.v5) { archi5.push([cx, cy]); P.via5 = true; } (C.tipo === 'arco' ? RETE4.archi : RETE4.passerelle).push(P.i);
         for (let s2 = 0; s2 <= P.L; s2 += .5) for (const t of [-P.hw, 0, P.hw]) { const x = P.x0 + ox * s2 + P.px * t, y = P.y0 + oy * s2 + P.py * t, ck = Math.floor(y / TS) * GW + Math.floor(x / TS);
           const Ar = PCELL.get(ck) || PCELL.set(ck, []).get(ck); if (Ar.indexOf(P) < 0) Ar.push(P); }
@@ -1434,7 +1446,7 @@ var Tetti = (function () {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else setTimeout(go, 0);
   }
 
-  const API = { POTA4, lotto4, libero4, toW4, LADDERS, PLANKS, BELV, JUMPS, CAMM, belvNear, belvSit, plankAt, roofAt, roofH, roofRule, bAt, climb, ladderNear, onRoof, roofB, feetH, settle, scanRoof, grafo, edgeH, hooks, STEP, SAFE, _: { buildLadders, GFX, footH, topH, aperture4, sopraApertura4 } };
+  const API = { sullaLinea: P => API_SAGOMA4.linea(P), POTA4, lotto4, libero4, toW4, LADDERS, PLANKS, BELV, JUMPS, CAMM, belvNear, belvSit, plankAt, roofAt, roofH, roofRule, bAt, climb, ladderNear, onRoof, roofB, feetH, settle, scanRoof, grafo, edgeH, hooks, STEP, SAFE, _: { buildLadders, GFX, footH, topH, aperture4, sopraApertura4 } };
   // [percorsi] la rete dei percorsi (percorsi.js) lega i circuiti sui tetti e le alternative delle porte, ora che le scale ci sono
   if (!COT4 && typeof Percorsi !== 'undefined' && Percorsi.attivo) try { Percorsi.lega({ Tetti: API, Sottosuolo: typeof Sottosuolo !== 'undefined' ? Sottosuolo : null, Game: G }); } catch (e) { if (typeof console !== 'undefined') console.warn('[percorsi]', e); }
   // [tetti4] I PREMI dei giri (percorsi.js, i rami): il belvedere entra fra i belvederi (la panca, la bandierina, «Siediti a guardare»),

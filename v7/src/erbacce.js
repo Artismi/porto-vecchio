@@ -42,7 +42,7 @@
     S.ciuffi = N; S.tri = N * P.nf; S.vertici = V; return g;
   }
   function materiale() {
-    const m = new THREE.MeshLambertMaterial({ color: '#c8c8c8', side: THREE.DoubleSide });
+    const m = new THREE.MeshLambertMaterial({ color: '#c8c8c8', side: THREE.DoubleSide }); if (typeof window !== 'undefined' && window.__VEGI) window.__VEGI.tag(m);   // [ferrovia] il verde nell'alfa: dentro la massa niente inchiostro (render.js VEGI)
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
@@ -94,12 +94,14 @@ highp float ebH(highp vec2 p){ p = mod(p, 4096.); highp vec3 p3 = fract(vec3(p.x
     const G = window.Game || (window.__pv && window.__pv.G), T = G.T, TS = G.TS || 2, gh = Render.groundH;
     const Rm = P.R + P.marg, n = Math.ceil(2 * Rm / P.res) + 2, x0 = Math.floor((cx - Rm) / P.res) * P.res, z0 = Math.floor((cz - Rm) / P.res) * P.res, A = new Float32Array(n * n * 4);
     const gT = (tx, ty) => tx < 0 || ty < 0 || tx >= G.GW || ty >= G.GH ? -1 : G.tileAt(tx, ty);
+    const VB = typeof Vegetazione !== 'undefined' && Vegetazione.vicinoBinari && G.MAP && G.MAP.world ? Vegetazione.vicinoBinari : null;
     let t0 = performance.now();
     for (let j = 0; j < n; j++) {
       if (performance.now() - t0 > 2) { yield; t0 = performance.now(); }
       for (let i = 0; i < n; i++) {
         const px = x0 + (i + .5) * P.res, pz = z0 + (j + .5) * P.res, tx = Math.floor(px / TS), ty = Math.floor(pz / TS), v = gT(tx, ty), o = (j * n + i) * 4;
         if (v < 0 || v === T.BLD || v === T.WATER || v === T.GRASS || v === T.PIER) continue;
+        if (VB && VB(G.MAP.world, px, pz, 2.5)) continue;   // [ferrovia] niente ciuffi nella sagoma del treno (sulla massicciata fra e accanto alle rotaie)
         // il muro più vicino (le caselle BLD attorno, il bordo della casella)
         let dw = 9, wx = 0, wz = 0;
         for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { if ((a || b) && gT(tx + a, ty + b) !== T.BLD) continue; if (!a && !b) continue;

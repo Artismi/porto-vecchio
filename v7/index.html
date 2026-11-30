@@ -16837,7 +16837,7 @@ float pzF(vec2 p) { return pzN(p) * .64 + pzN(p * 2.37 + 7.1) * .36; }`)
       for (const s of [-1, 1]) { asta(g, [xc + s * (wM / 2 - .2), yM - .9, zC + .05], [xc + s * (wM / 2 - .2), yM, zC + 1.6], .04, 'ghisa'); asta(g, [xc + s * (wM / 2 - .2), yM + 1.1, zC + .05], [xc + s * (wM / 2 - .2), yM + .1, zC + 1.6], .025, 'ghisa'); }
       for (const s of [-1, 1]) { const xl = xc + s * (Lc / 2 + .7); blocco(g, .08, .08, .45, 'ghisa', xl, ha - .2, zF + .22); blocco(g, .3, .45, .3, ab ? 'buio' : 'lampada', xl, ha - .55, zF + .45); blocco(g, .38, .06, .38, 'ghisa', xl, ha - .1, zF + .45); } }
     if (o.pensilina) { const dm = o.marc, hm = o.hMarc, dy = hm - .9, zE = -zF - dm + .4, zc = -zF - dm * .63, nc = Math.max(2, Math.round(L / 6)), Lp = L + 4, yT = 4.5 + dy, yW = 5.5 + dy, yE = 4.75 + dy;
-      blocco(g, L + 6, hm, dm, 'cemento', L / 2, 0, -zF - dm / 2, .03); blocco(g, L + 6, .04, .45, 'pietraChiara', L / 2, hm, -zF - dm + .23); blocco(g, L + 6, .02, .2, ab ? 'cemento' : 'bianco', L / 2, hm + .01, -zF - dm + .9);   // marciapiede col cordolo di pietra e la linea
+      blocco(g, L + 6, hm, dm, 'cemento', L / 2, 0, -zF - dm / 2, .03); blocco(g, L + 6, .04, .45, 'pietraChiara', L / 2, hm, -zF - dm + .23); blocco(g, L + 6, .02, .12, ab ? 'cemento' : 'giallo', L / 2, hm + .01, -zF - dm + .75);   // marciapiede col cordolo   [ferrovia] la linea gialla di sicurezza (12 cm, a 75 cm dal ciglio) come nelle stazioni italiane di pietra e la linea
       const cols = []; for (let i = 0; i <= nc; i++) cols.push(1 + i * (L - 2) / nc);
       cols.forEach((x, ic) => { colonnaGhisa(g, x, hm, zc, 3.6, false, nc > 6 ? 5 : 6); if (!LOD && (nc <= 6 || ic % 2 === 0 || ic === nc)) { blocco(g, .5, .2, .5, 'ghisa', x, yT - .62, zc); for (const s of [-1, 1]) asta(g, [x, yT - .9, zc], [x, yT - .05, zc + s * 1.2], .045, 'ghisa'); } });   // le colonne coi capitelli e i saettoni
       blocco(g, Lp, .48, .22, 'ghisa', L / 2, yT, zc);                                              // trave sulle colonne
@@ -24051,8 +24051,8 @@ if (typeof module !== 'undefined') module.exports = Arredo3D;
 <script>window.PV_NUOVA = (function () { try { const q = location.search; if (/[?&]vecchia/.test(q)) return false; return true; } catch (e) { return true; } })();</script>
 <!-- [cotto] il mondo cotto nella build (strumenti/cuoci.js, lo chiama build.py): la mappa e la rete dei tetti già calcolate. Se il file
      manca o ha un'altra impronta dei sorgenti, o con ?cuoci=0, il gioco calcola come prima (src/cotto.js) -->
-<script>window.PV_IMPRONTA_MONDO = '6b7d44e3bf34044b';</script>
-<script>window.PV_IMPRONTA_TASS = 'eb81d40a7d2cd5ae';</script>   <!-- [tasselli] l'impronta della città a tasselli (build.py): tasselli/indice.json deve avere la stessa -->
+<script>window.PV_IMPRONTA_MONDO = 'b5f50aab615c7154';</script>
+<script>window.PV_IMPRONTA_TASS = 'e6ef63f49bd937c2';</script>   <!-- [tasselli] l'impronta della città a tasselli (build.py): tasselli/indice.json deve avere la stessa -->
 <!-- [dieta] il file cotto letto come testo (una richiesta sincrona), non come <script>: lo script di 24 MB restava in memoria per sempre
      (il sorgente in V8 e la copia nella cache delle risorse, ~70 MB). Le due stringhe (i punti in JSON, il blocco in base64) si leggono
      e il testo si butta. Se la richiesta non va (file://) si torna al <script> di prima -->
@@ -26747,6 +26747,9 @@ var Vegetazione = (function () {
       const n = 3 + (hash2(Math.round(rd.x), Math.round(rd.y), 7371) < .5 ? 1 : 0), a0 = hash2(Math.round(rd.x), Math.round(rd.y), 7372) * 6.28;
       for (let k = 0; k < n; k++) { const a = a0 + k / n * 6.28, X = rd.x + Math.cos(a) * rd.r * 1.05, Y = rd.y + Math.sin(a) * rd.r * 1.05, i = tI(X, Y); if (i < 0 || dSen[i] < 4) continue;
         const fi = form[i] && form[i] !== F.costa && form[i] !== F.urbano ? form[i] : F.prato, nm = scegliB(fi, 'cornice', hash2(k, Math.round(rd.x), 7373)); if (nm) bq(nm, X, Y, a - Math.PI / 2, fi, 'cornice'); } });
+    // [ferrovia] la sagoma del treno e le chiome sospese: via le piante che entrano nei 2,5 m dall'asse dei binari o che, al piede del rilevato,
+    // alzano la chioma all'altezza del ferro col tronco nascosto dalla scarpata (fuoriSagoma, più sotto)
+    conti.sagoma = 0; for (let k = piante.length - 1; k >= 0; k--) { const p = piante[k]; if (!fuoriSagoma(W, p.sp, p.x, p.y, p.h)) continue; piante.splice(k, 1); conti.sagoma++; const S = SP[p.sp]; conti[S.strato]--; conti.perSpecie[p.sp]--; }
     PIANO = { W, form, piante, radure: rad, sentieri: sen, dSen, conti, fitto };
     return PIANO;
   }
@@ -26898,7 +26901,44 @@ var Vegetazione = (function () {
         const q = hash2(tx, ty, 8169);
         if (q < .45) { const su = q < .2 ? .5 + hash2(tx, ty, 8170) * 1.4 : 0; posa('cappero', su ? x : x + nx * .3, su ? y : y + ny * .3, { su, dove: su ? 'giunto' : 'crepa', h: su ? .35 + hash2(tx, ty, 8171) * .2 : undefined }); }
         else posa(q < .7 ? 'papavero' : q < .85 ? 'finocchietto' : 'erbaSecca', x + nx * .3, y + ny * .3, { dove: 'crepa' }); } }
+    for (let k = out.length - 1; k >= 0; k--) if (fuoriSagoma(W, out[k].sp, out[k].x, out[k].y, out[k].h)) out.splice(k, 1);   // [ferrovia] la sagoma del treno (le tamerici sulla ghiaia dei binari)
     P.__citta = out; return out;
+  }
+  // ================= [ferrovia] LA SAGOMA DEL TRENO E LE CHIOME SOSPESE =================
+  // Il committente, sulla foto della ferrovia: «chiome sospese in aria», «si sovrappone con le rotaie». Le formazioni e il verde di città non
+  // sapevano dei binari (in città la massicciata è ghiaia: le tamerici e i rosmarini della ghiaia ci crescevano sopra; i lentischi e i mirti
+  // della macchia stavano fra le rotaie; i lecci e i carrubi allungavano la chioma sul binario). Regola per tutta la mappa: nessuna pianta (la
+  // chioma compresa) a meno di SAGOMA.lato dall'asse; e nessun albero al piede del rilevato (più di SAGOMA.salto sotto il ferro) entro
+  // SAGOMA.scarpata dall'asse: da sopra il tronco sparisce dietro la scarpata e la chioma resta a mezz'aria accanto alle rotaie.
+  // La linea è quella del mondo (W.railCity, la città; W.railCampagna.P, la campagna), la quota è quella dei vertici (W.vh) o gH se c'è.
+  const SAGOMA = { lato: 2.5, alto: 5.5, scarpata: 6.5, salto: 1.2 }, BIN9 = new WeakMap();
+  function binari(W) {
+    if (!W) return null; if (BIN9.has(W)) return BIN9.get(W);   // la cache fuori dal mondo (il mondo si cuoce: niente funzioni dentro)
+    const L = []; if (W.railCity && W.railCity.length > 1) L.push(W.railCity); if (W.railCampagna && W.railCampagna.P && W.railCampagna.P.length > 1) L.push(W.railCampagna.P);
+    if (!L.length) { BIN9.set(W, null); return null; }
+    const C = 8, H = new Map(), segs = [], kk = (i, j) => i * 65536 + j;
+    L.forEach(Q => { for (let k = 0; k < Q.length - 1; k++) { const a = Q[k], b = Q[k + 1], n = segs.length; segs.push([a[0], a[1], b[0], b[1]]);
+      for (let i = Math.floor(Math.min(a[0], b[0]) / C); i <= Math.floor(Math.max(a[0], b[0]) / C); i++) for (let j = Math.floor(Math.min(a[1], b[1]) / C); j <= Math.floor(Math.max(a[1], b[1]) / C); j++) { const q = kk(i, j); (H.get(q) || H.set(q, []).get(q)).push(n); } } });
+    const B = { H, C, segs, kk }; BIN9.set(W, B); return B;
+  }
+  // il punto dell'asse più vicino entro R metri: { d, x, y } (null se non c'è)
+  function vicinoBinari(W, x, y, R) {
+    const B = binari(W); if (!B) return null; let best = null; const seen = new Set();
+    for (let i = Math.floor((x - R) / B.C); i <= Math.floor((x + R) / B.C); i++) for (let j = Math.floor((y - R) / B.C); j <= Math.floor((y + R) / B.C); j++) for (const n of B.H.get(B.kk(i, j)) || []) {
+      if (seen.has(n)) continue; seen.add(n); const [ax, ay, bx, by] = B.segs[n], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)), px = ax + dx * t, py = ay + dy * t, d = Math.hypot(px - x, py - y);
+      if (d <= R && (!best || d < best.d)) best = { d, x: px, y: py }; }
+    return best;
+  }
+  const quotaW = (W, x, y) => { if (!W.vh || !W.VW) return 0; const fx = x / W.TS, fy = y / W.TS, i = Math.max(0, Math.min(W.GW - 1, Math.floor(fx))), j = Math.max(0, Math.min(W.GH - 1, Math.floor(fy))), u = Math.max(0, Math.min(1, fx - i)), v = Math.max(0, Math.min(1, fy - j)), V = W.vh, VW = W.VW;
+    return V[j * VW + i] * (1 - u) * (1 - v) + V[j * VW + i + 1] * u * (1 - v) + V[(j + 1) * VW + i] * (1 - u) * v + V[(j + 1) * VW + i + 1] * u * v; };
+  // il raggio che la pianta occupa attorno al tronco (la chioma per gli alberi, il cespo per gli arbusti, il ciuffo per l'erba)
+  const raggioSagoma = (sp, h) => { const S = SP[sp]; if (!S) return .4; const alto = S.strato === 'A' || S.strato === 'M'; if (!alto) return S.strato === 'B' ? Math.min(S.chioma || 1, 1.4) : .4; const H0 = (S.h[0] + S.h[1]) / 2; return S.chioma * Math.max(.75, Math.min(1.25, (h || H0) / H0)); };
+  function fuoriSagoma(W, sp, x, y, h, gH) {
+    const S = SP[sp]; if (!S || !binari(W)) return false; const r = raggioSagoma(sp, h), alto = S.strato === 'A' || S.strato === 'M';
+    const q = vicinoBinari(W, x, y, SAGOMA.scarpata + r + .5); if (!q) return false;
+    if (q.d - r < SAGOMA.lato) return true;
+    if (alto && q.d - r < SAGOMA.scarpata) { const g = gH || ((a, b) => quotaW(W, a, b)); if (g(q.x, q.y) - g(x, y) > SAGOMA.salto) return true; }
+    return false;
   }
 
 
@@ -26912,6 +26952,7 @@ var Vegetazione = (function () {
   //   occ: 0 dentro e sotto, 1 fuori e in alto) scurisce il cuore della chioma e la base dei cespugli.
   // - Le pennellate sono in grigio: la tinta la dà la specie (colore nei vertici). Fiori, frutti, fronde, pale e agavi hanno le loro
   //   celle a colori. Un atlante solo per tutte le specie (8 × 5 celle da 256 px).
+  const TRONCO_SAGOMA = .26;   // [ferrovia] il raggio minimo del tronco nelle sagome di media distanza e lontane
   const KIT = typeof THREE === 'undefined' ? null : (function () {
     const TAU = Math.PI * 2;
     const rngK = s => { let a = (s >>> 0) || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -27379,7 +27420,7 @@ var Vegetazione = (function () {
     // ---------------- LE SAGOME (media distanza e lontano) ----------------
     function sagomaDi(sp, H, liv) {
       const S = SP[sp], A = Acc(), R = S.chioma, l1 = liv === 1, o = { lobi: l1 ? 3 : 2, ciocche: l1 ? 5 : 2, s: 1.6, detN: 0 };
-      const tr = (h, rr) => { if (S.tronco) tubo(A, [[0, 0, 0], [0, h, 0]], [rr, rr * .7], PAL[S.legno] || '#6a5a4a', H, l1 ? 4 : 3); };
+      const tr = (h, rr) => { rr = Math.max(TRONCO_SAGOMA, rr); if (S.tronco) tubo(A, [[0, 0, 0], [0, h, 0]], [rr, rr * .7], PAL[S.legno] || '#6a5a4a', H, l1 ? 4 : 3); };   // [ferrovia] il tronco della sagoma almeno 26 cm di raggio: da 30-90 m uno più sottile sparisce (meno di un pixel) e la chioma resta sospesa
       const cl = S.sag;
       if (cl === 'ombrello') { tr(H * .8, .03 * H); chioma(A, [0, H * .87, 0], [R, H * .1, R], sp, H, 5, Object.assign({}, o, { fondo: .7, lobi: l1 ? 5 : 3 })); }
       else if (cl === 'tondo') { tr(H * .42, .2); chioma(A, [0, H * .64, 0], [R, H * .34, R], sp, H, 5, o); }
@@ -27414,7 +27455,8 @@ var Vegetazione = (function () {
     opz = opz || {};
     // le carte hanno già le due facce: il materiale guarda solo il davanti (niente rovescio con la luce girata)
     const m = new THREE.MeshLambertMaterial({ vertexColors: true, map: KIT ? KIT.atlante() : null, alphaTest: .5, side: THREE.FrontSide });
-    if (opz.senzaProfondita) m.depthWrite = false;   // [vegetazione] il prato di massa: niente profondità, quindi niente contorno del post
+    if (opz.senzaProfondita) m.depthWrite = false;
+    if (typeof window !== 'undefined' && window.__VEGI) window.__VEGI.tag(m);   // [ferrovia] il verde nell'alfa: dentro la massa niente inchiostro (render.js VEGI)   // [vegetazione] il prato di massa: niente profondità, quindi niente contorno del post
     const uBand = { value: new THREE.Vector4(band[0], band[1], band[2], band[3]) }; m.userData.uBand = uBand;
     m.onBeforeCompile = sh => {
       if (!U.uGamma.value) U.uGamma.value = gammaTex(); for (const k in U) sh.uniforms[k] = U[k]; sh.uniforms.uBand = uBand;
@@ -27777,8 +27819,8 @@ if (uR7 > 0.) { vec3 ab7 = uB7 - uA7; float t7 = clamp(dot(vW7 - uA7, ab7) / max
     const metti = (g, x, y, z, s, ry, t, p, S) => { if (g.n >= g.cap) cresci(g);
       const h2 = hash2(Math.round(x * 13), Math.round(z * 13), 8201), h3 = hash2(Math.round(z * 11), Math.round(x * 9), 8202), h4 = hash2(Math.round(x * 5 + z * 3), Math.round(z * 7), 8203);
       const muro = S && S.forma === 'muro', piatto = S && S.forma === 'tappeto', alto = S && (S.strato === 'A' || S.strato === 'M'), lp = muro || piatto ? 0 : alto ? .035 : .07;
-      eu.set((h4 - .5) * lp, ry, (h2 - .5) * lp); q.setFromEuler(eu); const ky = piatto ? 1 : 1 + (h3 - .5) * .18, kx = piatto ? 1 : 1 - (h3 - .5) * .08; sc.set(s * kx, s * ky, s * kx); ps.set(x, y, z); m4.compose(ps, q, sc); g.mesh.setMatrixAt(g.n, m4);
-      const dd = (t - .5) * .22, hu = (h2 - .5) * .14, c = p && p.c; col.setRGB((1 + dd) * (1 + hu) * (c ? c[0] : 1), (1 + dd * .8) * (c ? c[1] : 1), (1 + dd * .5) * (1 - hu) * (c ? c[2] : 1)); g.mesh.setColorAt(g.n, col); g.n++; };
+      eu.set((h4 - .5) * lp * .5, ry, (h2 - .5) * lp * .5 - lp * .6, 'ZXY'); q.setFromEuler(eu); eu.order = 'XYZ';   /* [ferrovia] la piega: tutte un poco dalla stessa parte (il vento di ponente, nel mondo: prima il giro, poi la piega), poca a caso */ const ky = piatto ? 1 : 1 + (h3 - .5) * .18, kx = piatto ? 1 : 1 - (h3 - .5) * .08; sc.set(s * kx, s * ky, s * kx); ps.set(x, y, z); m4.compose(ps, q, sc); g.mesh.setMatrixAt(g.n, m4);
+      const dd = (t - .5) * .14, hu = (h2 - .5) * .07, c = p && p.c;   /* [ferrovia] più calmo: ±7% di valore e ±3,5% fra caldo e freddo (era ±11% e ±7%): ogni specie si legge come una massa sola, a due-tre valori */ col.setRGB((1 + dd) * (1 + hu) * (c ? c[0] : 1), (1 + dd * .8) * (c ? c[1] : 1), (1 + dd * .5) * (1 - hu) * (c ? c[2] : 1)); g.mesh.setColorAt(g.n, col); g.n++; };
     const cresci = g => { const cap = Math.max(16, g.cap * 2), m = new THREE.InstancedMesh(g.geo, g.mat, cap); m.frustumCulled = false; m.castShadow = !!g.ombre && !tel; m.receiveShadow = true; if (g.ombre) m.customDepthMaterial = ombra(); if (g.mat.depthWrite === false) m.renderOrder = 5;
       if (g.mesh) { for (let i = 0; i < g.n; i++) { g.mesh.getMatrixAt(i, m4); m.setMatrixAt(i, m4); g.mesh.getColorAt(i, col); m.setColorAt(i, col); } gruppo.remove(g.mesh); g.mesh.dispose(); }
       g.mesh = m; g.cap = cap; gruppo.add(m); };
@@ -27829,14 +27871,14 @@ if (uR7 > 0.) { vec3 ab7 = uB7 - uA7; float t7 = clamp(dot(vW7 - uA7, ab7) / max
           if (d > R0 - F0 && S.strato !== 'C' && !p.vicino) metti(im('s|' + p.sp, KIT.sagoma(p.sp, 1), MS, false), p.x, y, p.y, s, p.rot, p.t, p, S); });   // [verde] le piante piccole di città (vicino) niente sagoma
         IM.forEach((g, k) => { if (k.startsWith('c|') || !g.mesh) return; g.mesh.count = g.n; g.mesh.instanceMatrix.needsUpdate = true; if (g.mesh.instanceColor) g.mesh.instanceColor.needsUpdate = true; }); }
       if (!SUOLO && Math.hypot(cx - lc, cz - lcz) > 3) { lc = cx; lcz = cz; IM.forEach((g, k) => { if (k.startsWith('c|')) g.n = 0; });   // [vegetazione] il prato composto
-        prato(P, cx - RC, cz - RC, cx + RC, cz + RC).forEach(f => { if (Math.hypot(f.x - cx, f.y - cz) > RC) return;
+        prato(P, cx - RC, cz - RC, cx + RC, cz + RC).forEach(f => { if (Math.hypot(f.x - cx, f.y - cz) > RC || vicinoBinari(W, f.x, f.y, SAGOMA.lato)) return;   // [ferrovia] niente erba fra le rotaie
           metti(im('c|' + f.sp + '|' + f.v + (f.eroe ? 'e' : 'm'), KIT.modello(f.sp, f.v), f.eroe ? MC : MCm, false), f.x, gH(f.x, f.y) - .02, f.y, f.h / KIT.H0(f.sp), f.rot, f.t, f, SP[f.sp]); });
         IM.forEach((g, k) => { if (!k.startsWith('c|') || !g.mesh) return; g.mesh.count = g.n; g.mesh.instanceMatrix.needsUpdate = true; if (g.mesh.instanceColor) g.mesh.instanceColor.needsUpdate = true; }); }
       if (SUOLO && Math.hypot(cx - lc, cz - lcz) > 2.5) { lc = cx; lcz = cz; IM.forEach((g, k) => { if (k.startsWith('c|')) g.n = 0; });
         const st = tel ? 1.1 : .8;
         for (let y = Math.floor((cz - RC) / st) * st; y < cz + RC; y += st) for (let x = Math.floor((cx - RC) / st) * st; x < cx + RC; x += st) {
           const jx = x + hash2(Math.round(x * 10), Math.round(y * 10), 7901) * st, jy = y + hash2(Math.round(x * 10), Math.round(y * 10), 7902) * st; if (Math.hypot(jx - cx, jy - cz) > RC) continue;
-          const c = copertura(P, jx, jy); if (!c) continue; const S = SP[c.sp]; if (!S) continue; const v = Math.floor(c.t * 4), hh = S.h[0] + (S.h[1] - S.h[0]) * c.t;
+          const c = copertura(P, jx, jy); if (!c || vicinoBinari(W, jx, jy, SAGOMA.lato)) continue;   // [ferrovia] const S = SP[c.sp]; if (!S) continue; const v = Math.floor(c.t * 4), hh = S.h[0] + (S.h[1] - S.h[0]) * c.t;
           const eroe = c.sp === 'finocchietto' || c.sp === 'cardo' || c.sp === 'asfodelo' || (c.sp === 'papavero' && c.t < .3) || c.t < .04;   // [vegetazione] i pochi segni col contorno
           metti(im('c|' + c.sp + '|' + v + (eroe ? 'e' : 'm'), KIT.modello(c.sp, v), eroe ? MC : MCm, false), jx, gH(jx, jy) - .02, jy, hh / KIT.H0(c.sp), c.t * 6.28, c.t, null, S); }
         IM.forEach((g, k) => { if (!k.startsWith('c|') || !g.mesh) return; g.mesh.count = g.n; g.mesh.instanceMatrix.needsUpdate = true; if (g.mesh.instanceColor) g.mesh.instanceColor.needsUpdate = true; }); }
@@ -27844,7 +27886,7 @@ if (uR7 > 0.) { vec3 ab7 = uB7 - uA7; float t7 = clamp(dot(vW7 - uA7, ab7) / max
     return { gruppo, aggiorna, misura: () => { let draw = 1, istanze = 0, tri = 0; IM.forEach(g => { if (g.mesh && g.n) { draw++; istanze += g.n; tri += g.n * g.geo.attributes.position.count / 3; } }); return { draw, istanze, tri: Math.round(tri) }; } };
   }
 
-  const api = { BOUQUET, BQF, SP, SPECIE, PAL, FORM, F, RADURE, SPENTO, piano, pianta, adotta, mia, copertura, misura, citta, RUPE, GIARDINO, BOUG, formazioni, hash2, fbm, KIT, U, materiale, ombra, monta, respiro, fili, strato, ecoTappeto, suoloErboso, suoloErbosoG, prato, FIORI, DERIVE, dipingiSuolo, dipingiSuoloG, SUOLO, casale, aggiungi, GAMMA, gammaAt, attivo: !SPENTO };
+  const api = { SAGOMA, binari, vicinoBinari, fuoriSagoma, raggioSagoma, quotaW, BOUQUET, BQF, SP, SPECIE, PAL, FORM, F, RADURE, SPENTO, piano, pianta, adotta, mia, copertura, misura, citta, RUPE, GIARDINO, BOUG, formazioni, hash2, fbm, KIT, U, materiale, ombra, monta, respiro, fili, strato, ecoTappeto, suoloErboso, suoloErbosoG, prato, FIORI, DERIVE, dipingiSuolo, dipingiSuoloG, SUOLO, casale, aggiungi, GAMMA, gammaAt, attivo: !SPENTO };
   return api;
 })();
 if (typeof module !== 'undefined') module.exports = Vegetazione;
@@ -32885,6 +32927,33 @@ var World = (function () {
     W.casetteTolte = W.casetteTolte.concat(tolte.map(b => ({ id: b.id, x: Math.round((b.x + b.w / 2) * TS), y: Math.round((b.y + b.h / 2) * TS), w: b.w * TS, h: b.h * TS, passo })));
     return passo < 2 ? casette(W, passo + 1) : W;
   }
+  // [ferrovia] LA SAGOMA DEL TRENO NEL BORGO. Il committente, sulla foto dei binari: «si sovrappone con le rotaie». Alla fine della linea (le
+  // case del borgo verso la torre dell'acqua, x 1318-1328, e la casa al respingente) la posa delle case non sapeva del binario che curva: case
+  // di una o due caselle stavano a 1,3-2,4 m dall'asse (il treno è largo 2,9 m) e fra due di loro passavano le assi dei tetti. Una casa senza
+  // nome, bottega né luogo che entra nei 2,6 m dall'asse se ne va come le casette sole (stesso modo: il suo posto torna ghiaia della
+  // massicciata, gli indici delle altre restano quelli); quelle con un nome restano e si contano (W.binariCase.restano). ?vecchibinari: com'era.
+  function binariLiberi(W) {
+    W.binariCase = { tolte: [], restano: [] };
+    if (typeof location !== 'undefined' && /[?&]vecchibinari\b/.test(location.search)) return W;
+    const L = [W.railCity, W.railCampagna && W.railCampagna.P].filter(q => q && q.length > 1); if (!L.length) return W;
+    const g = W.grid, GWx = W.GW, B = W.BUILDINGS, PL = W.PLACES || {}, luogo = new Set(Object.values(PL).map(p => p && p.id)), tolte = [];
+    const dAsse = (x, y) => { let d = 1e9; for (const Q of L) for (let k = 0; k < Q.length - 1; k++) { const [ax, ay] = Q[k], [bx, by] = Q[k + 1]; if (Math.min(ax, bx) > x + 8 || Math.max(ax, bx) < x - 8 || Math.min(ay, by) > y + 8 || Math.max(ay, by) < y - 8) continue; const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)); d = Math.min(d, Math.hypot(ax + dx * t - x, ay + dy * t - y)); } return d; };
+    B.forEach(b => { if (b.pezzo || b.lighthouse || b.isola) return; let dm = 1e9;
+      for (let ty = b.y; ty <= b.y + b.h; ty++) for (let tx = b.x; tx <= b.x + b.w; tx++) dm = Math.min(dm, dAsse(tx * TS, ty * TS));
+      for (let ty = b.y; ty < b.y + b.h; ty++) for (let tx = b.x; tx < b.x + b.w; tx++) dm = Math.min(dm, dAsse((tx + .5) * TS, (ty + .5) * TS), dAsse((tx + .5) * TS, ty * TS), dAsse(tx * TS, (ty + .5) * TS));
+      if (dm >= 2.6) return;
+      if (b.name || b.shop || b.military || b.kiosk || b.vittoria || b.portico || luogo.has(b.id)) { W.binariCase.restano.push({ id: b.id, d: +dm.toFixed(2) }); return; }
+      tolte.push(b); });
+    if (!tolte.length) return W;
+    tolte.forEach(b => { let h = 0, nh = 0;
+      for (let ty = b.y - 1; ty <= b.y + b.h; ty++) for (let tx = b.x - 1; tx <= b.x + b.w; tx++) { const i = ty * GWx + tx; if (g[i] !== T.BLD && g[i] !== T.WATER) { h += W.elev[i]; nh++; } }
+      for (let ty = b.y; ty < b.y + b.h; ty++) for (let tx = b.x; tx < b.x + b.w; tx++) { const i = ty * GWx + tx; g[i] = T.GRAVEL; W.bIndex[i] = -1; if (nh) W.elev[i] = h / nh; } });
+    const sposta = new Map(); tolte.map(b => B.indexOf(b)).sort((a, c) => c - a).forEach(j => { const ult = B.pop(); if (j < B.length) { B[j] = ult; sposta.set(ult.i, j); ult.i = j; } });
+    for (let i = 0; i < W.bIndex.length; i++) { const j = W.bIndex[i]; if (j >= 0 && sposta.has(j)) W.bIndex[i] = sposta.get(j); }
+    B.forEach((b, j) => { b.i = j; });
+    W.binariCase.tolte = tolte.map(b => ({ id: b.id, x: Math.round((b.x + b.w / 2) * TS), y: Math.round((b.y + b.h / 2) * TS), w: b.w * TS, h: b.h * TS }));
+    return W;
+  }
   // [squadra/mappa] IL PIENO SEGUE QUELLO CHE SI VEDE (v7/squadra/mappa/ANALISI.md). Le caselle riservate dei pezzi ('B': piene, si urtano)
   // erano rettangoli scritti a mano: più larghi del pezzo (le spallette delle scalinate, i fianchi dei sottopassi, il varco fra i Magazzini
   // della calata) o rimasti dove il pezzo stava prima di spostarsi (le scalinate della marina salgono dal filo del marciapiede, la riserva
@@ -33060,7 +33129,7 @@ var World = (function () {
   const daCotto = () => { const L = COT && CT.chiudi('mondo', { W: null }, COT, p => p === 'W.vegetazione.fitto' ? rifare : FUNZ[p.slice(2)]), W = L && L.W; if (!W) return null;
     ISLES_ON = true; const RF = rivaFunzioni(W, W.grid, W.elev, W.vh, W.velev, W.__isl); W.__vfix = RF.__vfix; W.__ix = RF.__ix; W.__toD = RF.__toD; W.quotaRiva = RF.quotaRiva; return W; };
   const W0c = daCotto(), COTTO = !!W0c;   // COTTO: il mondo viene dal file cotto
-  const W = W0c || scogliFuori(scene(portoCargo(costa2Arredo(terrapieni(casette(soglieLibere(arretra(mnTaglia(expand(generate()))))))))));   // [nitida] prima le case arretrano, poi le casette sole se ne vanno; [squadra/mappa] fra le due le soglie chiuse si spostano
+  const W = W0c || scogliFuori(scene(portoCargo(costa2Arredo(terrapieni(binariLiberi(casette(soglieLibere(arretra(mnTaglia(expand(generate())))))))))));   // [nitida] prima le case arretrano, poi le casette sole se ne vanno; [squadra/mappa] fra le due le soglie chiuse si spostano
   W.preview = s => preview(W, s);
   // [botteghe] una bottega aperta a partita iniziata (economia, ordine, fazioni) sta anch'essa sotto casa se il fronte lo permette;
   // il portone resta dov'è. Torna true se la bottega ha il suo fronte.
@@ -55908,7 +55977,7 @@ var Tetti = (function () {
   // tavole col corrimano di corda, fra due tetti di quota simile. Così i tetti di un isolato diventano un percorso:
   // si attraversa il quartiere senza scendere. Le estremità scendono a rampa dal parapetto al lastrico.
   // Una passerella: P0 (dentro il tetto a) → P1 (bordo di a) → P2 (bordo di b) → P3 (dentro b), larga 2·hw.
-  const PLANKS = [], PCELL = new Map();
+  const PLANKS = [], PCELL = new Map(), API_SAGOMA4 = {};
   // [tetti4] l'impronta della passerella (col margine di 60 cm per parte, le gronde) tocca solo case col piano dei tetti: sopra un palazzo,
   // una chiesa o un pezzo grande la quota del tetto non si conosce e la passerella non si mette
   // [tetti4] LA TERZA CASA: sotto l'impalcato (teste comprese) nessun'altra casa, letta dal suo lotto (b.cx, b.cy, b.lw, b.ld, b.rot) e non
@@ -55920,7 +55989,18 @@ var Tetti = (function () {
     if (!vic.length) return false;
     for (let s2 = 0; s2 <= P.L + 1e-6; s2 += .2) for (const t of [-P.hw, 0, P.hw]) { const x = P.x0 + P.ox * s2 + P.px * t, y = P.y0 + P.oy * s2 + P.py * t; if (vic.some(b => dentro4(b, x, y, .02))) return true; }
     return false; };
-  const sgombra4 = P => { if (terza4(P)) return false;
+  // [ferrovia] LA SAGOMA DEL TRENO: il committente, sulla foto dei binari: «le passerelle passano direttamente dove passa il treno». Le assi
+  // fra due tetti scavalcavano il binario della stazione a 1,1 m sopra il ferro. Ora nessuna passerella entra nei 2,5 m dall'asse sotto i
+  // 5,5 m sopra il ferro (game.js layout().rail: un punto ogni metro, con la quota del ferro)
+  let RAILH4 = null;
+  const railH4 = () => { if (RAILH4) return RAILH4; RAILH4 = { P: [], H: new Map() }; try { const R = G.layout().rail; if (R && R.pts) RAILH4.P = R.pts; } catch (e) { }
+    RAILH4.P.forEach((q, i) => { const k = Math.floor(q[0] / 8) * 65536 + Math.floor(q[1] / 8); (RAILH4.H.get(k) || RAILH4.H.set(k, []).get(k)).push(i); }); return RAILH4; };
+  const sullaLinea4 = P => { const R = railH4(); if (R.P.length < 2) return false; const h = Math.min(roofRule(B[P.a]), roofRule(B[P.b])) - .3, lw = P.hw + .1;
+    for (let s2 = 0; s2 <= P.L + 1e-6; s2 += .4) for (const t of [-lw, 0, lw]) { const x = P.x0 + P.ox * s2 + P.px * t, y = P.y0 + P.oy * s2 + P.py * t;
+      for (let i = Math.floor(x / 8) - 1; i <= Math.floor(x / 8) + 1; i++) for (let j = Math.floor(y / 8) - 1; j <= Math.floor(y / 8) + 1; j++) for (const k of R.H.get(i * 65536 + j) || []) { const q = R.P[k]; if (Math.hypot(q[0] - x, q[1] - y) < 2.5 + .5 && h < q[2] + 5.5) return true; } }
+    return false; };
+  API_SAGOMA4.linea = sullaLinea4;
+  const sgombra4 = P => { if (terza4(P) || sullaLinea4(P)) return false;
     for (let s2 = P.s1 + .3; s2 <= P.s2 - .3; s2 += .5) for (const t of [-P.hw - .6, 0, P.hw + .6]) { const v = G.tileAt(Math.floor((P.x0 + P.ox * s2 + P.px * t) / TS), Math.floor((P.y0 + P.oy * s2 + P.py * t) / TS)); if (v === G.T.PIAZZA || v === G.T.FOUNT) return false; }   /* [sporcherie] niente assi sopra le piazzette (la passerella sul Pozzo) */
     for (let s2 = 0; s2 <= P.L + 1e-6; s2 += .25) for (let t = -P.hw - 1.0; t <= P.hw + 1.0 + 1e-6; t += .25) { const x = P.x0 + P.ox * s2 + P.px * t, y = P.y0 + P.oy * s2 + P.py * t, tx = Math.floor(x / TS), ty = Math.floor(y / TS);
     if (!inb(tx, ty)) return false;
@@ -56222,6 +56302,7 @@ var Tetti = (function () {
             if ((!sotto && roofRule(B[o]) + 2.2 < hq) || (!sotto && era && roofRule(B[o]) <= hq + .3 && Math.abs(t) - lw > .4) || (!dentro4(B[o], x, y, 0) && roofRule(B[o]) + 1.2 < hq) || (!dentro4(B[o], x, y, -.1) && roofRule(B[o]) + .1 < hq)) continue;   // sopra la sola gronda di un vicino più basso si passa (il cornicione sporge 10 cm)
             if (sotto || (!era && Math.abs(t) - lw < .6) || (roofRule(B[o]) > hq + .1 && Math.abs(t) - lw < .95)) return 'ingombro'; }
           if (sotto && BI[ty * GW + tx] < 0 && G.tileAt(tx, ty) === G.T.BLD) return 'pezzo'; }
+        if (sullaLinea4(P)) return 'ingombro';   // [ferrovia] la sagoma del treno
         PLANKS.push(P); passi.push([cx, cy]); if (C.v5) { archi5.push([cx, cy]); P.via5 = true; } (C.tipo === 'arco' ? RETE4.archi : RETE4.passerelle).push(P.i);
         for (let s2 = 0; s2 <= P.L; s2 += .5) for (const t of [-P.hw, 0, P.hw]) { const x = P.x0 + ox * s2 + P.px * t, y = P.y0 + oy * s2 + P.py * t, ck = Math.floor(y / TS) * GW + Math.floor(x / TS);
           const Ar = PCELL.get(ck) || PCELL.set(ck, []).get(ck); if (Ar.indexOf(P) < 0) Ar.push(P); }
@@ -56935,7 +57016,7 @@ var Tetti = (function () {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else setTimeout(go, 0);
   }
 
-  const API = { POTA4, lotto4, libero4, toW4, LADDERS, PLANKS, BELV, JUMPS, CAMM, belvNear, belvSit, plankAt, roofAt, roofH, roofRule, bAt, climb, ladderNear, onRoof, roofB, feetH, settle, scanRoof, grafo, edgeH, hooks, STEP, SAFE, _: { buildLadders, GFX, footH, topH, aperture4, sopraApertura4 } };
+  const API = { sullaLinea: P => API_SAGOMA4.linea(P), POTA4, lotto4, libero4, toW4, LADDERS, PLANKS, BELV, JUMPS, CAMM, belvNear, belvSit, plankAt, roofAt, roofH, roofRule, bAt, climb, ladderNear, onRoof, roofB, feetH, settle, scanRoof, grafo, edgeH, hooks, STEP, SAFE, _: { buildLadders, GFX, footH, topH, aperture4, sopraApertura4 } };
   // [percorsi] la rete dei percorsi (percorsi.js) lega i circuiti sui tetti e le alternative delle porte, ora che le scale ci sono
   if (!COT4 && typeof Percorsi !== 'undefined' && Percorsi.attivo) try { Percorsi.lega({ Tetti: API, Sottosuolo: typeof Sottosuolo !== 'undefined' ? Sottosuolo : null, Game: G }); } catch (e) { if (typeof console !== 'undefined') console.warn('[percorsi]', e); }
   // [tetti4] I PREMI dei giri (percorsi.js, i rami): il belvedere entra fra i belvederi (la panca, la bandierina, «Siediti a guardare»),
@@ -63430,28 +63511,29 @@ var Writing = (function () {
         const inY = RAIL.yards.some(Y => Y.side === sd && s > Y.s0 - 4 && s < Y.s0 + Y.len + 4), foot = footAt(s, sd), lush = vn(s / 7 + (sd > 0 ? 40 : 90)), wild = vn(s / 13 + (sd > 0 ? 7 : 17));
         if (inY) continue;
         // la fascia al piede: copre la giunta fra rilevato e terreno
-        if (hr(k) < .2 + lush * .6) { const o = foot - .9 + hr(k + 1) * 2.4, q = sidePt(s + (hr(k + 22) - .5) * .7, sd, o), z = .5 + hr(k + 2) * hr(k + 23) * 1.4; if (!gap && o < fo - .4) grass.push([q.x, gH(q.x, q.y) + .1, q.y, [(.4 + hr(k + 24) * .3) * z, (.3 + hr(k + 3) * .35) * z, (.4 + hr(k + 25) * .3) * z], hr(k + 4) * 6]); }
+        if (hr(k) < .2 + lush * .6) { const o = Math.max(3.2, foot - .9 + hr(k + 1) * 2.4),   /* [ferrovia] mai nella sagoma del treno (2,5 m dall'asse, il ciuffo largo fino a 1,1 m) */ q = sidePt(s + (hr(k + 22) - .5) * .7, sd, o), z = .5 + hr(k + 2) * hr(k + 23) * 1.4; if (!gap && o < fo - .4) grass.push([q.x, gH(q.x, q.y) + .1, q.y, [(.4 + hr(k + 24) * .3) * z, (.3 + hr(k + 3) * .35) * z, (.4 + hr(k + 25) * .3) * z], hr(k + 4) * 6]); }
         // l'erba sulla scarpata: fitta dove il rumore lo dice, rada altrove
-        if (hr(k + 5) < (lush > .55 ? .8 : .12) && foot > 3.2) { const o = 2.7 + hr(k + 6) * (foot - 2.9), q = sidePt(s, sd, o); if (!gap) grass.push([q.x, surfAt(s, sd, o) + .1, q.y, [.35 + hr(k + 7) * .35, .25 + hr(k + 8) * .3, .35 + hr(k + 7) * .35], hr(k + 9) * 6]); }
+        if (hr(k + 5) < (lush > .55 ? .8 : .12) && foot > 3.6) { const o = 3.2 + hr(k + 6) * (foot - 3.4), q = sidePt(s, sd, o); if (!gap) grass.push([q.x, surfAt(s, sd, o) + .1, q.y, [.35 + hr(k + 7) * .35, .25 + hr(k + 8) * .3, .35 + hr(k + 7) * .35], hr(k + 9) * 6]); }
         // i sassi franati: a mucchi al piede, mezzi interrati
         if (wild > .72 && hr(k + 10) < .35) { const o = foot - .3 + hr(k + 11) * 1.4, q = sidePt(s, sd, o), sz = .14 + hr(k + 12) * .3; if (!gap && o < fo - .5) rocks.push([q.x, gH(q.x, q.y) - sz * .25, q.y, [sz * 1.1, sz * .65, sz * .9], hr(k + 13) * 6]); }
         // i cespugli oltre la rete, a gruppi; i rovi che salgono sulla scarpata dove la linea è abbandonata
         if (fo < 20 && hr(k + 14) < (wild > .5 ? .3 : .03)) { const o = fo + .9 + hr(k + 15) * 3.5, q = sidePt(s, sd, o), sz = .6 + hr(k + 16) * .9; if (!gap) bush.push([q.x, gH(q.x, q.y) + sz * .4, q.y, [sz * 1.2, sz, sz * 1.1], hr(k + 17) * 6]); }
-        if (lush > .7 && wild > .6 && hr(k + 18) < .1 && foot > 3.4) { const o = 3 + hr(k + 19) * (foot - 3.2), q = sidePt(s, sd, o), sz = .4 + hr(k + 20) * .4; if (!gap) bush.push([q.x, surfAt(s, sd, o) + sz * .3, q.y, [sz, sz * .8, sz], hr(k + 21) * 6]); }
+        if (lush > .7 && wild > .6 && hr(k + 18) < .1 && foot > 4.2) { const o = 3.7 + hr(k + 19) * (foot - 3.9), q = sidePt(s, sd, o), sz = .4 + hr(k + 20) * .4; if (!gap) bush.push([q.x, surfAt(s, sd, o) + sz * .3, q.y, [sz, sz * .8, sz], hr(k + 21) * 6]); }
       }
     }
-    RAIL.yards.forEach(Y => { for (let u = 4; u < Y.len - 4; u += .9) { const q = yardAt(Y, u), k = Y.s0 * 13 + u * 7; if (hr(k) < .45) { const o = (hr(k + 1) - .5) * 1.6, x = q.x - Math.sin(q.ang) * o, z = q.y + Math.cos(q.ang) * o; weeds.push([x, q.h - .12, z, [.3 + hr(k + 2) * .3, .2 + hr(k + 3) * .25, .3 + hr(k + 2) * .3], hr(k + 4) * 6]); } } });   // le erbacce fra le traversine degli scali (binari poco usati)
+    RAIL.yards.forEach(Y => { for (let u = 4; u < Y.len - 4; u += .9) { const q = yardAt(Y, u), k = Y.s0 * 13 + u * 7; if (hr(k) < .45) { const o = (hr(k + 1) - .5) * 1.6, x = q.x - Math.sin(q.ang) * o, z = q.y + Math.cos(q.ang) * o; weeds.push([x, q.h - .12, z, [.3 + hr(k + 2) * .3, .1 + hr(k + 3) * .1, .3 + hr(k + 2) * .3], hr(k + 4) * 6]); } } });   /* [ferrovia] bassi: sotto il piano dei carri (al più 30 cm) */   // le erbacce fra le traversine degli scali (binari poco usati)
     const geoInst = (geo, mat, list, cols) => { if (!list.length) return; const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((L, k) => { e.set(L[5] || 0, L[4], 0, 'YXZ'); qt.setFromEuler(e); im.setMatrixAt(k, m4.compose(v3.set(L[0], L[1], L[2]), qt, s3.set(L[3][0], L[3][1], L[3][2]))); if (cols) im.setColorAt(k, cols[k % cols.length]); }); im.castShadow = true; im.receiveShadow = true; im.userData.wr = 1; im.frustumCulled = false; g.add(im); };
     const C = h => new THREE.Color(h);
     // i sassi: quattro forme mosse, colori della pietra del posto
     [0, 1, 2, 3].forEach(f => geoInst(rockGeo(f * 3.7 + 1), new THREE.MeshLambertMaterial({ map: RT.rock }), rocks.filter((_, k) => k % 4 === f), [C('#ffffff'), C('#e8e2d8'), C('#d4d0c8'), C('#f0e8dc')]));
     // l'erba a ciuffi (carte trasparenti incrociate), i cespugli (carte di foglie attorno a un cuore scuro), le erbacce degli scali
-    const tuft = tuftGeo(3), cardM = (mp, dbl) => new THREE.MeshLambertMaterial({ map: mp, alphaTest: .45, transparent: false, side: THREE.DoubleSide, color: '#ffffff' });
+    const vegM = m => { if (typeof window !== 'undefined' && window.__VEGI) window.__VEGI.tag(m); return m; };   // [ferrovia] il verde nell'alfa: dentro la massa niente inchiostro (render.js VEGI)
+    const tuft = tuftGeo(3), cardM = (mp, dbl) => vegM(new THREE.MeshLambertMaterial({ map: mp, alphaTest: .45, transparent: false, side: THREE.DoubleSide, color: '#ffffff' }));
     const grassL = grass.map(L => [L[0], L[1] - .12, L[2], [L[3][0] * 1.6, L[3][1] * 1.9, L[3][2] * 1.6], L[4]]);
-    geoInst(tuft, cardM(RT.grass), grassL.concat(weeds.map(L => [L[0], L[1] - .05, L[2], [L[3][0] * 1.4, L[3][1] * 1.6, L[3][2] * 1.4], L[4]])), [C('#ffffff'), C('#e8f0d0'), C('#f4e8c0'), C('#d8e8c8'), C('#fff0d0')]);
+    geoInst(tuft, cardM(RT.grass), grassL.concat(weeds.map(L => [L[0], L[1] - .05, L[2], [L[3][0] * 1.4, L[3][1] * 1.6, L[3][2] * 1.4], L[4]])), [C('#f6f4e6'), C('#eef0dc'), C('#f4eedc')]);   // [ferrovia] tre tinte vicine (erano cinque, dal verde al giallo): l'erba della scarpata si legge a masse
     const bushCards = []; bush.forEach((L, k) => { for (let j = 0; j < 4; j++) { const a = j * 1.57 + L[4], r = L[3][0] * .35; bushCards.push([L[0] + Math.cos(a) * r, L[1] - L[3][1] * .55, L[2] + Math.sin(a) * r, [L[3][0] * 1.5, L[3][1] * 1.6, L[3][2] * 1.5], a]); } });
-    geoInst(tuft, cardM(RT.leaves), bushCards, [C('#ffffff'), C('#e0ecd0'), C('#d0dcb8'), C('#f0f4e0')]);
-    geoInst(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshLambertMaterial({ map: RT.leaves, color: '#4a5a3a' }), bush.map(L => [L[0], L[1] - L[3][1] * .2, L[2], [L[3][0] * .45, L[3][1] * .45, L[3][2] * .45], L[4]]));
+    geoInst(tuft, cardM(RT.leaves), bushCards, [C('#eaf0dc'), C('#dfe8cc')]);   // [ferrovia] due valori
+    geoInst(new THREE.IcosahedronGeometry(1, 2), vegM(new THREE.MeshLambertMaterial({ map: RT.leaves, color: '#4a5a3a' })), bush.map(L => [L[0], L[1] - L[3][1] * .2, L[2], [L[3][0] * .45, L[3][1] * .45, L[3][2] * .45], L[4]]));
     // l'erba alta e secca lungo la rete (dove il decespugliatore non arriva)
     const tall = []; RAIL.fences.forEach((F, k) => { if (k % 2) return; [1, -1].forEach((sd, j) => { const o = F.off[j], gap = RAIL.gaps.find(gp => gp.side === sd && Math.abs(gp.s - F.s) < 2.5); if (gap || hr(k * 3 + j) < .35) return; const q = sidePt(F.s + hr(k + j) * 2, sd, o + (hr(k * 5 + j) - .5) * .8), sz = .5 + hr(k * 7 + j) * .6; tall.push([q.x, gH(q.x, q.y), q.y, [sz * 1.3, sz * 2.2, sz * 1.3], hr(k * 11 + j) * 6]); }); });
     geoInst(tuft, cardM(RT.grass), tall, [C('#f8e8b8'), C('#e8d8a0'), C('#ffffff'), C('#f0e0b0')]);
@@ -63601,6 +63683,43 @@ var Writing = (function () {
       for (const [dy, c] of [[.18, k % 3 ? '#2aff5a' : '#ff2a1a'], [-.18, '#3a3a3a']]) { const l = new THREE.Mesh(new THREE.CircleGeometry(.1, 10), new THREE.MeshBasicMaterial({ color: c })); l.position.set(q.x - Math.sin(-q.ang + Math.PI / 2) * .16, b + 3.9 + dy, q.y - Math.cos(-q.ang + Math.PI / 2) * .16); l.rotation.y = -q.ang + Math.PI / 2 + Math.PI; g.add(l); }
       if (!(EL(s) || SEA(s))) { const cq = sidePt(s + 4, sd, 3.6), cb = gH(cq.x, cq.y), cab = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.5, .6), cabTex(k)); cab.position.set(cq.x, cb + .75, cq.y); cab.rotation.y = -cq.ang; cab.castShadow = true; cab.receiveShadow = true; cab.name = 'armadietto'; g.add(cab); }
     }
+    // ---- [ferrovia] LA LINEA AEREA E LA COPERTINA DEL MURO (il committente: «ferrovia troppo semplificata», «i bordi sono super netti») ----
+    // La linea aerea all'italiana: un palo a traliccio leggero (profilato zincato) ogni 45 m sempre dallo stesso lato, sul plinto di cemento, a
+    // 3,1 m dall'asse (fuori dalla sagoma); la mensola orizzontale e il tirante obliquo coi due isolatori bruni; la fune portante a 6,9 m che
+    // cala fra un palo e l'altro, il filo di contatto a 5,6 m che va a zig-zag di ±20 cm (la poligonazione) e i pendini ogni 7,5 m. Pali, plinti,
+    // mensole e isolatori in quattro gruppi di istanze, le funi in una sola geometria di linee: cinque disegni per tutta la linea.
+    // La copertina: sopra il muro a secco del rilevato (dove la massicciata sta più di 1,2 m sopra il terreno) un cordolo di cemento di 40 cm
+    // che sporge di 5: il ciglio non è più un taglio fra la ghiaia e il vuoto. Una geometria sola per tutti i tratti di muro.
+    { const SIDE = 1, PASSO = 45, OFF = 3.1, HC = 5.6, HP = 6.9, masts = [], plinths = [], arms = [], isol = [], wpos = [];
+      const busy = s => (RAIL.cross || []).concat(RAIL.pl || [], RAIL.sotto || []).some(c => Math.abs(s - c.s) < c.hw + 4) || RAIL.yards.some(Y => Y.side === SIDE && s > Y.s0 - 4 && s < Y.s0 + Y.len + 4) || inRoad(sidePt(s, SIDE, OFF).x, sidePt(s, SIDE, OFF).y);
+      const S = []; for (let s = 6; s < P.length - 6; s += PASSO) { let t = s; for (let k = 0; k < 8 && busy(t); k++) t += 3; if (!busy(t) && (!S.length || t - S[S.length - 1] > 25)) S.push(t); }
+      const zz = k => (k % 2 ? 1 : -1) * .2, top = s => railAt(s).h;
+      S.forEach((s, k) => { const dk = EL(s) || SEA(s), of = dk ? 2.64 : OFF, q = sidePt(s, SIDE, of), b = dk ? q.h - 1.13 : Math.min(gH(q.x, q.y), q.h + .3), hT = q.h + HP + .45, a = -q.ang;   // sul ponte e sul viadotto il palo è fissato al fianco dell'impalcato
+        if (!dk) plinths.push([q.x, b + .12, q.y, [.62, .55, .62], a]);
+        masts.push([q.x, (b + .35 + hT) / 2, q.y, [.24, hT - b - .35, .3], a]);
+        const nx = -Math.sin(q.ang) * SIDE, nz = Math.cos(q.ang) * SIDE, cz = zz(k);
+        const arm = (y0, o0, y1, o1, w) => { const x0 = q.x - nx * o0, z0 = q.y - nz * o0, x1 = q.x - nx * o1, z1 = q.y - nz * o1, L = Math.hypot(o1 - o0, y1 - y0); arms.push([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, [w, w, L], a, Math.atan2(y1 - y0, o1 - o0)]); };   // o: dal palo verso l'asse
+        arm(q.h + HP, .1, q.h + HP, of + cz * .5 + .4, .09);   // la mensola (in alto, regge la portante)
+        arm(q.h + HC + .45, .1, q.h + HC + .08, of + cz, .07);   // il tirante del filo di contatto
+        isol.push([q.x - nx * .4, q.h + HP, q.y - nz * .4, [.14, .34, .14], a, 1.57]); isol.push([q.x - nx * .4, q.h + HC + .43, q.y - nz * .4, [.14, .3, .14], a, 1.57]); });
+      // le funi: fra un palo e il successivo (non sopra i tratti senza pali lunghi più di 70 m)
+      const ptW = (s, o, y) => { const q = railAt(s), nx = -Math.sin(q.ang), nz = Math.cos(q.ang); return [q.x + nx * o, q.h + y, q.y + nz * o]; };
+      for (let k = 0; k < S.length - 1; k++) { const s0 = S[k], s1 = S[k + 1], L = s1 - s0; if (L > 70) continue; const c0 = zz(k), c1 = zz(k + 1);
+        let prv = null, prvP = null; for (let j = 0; j <= Math.ceil(L / 1.5); j++) { const u = Math.min(1, j * 1.5 / L), s = s0 + u * L, cz = c0 + (c1 - c0) * u, sag = 4 * u * (1 - u) * .55;
+          const C = ptW(s, -cz * SIDE, HC), Pm = ptW(s, -cz * SIDE * .5, HP - sag); if (prv) wpos.push(...prv, ...C, ...prvP, ...Pm); prv = C; prvP = Pm; }
+        for (let u = 7.5; u < L - 3; u += 7.5) { const t = u / L, cz = c0 + (c1 - c0) * t; wpos.push(...ptW(s0 + u, -cz * SIDE, HC), ...ptW(s0 + u, -cz * SIDE * .5, HP - 4 * t * (1 - t) * .55)); } }   // i pendini
+      const zinc = new THREE.MeshStandardMaterial({ color: '#8a8e8c', metalness: .5, roughness: .55 });
+      inst(zinc, masts); inst(new THREE.MeshLambertMaterial({ map: RT.concrete, color: '#cfcac0' }), plinths); inst(zinc, arms, false); inst(new THREE.MeshStandardMaterial({ color: '#6a3424', roughness: .45 }), isol, false);
+      if (wpos.length) { const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wpos, 3)); const wl = new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: '#2c2a2c' })); wl.name = 'linea_aerea'; wl.frustumCulled = false; wl.userData.wr = 1; g.add(wl); }
+      RAIL.catenaria = { pali: S.length, mensole: arms.length };
+      // la copertina dei muri del rilevato, a tratti (stesso criterio di bed(): il muro dove la massicciata sta più di 1,2 m sopra il terreno a 3 m)
+      const cp = [], ci = [], cu = []; const muro = (s, sd) => { if (EL(s) || SEA(s)) return false; const q = railAt(s), nx = -Math.sin(q.ang) * sd, nz = Math.cos(q.ang) * sd; return q.h - .18 - gH(q.x + nx * 3, q.y + nz * 3) > 1.2; };
+      [1, -1].forEach(sd => { let row = -1; for (let s = 2; s < P.length - 2; s += 1) { if (!muro(s, sd) || RAIL.yards.some(Y => Y.side === sd && s > Y.s0 - 3 && s < Y.s0 + Y.len + 3)) { row = -1; continue; }
+        const q = railAt(s), nx = -Math.sin(q.ang) * sd, nz = Math.cos(q.ang) * sd, t = q.h - .18, PR = [[2.55, t - .02], [2.55, t + .1], [3.02, t + .1], [3.02, t - .28]], b0 = cp.length / 3;
+        PR.forEach(([o, y], j) => { cp.push(q.x + nx * o, y, q.y + nz * o); cu.push(s / 2, j / 3); });
+        if (row >= 0) for (let j = 0; j < 3; j++) ci.push(row + j, b0 + j, row + j + 1, row + j + 1, b0 + j, b0 + j + 1); row = b0; } });
+      if (ci.length) { const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)); cg.setAttribute('uv', new THREE.Float32BufferAttribute(cu, 2)); cg.setIndex(ci); cg.computeVertexNormals();
+        const cm = new THREE.Mesh(cg, new THREE.MeshLambertMaterial({ map: RT.concrete, color: '#e6e0d4', side: THREE.DoubleSide })); cm.castShadow = true; cm.receiveShadow = true; cm.userData.wr = 1; cm.name = 'copertina_rilevato'; g.add(cm); } }
     // ---- i paraurti e i cartelli delle due stazioni, i lampioni degli scali ----
     const stop = (s0, dir) => { const q = railAt(s0), pb = new THREE.Group(); pb.position.set(q.x, q.h, q.y); pb.rotation.y = -q.ang + (dir < 0 ? Math.PI : 0); const red = new THREE.MeshStandardMaterial({ color: '#c8302a', roughness: .7 }), blk = new THREE.MeshStandardMaterial({ color: '#202022' });
       [[.5, .5, 2.2, red, 0, .9, 0], [.3, 1.2, .3, blk, -.3, .6, -.7], [.3, 1.2, .3, blk, -.3, .6, .7]].forEach(([w, h, d, mm, a, b, z]) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mm); o.position.set(a, b, z); o.castShadow = true; pb.add(o); }); g.add(pb); };
@@ -79295,6 +79414,7 @@ var Render = (function () {
     const k = (map ? map.uuid : 'x') + (leafy ? 'L' : 'B') + (erba ? 'E' : '') + (tint || ''); if (NAT.mats[k]) return NAT.mats[k];
     if (map) { map.magFilter = THREE.LinearFilter; map.minFilter = THREE.LinearMipmapLinearFilter; map.generateMipmaps = true; map.needsUpdate = true; }
     const m = new THREE.MeshLambertMaterial({ map, color: tint || '#ffffff', alphaTest: leafy ? .5 : 0, side: leafy ? THREE.DoubleSide : THREE.FrontSide });
+    if (typeof window !== 'undefined' && window.__VEGI) window.__VEGI.tag(m);   // [ferrovia] il verde nell'alfa (VEGI)
     if (leafy) { m.color.multiplyScalar(1.55); m.emissive = new THREE.Color('#34482c'); m.emissiveMap = map; m.emissiveIntensity = .45; }   /* [verde2] era .7: la luce propria appiattiva le chiome */ else m.color.multiplyScalar(1.15);   // [isola33] il bosco vivo
     m.onBeforeCompile = sh => {
       sh.uniforms.vTime = VEGU.time; sh.uniforms.uPl = NATU.pl; sh.uniforms.uCm = NATU.cm; sh.uniforms.wG = VENTO.g;   // [animazioni-mondo]
@@ -85490,6 +85610,7 @@ ${PRATO_PAL}
     }
     { const PLt = palco2(); if (PLt) TREES35 = TREES35.filter(t => !PLt.zona(t.x, t.z)); }
     if (VEGC()) TREES35 = TREES35.filter(t => !(gT(Math.floor(t.x / TS), Math.floor(t.z / TS)) === T.SAND && zoneT(Math.floor(t.x / TS), Math.floor(t.z / TS)) === ZN.CITTA));   // [verde] sulla sabbia del Lido il leccio no: ci stanno le palme del verde di città (Vegetazione.citta)   // [spianata2] sul palco del potere nessun albero: il campo è vuoto e scoperto (LEGGIBILITA: «niente che nasconda»)
+    if (typeof Vegetazione !== 'undefined' && Vegetazione.fuoriSagoma && M.world) TREES35 = TREES35.filter(t => !Vegetazione.fuoriSagoma(M.world, t.sp || 'leccio', t.x, t.z, null, groundH));   // [ferrovia] la sagoma del treno e le chiome sospese accanto al rilevato (vegetazione.js)
     if (window.__dbg35) window.__alb4 = TREES35;   // [verde4] per le sonde
     if (window.__dbg35 && CH) console.log('[dbg] chiarezza alberi', TREES35.length, 'saltati davanti ai fronti', JSON.stringify(scart), 'restano davanti', JSON.stringify(CH.misura(FR, TREES35)));
     if (window.__dbg35) { const k = {}; TREES35.forEach(t => { const q = t.kind + (t.sp ? ':' + t.sp : ''); k[q] = (k[q] || 0) + 1; }); console.log('[dbg] verde4 alberi', JSON.stringify(k), 'giardini', ALB4.length, 'strade alberate', (M.roads || []).filter(rd => rd.alberi).map(rd => rd.name + ':' + rd.alberi + ':' + rd.pts.length).join(' ')); }
@@ -85533,7 +85654,7 @@ ${PRATO_PAL}
   }
   function verdeCitta35(add, tx0, ty0, n, m) {
     const T = G.T, X0 = tx0 * TS, Y0 = ty0 * TS, X1 = (tx0 + n) * TS, Y1 = (ty0 + m) * TS;
-    ALB4.forEach(t => { if (t.x < X0 || t.x >= X1 || t.z < Y0 || t.z >= Y1) return; albero4(add, t, rng((Math.round(t.x * 13) + Math.round(t.z * 7) + 4) >>> 0)); });   // [verde4]
+    ALB4.forEach(t => { if (t.x < X0 || t.x >= X1 || t.z < Y0 || t.z >= Y1) return; if (typeof Vegetazione !== 'undefined' && Vegetazione.fuoriSagoma && M.world && Vegetazione.fuoriSagoma(M.world, t.sp || 'leccio', t.x, t.z, null, groundH)) return;   /* [ferrovia] */ albero4(add, t, rng((Math.round(t.x * 13) + Math.round(t.z * 7) + 4) >>> 0)); });   // [verde4]
     const LEAF = ['#e8f0e0', '#f4f2e4', '#e0ead8', '#fff8e8', '#f0e8c8', '#d4e4c4', '#f8ecc0', '#e4dcb4'];   // [verde] più larghe: il verde fresco all'ombra, la paglia al sole
     alberiCitta35().forEach(t => { if (t.x < X0 || t.x >= X1 || t.z < Y0 || t.z >= Y1) return; const r = rng((Math.round(t.x * 13) + Math.round(t.z * 7)) >>> 0);
       if (t.kind !== 'cortile' || NUOVA4()) { albero4(add, t, r); return; }   // [verde4] viali, filari e piazze: i sempreverdi mediterranei   // [chiarezza] nella città nuova anche i cortili: niente querce lime
@@ -86825,7 +86946,7 @@ ${PRATO_PAL}
   const VDF = { on: typeof location !== 'undefined' && !/[?&]nofixverde\b/.test(location.search), f: 14, u: [{ value: new THREE.Vector3(0, 0, 1e4) }, { value: new THREE.Vector3(0, 0, 1e4) }], m: [] };
   function vdMatF(k) {
     if (!VDF.on) return vdMat(); if (VDF.m[k]) return VDF.m[k];
-    const b = k === 1 ? vdMatErba() : vdMat(), m = b.clone(), ob = b.onBeforeCompile, U = VDF.u[k];   // [arte] il tappeto d'erba (le specie «t…»: erba, fiori, muschio, paglia, erba alta) col materiale dell'erba
+    const b = k === 1 ? vdMatErba() : vdMat(), m = b.clone(), ob = b.onBeforeCompile, U = VDF.u[k]; m.defines = Object.assign({}, b.defines);   // [ferrovia] la categoria del verde anche nella copia   // [arte] il tappeto d'erba (le specie «t…»: erba, fiori, muschio, paglia, erba alta) col materiale dell'erba
     m.onBeforeCompile = (sh, rd) => { ob.call(m, sh, rd); sh.uniforms.uVdC = U;
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uVdC;')
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
@@ -91368,6 +91489,14 @@ ${PRATO_PAL}
   // muri (il tetto di saturazione), tetti (valore e colore stretti), suolo (più scuro al sole), persone (colore e contrasto); le linee
   // (persone, ciglio tetto-muro, piede muro-suolo) e il loro spessore in pixel della scena. ?nocat spegne; window.__CAT dal vivo
   const RIV = { on: LOOK.on && !(typeof location !== 'undefined' && /[?&]noriv\b/.test(location.search)), base: .78, v: .9, want: .9, t: 0 };   // [riv] lo stato della rivoluzione (vedi sguPasso); base: la strada quando la scena dei graffiti è ancora vuota
+  // [ferrovia] IL VERDE SENZA SCARABOCCHI: il committente, «vegetazione pazza». L'inchiostro del passo finale nasce dai salti di profondità: in
+  // una chioma o in un cespuglio fatto di carte ogni carta davanti a un'altra è un salto, e il passo disegnava una riga nera su ogni foglia e
+  // ogni filo. Ora il verde scrive nell'alfa la sua categoria (5·3, VEGI.tag) e dentro la massa (la cosa più vicina è anch'essa verde) la
+  // sagoma e lo spigolo restano a VEGI.k; il contorno della massa contro il suolo, i muri, il cielo resta pieno (sta sul pixel di fuori).
+  // ?vegink: com'era.
+  const VEGI = { on: !(typeof location !== 'undefined' && /[?&]vegink\b/.test(location.search)), k: .12 };
+  VEGI.tag = m => { if (m && VEGI.on) m.defines = Object.assign({}, m.defines, { SG_CATP: '5.0', SG_FCP: '3.0' }); return m; };
+  if (typeof window !== 'undefined') window.__VEGI = VEGI;
   const CAT = { on: LOOK.on && !(typeof location !== 'undefined' && /[?&]nocat\b/.test(location.search)), muri: 1, tetti: 1, suolo: 1, persone: 1, bordoPersone: .2,   /* [velo] era .55: il controluce a mezza risoluzione faceva un alone sgranato attorno al personaggio */ lineaPersone: .95, ciglio: .85, piede: .7, spessore: 1, trama: PHONE || LOWQ.on ? 0 : .15 };   /* [velo] il contrasto locale: nel leggero (mezza risoluzione) era un alone granuloso attorno ai contorni; altrove più lieve */
   // [diorama] IL DIORAMA CURATO (ANALISI_STILE.md §8): l'aria che passa (ombre di nuvole lente, proiettate dal sole), il piede delle cose
   // che si posa (l'occlusione a schermo dove un muro, un oggetto, una persona tocca il suolo; sotto la gronda), lo spigolo in alto preso dalla
@@ -92025,7 +92154,7 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
         fI: { value: 1 }, sE: { value: new THREE.Vector4() }, eK: { value: E_INK.map(x => new THREE.Vector4(x[0], x[1], x[2], x[3])) }, eO: { value: new THREE.Vector3() }, eD: { value: null }, eT: { value: new THREE.Vector4() }, eS: { value: new THREE.Vector4(.44, 0, 0, 0) }, eMk: { value: null },
         lkI: { value: new THREE.Vector4() }, lkH: { value: new THREE.Vector4() }, lkHc: { value: new THREE.Vector4() }, lkC: { value: new THREE.Vector4() }, lkA: { value: new THREE.Vector4() }, lkS: { value: new THREE.Vector4() }, lkL: { value: new THREE.Vector4() }, lkR: { value: new THREE.Vector4() }, lkO: { value: new THREE.Vector4(0, 0, .5, .87) }, lkX: { value: new THREE.Vector4() } },   /* [look] le direzioni (?look=a|b|c): inchiostro, retino, colore del punto, suolo/carta/saturazione/retino in cielo, pastello/accenti/persone/contrasto, ombra, luce, bordo, origine del retino e lato della luce */   /* [fumetto2] E (eD: la distanza dalla sagoma delle persone, eDist): k, inchiostro, bollino, trama; la tavolozza in Oklab (+ famiglie); l'origine locale del tratteggio */   /* [fumetto] sF, sG: l'inchiostro e il lontano di D */   /* [stile] sV: il piano di fondo (forza, metri oltre il personaggio, larghezza, contrasto che resta); sW: l'inchiostro freddo, gli accenti, l'aria calda */   // [look-aaa] il grading (pendenza, spostamento, potenza, viraggio ombre e luci), la tinta della foschia e dell'ombra di contatto   // [scorcio] la proposta: profondità, vicino/lontano, spigoli/pieghe/ao/raggio, miniatura/fuoco/fascia/raggio, l'angolo di un pixel
       vertexShader: 'varying vec2 vUv0; void main(){ vUv0=uv; gl_Position=vec4(position.xy,0.,1.); }',
-      fragmentShader: (PRO.look ? '#define SG_PRO\n' : '') + (AAA.on ? '#define SG_AAA\n' : '') + (PRO.prof ? '#define SG_PROD\nprecision highp float;' : 'precision mediump float;') + (PHONE ? '\n#define SG_TEL' : '') + (NIT.on && PRO.look ? '\n#define SG_NIT' : '') + (LOOK.on ? '\n#define SG_LOOK' : '') + (PELL.on ? '\n#define SG_STR' : '') + (AD.on ? '\n#define SG_AD' : '') + (CAT.on ? '\n#define SG_CAT' : '') + ((PHONE || LOWQ.on) && !msaaHD() ? '\n#define SG_FXAA' : '') + (msaaHD() ? '\n#define SG_HDAA' : '') + (DIR.on ? '\n#define SG_DIR' : '') + (PFD.on ? '\n#define SG_PFD' : '') + (STILE.url ? '\n#define SG_STILE' : '') + (LKD.on ? '\n#define SG_LK' : '') + `
+      fragmentShader: (PRO.look ? '#define SG_PRO\n' : '') + (AAA.on ? '#define SG_AAA\n' : '') + (PRO.prof ? '#define SG_PROD\nprecision highp float;' : 'precision mediump float;') + (PHONE ? '\n#define SG_TEL' : '') + (NIT.on && PRO.look ? '\n#define SG_NIT' : '') + (LOOK.on ? '\n#define SG_LOOK' : '') + (PELL.on ? '\n#define SG_STR' : '') + (AD.on ? '\n#define SG_AD' : '') + (CAT.on ? '\n#define SG_CAT' : '') + ((PHONE || LOWQ.on) && !msaaHD() ? '\n#define SG_FXAA' : '') + (msaaHD() ? '\n#define SG_HDAA' : '') + (DIR.on ? '\n#define SG_DIR' : '') + (PFD.on ? '\n#define SG_PFD' : '') + (STILE.url ? '\n#define SG_STILE' : '') + (LKD.on ? '\n#define SG_LK' : '') + (VEGI.on ? '\n#define SG_VEGI' : '') + '\n#define PV_VEGINK ' + VEGI.k.toFixed(2) + `
         uniform float fI;   // [fumetto] passo 2: l'inchiostro unico (1), com'era (0)
 #define PV_INK vec3(.086, .071, .106)
         uniform sampler2D t; uniform vec2 src; uniform vec3 sh; uniform vec3 hi; uniform vec4 gK; uniform vec4 gN; uniform vec4 fx; uniform vec2 lb; uniform float tm; varying highp vec2 vUv0; uniform vec4 gS; uniform vec4 cK; uniform vec4 cL; uniform vec4 dI; uniform float rv; uniform float cT; uniform vec4 dV; uniform vec4 dW; uniform vec4 dF;   // rv: [riv] lo stato della rivoluzione (1 strada, 0 regime)   // gS: [strada] rigonfiamento, pellicola; cK, cL: [cat] la gerarchia e le linee per categoria
@@ -92562,6 +92691,10 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
                la luce di bordo, il retino nella fascia d'ombra, i bianchi carta, l'inchiostro sopra tutto. Letture: 12 della profondità (4 coppie a r, 2 a r/2),
                4 della profondità e 4 della categoria per l'inchiostro spesso dei mezzi (a 2,2 r); 1 della categoria qui */
             float s5 = src.y / 540., v0 = floor(texture2D(t, vUv).a * 35. + .5), kc = floor(v0 / 6. + .001);
+            float vg = 0.;
+#ifdef SG_VEGI
+            vg = step(abs(v0 - 33.), .5);   /* [ferrovia] il verde (categoria 5·3: chiome, cespugli, erba): dentro la massa l'inchiostro quasi sparisce, resta il contorno della massa */
+#endif
             float lon = smoothstep(30., 90., fd0 - fA.w), pers = max(eP0, step(3.5, kc) * step(kc, 4.5));
             vec3 L3 = vec3(.299, .587, .114); float Y = dot(c, L3); vec3 ch = c - Y;
             float mx = max(c.r, max(c.g, c.b)), sat = (mx - min(c.r, min(c.g, c.b))) / max(mx, .02);
@@ -92585,8 +92718,12 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
               vec2 dv = floor(abs(du) + .5) * sign(du) * e;   /* [ritocchi] lo scarto a pixel interi: le letture cadono sul centro del texel (la profondità è senza filtro), il contorno non striscia né sfarfalla quando la camera scorre di mezzo pixel */
               highp float ip = 1. / fD(vUv + dv), im = 1. / fD(vUv - dv), d2 = (ip + im - 2. * i0) / i0;
               float ok = 1. - smoothstep(.008, .02, abs(d2));
-              sil = max(sil, smoothstep(.012, .045, d2));   /* il fondo accanto a una cosa più vicina: la sagoma, fuori dalla cosa */
-              cre = max(cre, smoothstep(.45, 1., abs((i0 - .5 * (ip + im)) / (i0 * pa * length(dv * src)))) * ok);   /* lo spigolo (vivo o rientrante) */
+              float sj = smoothstep(.012, .045, d2);
+#ifdef SG_VEGI
+              if (vg > .5 && sj > 0.) { float vn = floor(texture2D(t, ip > im ? vUv + dv : vUv - dv).a * 35. + .5); sj *= mix(1., PV_VEGINK, step(abs(vn - 33.), .5)); }   /* [ferrovia] una foglia davanti a un'altra foglia: niente scarabocchio nero */
+#endif
+              sil = max(sil, sj);   /* il fondo accanto a una cosa più vicina: la sagoma, fuori dalla cosa */
+              cre = max(cre, smoothstep(.45, 1., abs((i0 - .5 * (ip + im)) / (i0 * pa * length(dv * src)))) * ok * (1. - vg * (1. - PV_VEGINK)));   /* lo spigolo (vivo o rientrante) */
               rimv = max(rimv, smoothstep(.012, .045, -d2) * (.3 + .7 * max(0., dot(normalize(dv * src) * sign(im - ip), lkO.zw)))); }   /* il bordo della cosa davanti, più forte dal lato della luce */
             float bold = 0.;
             for (int j = 0; j < 4; j++) {   /* l'inchiostro spesso attorno ai mezzi (la categoria data dal gioco, 5·1) */
@@ -100158,7 +100295,7 @@ if (typeof module !== 'undefined') module.exports = Tratteggio;
     S.lame = N; S.tri = N * 3; return g;
   }
   function materiale() {
-    const m = new THREE.MeshLambertMaterial({ color: '#c8c8c8', side: THREE.DoubleSide });   // [arte] la luce attenuata: la normale in su prende il sole pieno, le lame si accendevano
+    const m = new THREE.MeshLambertMaterial({ color: '#c8c8c8', side: THREE.DoubleSide }); if (typeof window !== 'undefined' && window.__VEGI) window.__VEGI.tag(m);   // [ferrovia] il verde nell'alfa: dentro la massa niente inchiostro (render.js VEGI)   // [arte] la luce attenuata: la normale in su prende il sole pieno, le lame si accendevano
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
@@ -100313,7 +100450,7 @@ ${PAL}`)
     S.ciuffi = N; S.tri = N * P.nf; S.vertici = V; return g;
   }
   function materiale() {
-    const m = new THREE.MeshLambertMaterial({ color: '#c8c8c8', side: THREE.DoubleSide });
+    const m = new THREE.MeshLambertMaterial({ color: '#c8c8c8', side: THREE.DoubleSide }); if (typeof window !== 'undefined' && window.__VEGI) window.__VEGI.tag(m);   // [ferrovia] il verde nell'alfa: dentro la massa niente inchiostro (render.js VEGI)
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
@@ -100365,12 +100502,14 @@ highp float ebH(highp vec2 p){ p = mod(p, 4096.); highp vec3 p3 = fract(vec3(p.x
     const G = window.Game || (window.__pv && window.__pv.G), T = G.T, TS = G.TS || 2, gh = Render.groundH;
     const Rm = P.R + P.marg, n = Math.ceil(2 * Rm / P.res) + 2, x0 = Math.floor((cx - Rm) / P.res) * P.res, z0 = Math.floor((cz - Rm) / P.res) * P.res, A = new Float32Array(n * n * 4);
     const gT = (tx, ty) => tx < 0 || ty < 0 || tx >= G.GW || ty >= G.GH ? -1 : G.tileAt(tx, ty);
+    const VB = typeof Vegetazione !== 'undefined' && Vegetazione.vicinoBinari && G.MAP && G.MAP.world ? Vegetazione.vicinoBinari : null;
     let t0 = performance.now();
     for (let j = 0; j < n; j++) {
       if (performance.now() - t0 > 2) { yield; t0 = performance.now(); }
       for (let i = 0; i < n; i++) {
         const px = x0 + (i + .5) * P.res, pz = z0 + (j + .5) * P.res, tx = Math.floor(px / TS), ty = Math.floor(pz / TS), v = gT(tx, ty), o = (j * n + i) * 4;
         if (v < 0 || v === T.BLD || v === T.WATER || v === T.GRASS || v === T.PIER) continue;
+        if (VB && VB(G.MAP.world, px, pz, 2.5)) continue;   // [ferrovia] niente ciuffi nella sagoma del treno (sulla massicciata fra e accanto alle rotaie)
         // il muro più vicino (le caselle BLD attorno, il bordo della casella)
         let dw = 9, wx = 0, wz = 0;
         for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { if ((a || b) && gT(tx + a, ty + b) !== T.BLD) continue; if (!a && !b) continue;

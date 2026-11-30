@@ -50,5 +50,34 @@ const n = P.piante.length; ok(n > 4000 && n < 20000, `piante del piano: ${n} (fr
   ok(sagome.size <= 8, `le sagome a media distanza solo per le piante grandi: ${sagome.size} specie (${[...sagome].join(', ')})`);
   ok(CV2.map(p => p.sp + p.x + p.y).join('|') === CV.map(p => p.sp + p.x + p.y).join('|'), 'il verde di città è sempre uguale');
   const varianti = new Set(CV.map(p => p.sp + '|' + p.v)); ok(varianti.size <= 22, `un disegno per specie e variante: ${varianti.size} in tutta la città`); }
+// 8) [ferrovia] la sagoma del treno e le chiome sospese, in tutta la mappa (misura indipendente da Vegetazione.fuoriSagoma):
+//    nessuna pianta del piano o del verde di città con la chioma a meno di 2,5 m dall'asse dei binari; nessun albero al piede del rilevato
+//    (più di 1,2 m sotto il ferro) con la chioma entro 6,5 m dall'asse (il tronco sparisce dietro la scarpata, la chioma resta a mezz'aria);
+//    e in ogni modello con tronco (vicino, media distanza, lontano) il tronco parte da terra e arriva alla chioma senza buchi, spesso da lontano
+{ const LIN = [W.railCity, W.railCampagna && W.railCampagna.P].filter(q => q && q.length > 1);
+  ok(LIN.length > 0, `la linea dei binari nel mondo (${LIN.map(q => q.length).join(' + ')} punti)`);
+  const dAsse = (x, y) => { let b = { d: 1e9 }; for (const Q of LIN) for (let k = 0; k < Q.length - 1; k++) { const [ax, ay] = Q[k], [bx, by] = Q[k + 1]; if (Math.min(ax, bx) > x + 20 || Math.max(ax, bx) < x - 20 || Math.min(ay, by) > y + 20 || Math.max(ay, by) < y - 20) continue; const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)), px = ax + dx * t, py = ay + dy * t, d = Math.hypot(px - x, py - y); if (d < b.d) b = { d, x: px, y: py }; } return b; };
+  const qv = (x, y) => { const fx = x / TS, fy = y / TS, i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, VW = W.VW, H = W.vh; return H[j * VW + i] * (1 - u) * (1 - v) + H[j * VW + i + 1] * u * (1 - v) + H[(j + 1) * VW + i] * (1 - u) * v + H[(j + 1) * VW + i + 1] * u * v; };
+  let dentro = 0, sospese = 0; const es = [];
+  P.piante.concat(V.citta(W)).forEach(p => { const S = V.SP[p.sp], alto = S.strato === 'A' || S.strato === 'M', H0 = (S.h[0] + S.h[1]) / 2, r = alto ? S.chioma * Math.max(.75, Math.min(1.25, p.h / H0)) : S.strato === 'B' ? Math.min(S.chioma, 1.4) : .4, q = dAsse(p.x, p.y);
+    if (q.d - r < 2.5) { dentro++; if (es.length < 4) es.push(`${p.sp} a ${q.d.toFixed(1)} m (${p.x.toFixed(0)},${p.y.toFixed(0)})`); }
+    else if (alto && q.d - r < 6.5 && qv(q.x, q.y) - qv(p.x, p.y) > 1.2) { sospese++; if (es.length < 4) es.push(`${p.sp} sotto il rilevato (${p.x.toFixed(0)},${p.y.toFixed(0)})`); } });
+  ok(dentro === 0, `nessuna pianta nella sagoma del treno (2,5 m dall'asse): ${dentro} ${es.join('; ')}`);
+  ok(sospese === 0, `nessuna chioma all'altezza del ferro col tronco nascosto dal rilevato: ${sospese}`);
+  ok((P.conti.sagoma || 0) < 400, `piante tolte dalla sagoma: ${P.conti.sagoma} (le altre restano)`);
+  // i tronchi dei modelli: con THREE il kit si costruisce anche qui
+  global.THREE = require('./three.min.js'); delete require.cache[require.resolve('./vegetazione.js')]; const V3 = require('./vegetazione.js'), K = V3.KIT; const male = [];
+  // per triangoli: la colonna (i triangoli vicini all'asse) copre le quote da terra alla chioma? e da lontano il tronco ha spessore?
+  const tronco = (g, H, sag) => { const p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count, vi = k => ix ? ix.getX(k) : k; let rmax = 0; for (let i = 0; i < p.count; i++) rmax = Math.max(rmax, Math.hypot(p.getX(i), p.getZ(i)));
+    const cr = []; for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i), p.getZ(i)) > rmax * .35) cr.push(p.getY(i)); const c0 = cr.length ? Math.min(...cr) : 0; if (c0 < .6) return null;   // la chioma che scende a terra (il cipresso) non ha tronco da mostrare
+    const rc = Math.max(.6, rmax * .12), iv = []; let rt = 0;
+    for (let t = 0; t + 2 < n; t += 3) { const a = [vi(t), vi(t + 1), vi(t + 2)], ys = a.map(k => p.getY(k)); iv.push([Math.min(...ys), Math.max(...ys)]); if (a.every(k => Math.hypot(p.getX(k), p.getZ(k)) < rc)) a.forEach(k => { if (p.getY(k) < c0) rt = Math.max(rt, Math.hypot(p.getX(k), p.getZ(k))); }); }   // la copertura da tutti i triangoli (il tronco inclinato del pino d'Aleppo esce dall'asse), lo spessore dalla colonna
+    if (!iv.length) return 'senza tronco'; iv.sort((u, v) => u[0] - v[0]); if (iv[0][0] > .12) return `il tronco parte a ${iv[0][0].toFixed(2)} m da terra`;
+    let top = iv[0][1], gap = 0; for (const [a, b] of iv) { if (a > top) gap = Math.max(gap, a - top); top = Math.max(top, b); if (top >= c0) break; } if (top < c0) gap = Math.max(gap, c0 - top);
+    if (gap > .3) return `fra tronco e chioma un vuoto di ${gap.toFixed(1)} m`;
+    if (sag && rt < .2) return `tronco della sagoma sottile (${rt.toFixed(2)} m)`; return null; };
+  Object.keys(V3.SP).forEach(sp => { const S = V3.SP[sp]; if (!S.tronco) return; const H = (S.h[0] + S.h[1]) / 2;
+    [[K.modello(sp, 0), 'vicino', 0], [K.modello(sp, 1), 'vicino1', 0], [K.sagoma(sp, 1), 'media', 1], [K.sagoma(sp, 2), 'lontano', 1]].forEach(([g, k, sag]) => { const e = tronco(g, H, sag); if (e) male.push(`${sp} ${k}: ${e}`); }); });
+  ok(male.length === 0, `ogni albero col tronco da terra alla chioma (vicino, media distanza, lontano): ${male.length ? male.join('; ') : 'tutti'}`); }
 console.log(`  conti: ${JSON.stringify(P.conti.perForma)}`);
 console.log(ko ? `\n${ko} controlli NON passati` : '\ntutto a posto'); process.exit(ko ? 1 : 0);

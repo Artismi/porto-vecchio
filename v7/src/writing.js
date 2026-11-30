@@ -1796,28 +1796,29 @@ var Writing = (function () {
         const inY = RAIL.yards.some(Y => Y.side === sd && s > Y.s0 - 4 && s < Y.s0 + Y.len + 4), foot = footAt(s, sd), lush = vn(s / 7 + (sd > 0 ? 40 : 90)), wild = vn(s / 13 + (sd > 0 ? 7 : 17));
         if (inY) continue;
         // la fascia al piede: copre la giunta fra rilevato e terreno
-        if (hr(k) < .2 + lush * .6) { const o = foot - .9 + hr(k + 1) * 2.4, q = sidePt(s + (hr(k + 22) - .5) * .7, sd, o), z = .5 + hr(k + 2) * hr(k + 23) * 1.4; if (!gap && o < fo - .4) grass.push([q.x, gH(q.x, q.y) + .1, q.y, [(.4 + hr(k + 24) * .3) * z, (.3 + hr(k + 3) * .35) * z, (.4 + hr(k + 25) * .3) * z], hr(k + 4) * 6]); }
+        if (hr(k) < .2 + lush * .6) { const o = Math.max(3.2, foot - .9 + hr(k + 1) * 2.4),   /* [ferrovia] mai nella sagoma del treno (2,5 m dall'asse, il ciuffo largo fino a 1,1 m) */ q = sidePt(s + (hr(k + 22) - .5) * .7, sd, o), z = .5 + hr(k + 2) * hr(k + 23) * 1.4; if (!gap && o < fo - .4) grass.push([q.x, gH(q.x, q.y) + .1, q.y, [(.4 + hr(k + 24) * .3) * z, (.3 + hr(k + 3) * .35) * z, (.4 + hr(k + 25) * .3) * z], hr(k + 4) * 6]); }
         // l'erba sulla scarpata: fitta dove il rumore lo dice, rada altrove
-        if (hr(k + 5) < (lush > .55 ? .8 : .12) && foot > 3.2) { const o = 2.7 + hr(k + 6) * (foot - 2.9), q = sidePt(s, sd, o); if (!gap) grass.push([q.x, surfAt(s, sd, o) + .1, q.y, [.35 + hr(k + 7) * .35, .25 + hr(k + 8) * .3, .35 + hr(k + 7) * .35], hr(k + 9) * 6]); }
+        if (hr(k + 5) < (lush > .55 ? .8 : .12) && foot > 3.6) { const o = 3.2 + hr(k + 6) * (foot - 3.4), q = sidePt(s, sd, o); if (!gap) grass.push([q.x, surfAt(s, sd, o) + .1, q.y, [.35 + hr(k + 7) * .35, .25 + hr(k + 8) * .3, .35 + hr(k + 7) * .35], hr(k + 9) * 6]); }
         // i sassi franati: a mucchi al piede, mezzi interrati
         if (wild > .72 && hr(k + 10) < .35) { const o = foot - .3 + hr(k + 11) * 1.4, q = sidePt(s, sd, o), sz = .14 + hr(k + 12) * .3; if (!gap && o < fo - .5) rocks.push([q.x, gH(q.x, q.y) - sz * .25, q.y, [sz * 1.1, sz * .65, sz * .9], hr(k + 13) * 6]); }
         // i cespugli oltre la rete, a gruppi; i rovi che salgono sulla scarpata dove la linea è abbandonata
         if (fo < 20 && hr(k + 14) < (wild > .5 ? .3 : .03)) { const o = fo + .9 + hr(k + 15) * 3.5, q = sidePt(s, sd, o), sz = .6 + hr(k + 16) * .9; if (!gap) bush.push([q.x, gH(q.x, q.y) + sz * .4, q.y, [sz * 1.2, sz, sz * 1.1], hr(k + 17) * 6]); }
-        if (lush > .7 && wild > .6 && hr(k + 18) < .1 && foot > 3.4) { const o = 3 + hr(k + 19) * (foot - 3.2), q = sidePt(s, sd, o), sz = .4 + hr(k + 20) * .4; if (!gap) bush.push([q.x, surfAt(s, sd, o) + sz * .3, q.y, [sz, sz * .8, sz], hr(k + 21) * 6]); }
+        if (lush > .7 && wild > .6 && hr(k + 18) < .1 && foot > 4.2) { const o = 3.7 + hr(k + 19) * (foot - 3.9), q = sidePt(s, sd, o), sz = .4 + hr(k + 20) * .4; if (!gap) bush.push([q.x, surfAt(s, sd, o) + sz * .3, q.y, [sz, sz * .8, sz], hr(k + 21) * 6]); }
       }
     }
-    RAIL.yards.forEach(Y => { for (let u = 4; u < Y.len - 4; u += .9) { const q = yardAt(Y, u), k = Y.s0 * 13 + u * 7; if (hr(k) < .45) { const o = (hr(k + 1) - .5) * 1.6, x = q.x - Math.sin(q.ang) * o, z = q.y + Math.cos(q.ang) * o; weeds.push([x, q.h - .12, z, [.3 + hr(k + 2) * .3, .2 + hr(k + 3) * .25, .3 + hr(k + 2) * .3], hr(k + 4) * 6]); } } });   // le erbacce fra le traversine degli scali (binari poco usati)
+    RAIL.yards.forEach(Y => { for (let u = 4; u < Y.len - 4; u += .9) { const q = yardAt(Y, u), k = Y.s0 * 13 + u * 7; if (hr(k) < .45) { const o = (hr(k + 1) - .5) * 1.6, x = q.x - Math.sin(q.ang) * o, z = q.y + Math.cos(q.ang) * o; weeds.push([x, q.h - .12, z, [.3 + hr(k + 2) * .3, .1 + hr(k + 3) * .1, .3 + hr(k + 2) * .3], hr(k + 4) * 6]); } } });   /* [ferrovia] bassi: sotto il piano dei carri (al più 30 cm) */   // le erbacce fra le traversine degli scali (binari poco usati)
     const geoInst = (geo, mat, list, cols) => { if (!list.length) return; const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((L, k) => { e.set(L[5] || 0, L[4], 0, 'YXZ'); qt.setFromEuler(e); im.setMatrixAt(k, m4.compose(v3.set(L[0], L[1], L[2]), qt, s3.set(L[3][0], L[3][1], L[3][2]))); if (cols) im.setColorAt(k, cols[k % cols.length]); }); im.castShadow = true; im.receiveShadow = true; im.userData.wr = 1; im.frustumCulled = false; g.add(im); };
     const C = h => new THREE.Color(h);
     // i sassi: quattro forme mosse, colori della pietra del posto
     [0, 1, 2, 3].forEach(f => geoInst(rockGeo(f * 3.7 + 1), new THREE.MeshLambertMaterial({ map: RT.rock }), rocks.filter((_, k) => k % 4 === f), [C('#ffffff'), C('#e8e2d8'), C('#d4d0c8'), C('#f0e8dc')]));
     // l'erba a ciuffi (carte trasparenti incrociate), i cespugli (carte di foglie attorno a un cuore scuro), le erbacce degli scali
-    const tuft = tuftGeo(3), cardM = (mp, dbl) => new THREE.MeshLambertMaterial({ map: mp, alphaTest: .45, transparent: false, side: THREE.DoubleSide, color: '#ffffff' });
+    const vegM = m => { if (typeof window !== 'undefined' && window.__VEGI) window.__VEGI.tag(m); return m; };   // [ferrovia] il verde nell'alfa: dentro la massa niente inchiostro (render.js VEGI)
+    const tuft = tuftGeo(3), cardM = (mp, dbl) => vegM(new THREE.MeshLambertMaterial({ map: mp, alphaTest: .45, transparent: false, side: THREE.DoubleSide, color: '#ffffff' }));
     const grassL = grass.map(L => [L[0], L[1] - .12, L[2], [L[3][0] * 1.6, L[3][1] * 1.9, L[3][2] * 1.6], L[4]]);
-    geoInst(tuft, cardM(RT.grass), grassL.concat(weeds.map(L => [L[0], L[1] - .05, L[2], [L[3][0] * 1.4, L[3][1] * 1.6, L[3][2] * 1.4], L[4]])), [C('#ffffff'), C('#e8f0d0'), C('#f4e8c0'), C('#d8e8c8'), C('#fff0d0')]);
+    geoInst(tuft, cardM(RT.grass), grassL.concat(weeds.map(L => [L[0], L[1] - .05, L[2], [L[3][0] * 1.4, L[3][1] * 1.6, L[3][2] * 1.4], L[4]])), [C('#f6f4e6'), C('#eef0dc'), C('#f4eedc')]);   // [ferrovia] tre tinte vicine (erano cinque, dal verde al giallo): l'erba della scarpata si legge a masse
     const bushCards = []; bush.forEach((L, k) => { for (let j = 0; j < 4; j++) { const a = j * 1.57 + L[4], r = L[3][0] * .35; bushCards.push([L[0] + Math.cos(a) * r, L[1] - L[3][1] * .55, L[2] + Math.sin(a) * r, [L[3][0] * 1.5, L[3][1] * 1.6, L[3][2] * 1.5], a]); } });
-    geoInst(tuft, cardM(RT.leaves), bushCards, [C('#ffffff'), C('#e0ecd0'), C('#d0dcb8'), C('#f0f4e0')]);
-    geoInst(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshLambertMaterial({ map: RT.leaves, color: '#4a5a3a' }), bush.map(L => [L[0], L[1] - L[3][1] * .2, L[2], [L[3][0] * .45, L[3][1] * .45, L[3][2] * .45], L[4]]));
+    geoInst(tuft, cardM(RT.leaves), bushCards, [C('#eaf0dc'), C('#dfe8cc')]);   // [ferrovia] due valori
+    geoInst(new THREE.IcosahedronGeometry(1, 2), vegM(new THREE.MeshLambertMaterial({ map: RT.leaves, color: '#4a5a3a' })), bush.map(L => [L[0], L[1] - L[3][1] * .2, L[2], [L[3][0] * .45, L[3][1] * .45, L[3][2] * .45], L[4]]));
     // l'erba alta e secca lungo la rete (dove il decespugliatore non arriva)
     const tall = []; RAIL.fences.forEach((F, k) => { if (k % 2) return; [1, -1].forEach((sd, j) => { const o = F.off[j], gap = RAIL.gaps.find(gp => gp.side === sd && Math.abs(gp.s - F.s) < 2.5); if (gap || hr(k * 3 + j) < .35) return; const q = sidePt(F.s + hr(k + j) * 2, sd, o + (hr(k * 5 + j) - .5) * .8), sz = .5 + hr(k * 7 + j) * .6; tall.push([q.x, gH(q.x, q.y), q.y, [sz * 1.3, sz * 2.2, sz * 1.3], hr(k * 11 + j) * 6]); }); });
     geoInst(tuft, cardM(RT.grass), tall, [C('#f8e8b8'), C('#e8d8a0'), C('#ffffff'), C('#f0e0b0')]);
@@ -1967,6 +1968,43 @@ var Writing = (function () {
       for (const [dy, c] of [[.18, k % 3 ? '#2aff5a' : '#ff2a1a'], [-.18, '#3a3a3a']]) { const l = new THREE.Mesh(new THREE.CircleGeometry(.1, 10), new THREE.MeshBasicMaterial({ color: c })); l.position.set(q.x - Math.sin(-q.ang + Math.PI / 2) * .16, b + 3.9 + dy, q.y - Math.cos(-q.ang + Math.PI / 2) * .16); l.rotation.y = -q.ang + Math.PI / 2 + Math.PI; g.add(l); }
       if (!(EL(s) || SEA(s))) { const cq = sidePt(s + 4, sd, 3.6), cb = gH(cq.x, cq.y), cab = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.5, .6), cabTex(k)); cab.position.set(cq.x, cb + .75, cq.y); cab.rotation.y = -cq.ang; cab.castShadow = true; cab.receiveShadow = true; cab.name = 'armadietto'; g.add(cab); }
     }
+    // ---- [ferrovia] LA LINEA AEREA E LA COPERTINA DEL MURO (il committente: «ferrovia troppo semplificata», «i bordi sono super netti») ----
+    // La linea aerea all'italiana: un palo a traliccio leggero (profilato zincato) ogni 45 m sempre dallo stesso lato, sul plinto di cemento, a
+    // 3,1 m dall'asse (fuori dalla sagoma); la mensola orizzontale e il tirante obliquo coi due isolatori bruni; la fune portante a 6,9 m che
+    // cala fra un palo e l'altro, il filo di contatto a 5,6 m che va a zig-zag di ±20 cm (la poligonazione) e i pendini ogni 7,5 m. Pali, plinti,
+    // mensole e isolatori in quattro gruppi di istanze, le funi in una sola geometria di linee: cinque disegni per tutta la linea.
+    // La copertina: sopra il muro a secco del rilevato (dove la massicciata sta più di 1,2 m sopra il terreno) un cordolo di cemento di 40 cm
+    // che sporge di 5: il ciglio non è più un taglio fra la ghiaia e il vuoto. Una geometria sola per tutti i tratti di muro.
+    { const SIDE = 1, PASSO = 45, OFF = 3.1, HC = 5.6, HP = 6.9, masts = [], plinths = [], arms = [], isol = [], wpos = [];
+      const busy = s => (RAIL.cross || []).concat(RAIL.pl || [], RAIL.sotto || []).some(c => Math.abs(s - c.s) < c.hw + 4) || RAIL.yards.some(Y => Y.side === SIDE && s > Y.s0 - 4 && s < Y.s0 + Y.len + 4) || inRoad(sidePt(s, SIDE, OFF).x, sidePt(s, SIDE, OFF).y);
+      const S = []; for (let s = 6; s < P.length - 6; s += PASSO) { let t = s; for (let k = 0; k < 8 && busy(t); k++) t += 3; if (!busy(t) && (!S.length || t - S[S.length - 1] > 25)) S.push(t); }
+      const zz = k => (k % 2 ? 1 : -1) * .2, top = s => railAt(s).h;
+      S.forEach((s, k) => { const dk = EL(s) || SEA(s), of = dk ? 2.64 : OFF, q = sidePt(s, SIDE, of), b = dk ? q.h - 1.13 : Math.min(gH(q.x, q.y), q.h + .3), hT = q.h + HP + .45, a = -q.ang;   // sul ponte e sul viadotto il palo è fissato al fianco dell'impalcato
+        if (!dk) plinths.push([q.x, b + .12, q.y, [.62, .55, .62], a]);
+        masts.push([q.x, (b + .35 + hT) / 2, q.y, [.24, hT - b - .35, .3], a]);
+        const nx = -Math.sin(q.ang) * SIDE, nz = Math.cos(q.ang) * SIDE, cz = zz(k);
+        const arm = (y0, o0, y1, o1, w) => { const x0 = q.x - nx * o0, z0 = q.y - nz * o0, x1 = q.x - nx * o1, z1 = q.y - nz * o1, L = Math.hypot(o1 - o0, y1 - y0); arms.push([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, [w, w, L], a, Math.atan2(y1 - y0, o1 - o0)]); };   // o: dal palo verso l'asse
+        arm(q.h + HP, .1, q.h + HP, of + cz * .5 + .4, .09);   // la mensola (in alto, regge la portante)
+        arm(q.h + HC + .45, .1, q.h + HC + .08, of + cz, .07);   // il tirante del filo di contatto
+        isol.push([q.x - nx * .4, q.h + HP, q.y - nz * .4, [.14, .34, .14], a, 1.57]); isol.push([q.x - nx * .4, q.h + HC + .43, q.y - nz * .4, [.14, .3, .14], a, 1.57]); });
+      // le funi: fra un palo e il successivo (non sopra i tratti senza pali lunghi più di 70 m)
+      const ptW = (s, o, y) => { const q = railAt(s), nx = -Math.sin(q.ang), nz = Math.cos(q.ang); return [q.x + nx * o, q.h + y, q.y + nz * o]; };
+      for (let k = 0; k < S.length - 1; k++) { const s0 = S[k], s1 = S[k + 1], L = s1 - s0; if (L > 70) continue; const c0 = zz(k), c1 = zz(k + 1);
+        let prv = null, prvP = null; for (let j = 0; j <= Math.ceil(L / 1.5); j++) { const u = Math.min(1, j * 1.5 / L), s = s0 + u * L, cz = c0 + (c1 - c0) * u, sag = 4 * u * (1 - u) * .55;
+          const C = ptW(s, -cz * SIDE, HC), Pm = ptW(s, -cz * SIDE * .5, HP - sag); if (prv) wpos.push(...prv, ...C, ...prvP, ...Pm); prv = C; prvP = Pm; }
+        for (let u = 7.5; u < L - 3; u += 7.5) { const t = u / L, cz = c0 + (c1 - c0) * t; wpos.push(...ptW(s0 + u, -cz * SIDE, HC), ...ptW(s0 + u, -cz * SIDE * .5, HP - 4 * t * (1 - t) * .55)); } }   // i pendini
+      const zinc = new THREE.MeshStandardMaterial({ color: '#8a8e8c', metalness: .5, roughness: .55 });
+      inst(zinc, masts); inst(new THREE.MeshLambertMaterial({ map: RT.concrete, color: '#cfcac0' }), plinths); inst(zinc, arms, false); inst(new THREE.MeshStandardMaterial({ color: '#6a3424', roughness: .45 }), isol, false);
+      if (wpos.length) { const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wpos, 3)); const wl = new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: '#2c2a2c' })); wl.name = 'linea_aerea'; wl.frustumCulled = false; wl.userData.wr = 1; g.add(wl); }
+      RAIL.catenaria = { pali: S.length, mensole: arms.length };
+      // la copertina dei muri del rilevato, a tratti (stesso criterio di bed(): il muro dove la massicciata sta più di 1,2 m sopra il terreno a 3 m)
+      const cp = [], ci = [], cu = []; const muro = (s, sd) => { if (EL(s) || SEA(s)) return false; const q = railAt(s), nx = -Math.sin(q.ang) * sd, nz = Math.cos(q.ang) * sd; return q.h - .18 - gH(q.x + nx * 3, q.y + nz * 3) > 1.2; };
+      [1, -1].forEach(sd => { let row = -1; for (let s = 2; s < P.length - 2; s += 1) { if (!muro(s, sd) || RAIL.yards.some(Y => Y.side === sd && s > Y.s0 - 3 && s < Y.s0 + Y.len + 3)) { row = -1; continue; }
+        const q = railAt(s), nx = -Math.sin(q.ang) * sd, nz = Math.cos(q.ang) * sd, t = q.h - .18, PR = [[2.55, t - .02], [2.55, t + .1], [3.02, t + .1], [3.02, t - .28]], b0 = cp.length / 3;
+        PR.forEach(([o, y], j) => { cp.push(q.x + nx * o, y, q.y + nz * o); cu.push(s / 2, j / 3); });
+        if (row >= 0) for (let j = 0; j < 3; j++) ci.push(row + j, b0 + j, row + j + 1, row + j + 1, b0 + j, b0 + j + 1); row = b0; } });
+      if (ci.length) { const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)); cg.setAttribute('uv', new THREE.Float32BufferAttribute(cu, 2)); cg.setIndex(ci); cg.computeVertexNormals();
+        const cm = new THREE.Mesh(cg, new THREE.MeshLambertMaterial({ map: RT.concrete, color: '#e6e0d4', side: THREE.DoubleSide })); cm.castShadow = true; cm.receiveShadow = true; cm.userData.wr = 1; cm.name = 'copertina_rilevato'; g.add(cm); } }
     // ---- i paraurti e i cartelli delle due stazioni, i lampioni degli scali ----
     const stop = (s0, dir) => { const q = railAt(s0), pb = new THREE.Group(); pb.position.set(q.x, q.h, q.y); pb.rotation.y = -q.ang + (dir < 0 ? Math.PI : 0); const red = new THREE.MeshStandardMaterial({ color: '#c8302a', roughness: .7 }), blk = new THREE.MeshStandardMaterial({ color: '#202022' });
       [[.5, .5, 2.2, red, 0, .9, 0], [.3, 1.2, .3, blk, -.3, .6, -.7], [.3, 1.2, .3, blk, -.3, .6, .7]].forEach(([w, h, d, mm, a, b, z]) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mm); o.position.set(a, b, z); o.castShadow = true; pb.add(o); }); g.add(pb); };

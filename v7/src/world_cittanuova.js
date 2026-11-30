@@ -4605,6 +4605,33 @@ var World = (function () {
     W.casetteTolte = W.casetteTolte.concat(tolte.map(b => ({ id: b.id, x: Math.round((b.x + b.w / 2) * TS), y: Math.round((b.y + b.h / 2) * TS), w: b.w * TS, h: b.h * TS, passo })));
     return passo < 2 ? casette(W, passo + 1) : W;
   }
+  // [ferrovia] LA SAGOMA DEL TRENO NEL BORGO. Il committente, sulla foto dei binari: «si sovrappone con le rotaie». Alla fine della linea (le
+  // case del borgo verso la torre dell'acqua, x 1318-1328, e la casa al respingente) la posa delle case non sapeva del binario che curva: case
+  // di una o due caselle stavano a 1,3-2,4 m dall'asse (il treno è largo 2,9 m) e fra due di loro passavano le assi dei tetti. Una casa senza
+  // nome, bottega né luogo che entra nei 2,6 m dall'asse se ne va come le casette sole (stesso modo: il suo posto torna ghiaia della
+  // massicciata, gli indici delle altre restano quelli); quelle con un nome restano e si contano (W.binariCase.restano). ?vecchibinari: com'era.
+  function binariLiberi(W) {
+    W.binariCase = { tolte: [], restano: [] };
+    if (typeof location !== 'undefined' && /[?&]vecchibinari\b/.test(location.search)) return W;
+    const L = [W.railCity, W.railCampagna && W.railCampagna.P].filter(q => q && q.length > 1); if (!L.length) return W;
+    const g = W.grid, GWx = W.GW, B = W.BUILDINGS, PL = W.PLACES || {}, luogo = new Set(Object.values(PL).map(p => p && p.id)), tolte = [];
+    const dAsse = (x, y) => { let d = 1e9; for (const Q of L) for (let k = 0; k < Q.length - 1; k++) { const [ax, ay] = Q[k], [bx, by] = Q[k + 1]; if (Math.min(ax, bx) > x + 8 || Math.max(ax, bx) < x - 8 || Math.min(ay, by) > y + 8 || Math.max(ay, by) < y - 8) continue; const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)); d = Math.min(d, Math.hypot(ax + dx * t - x, ay + dy * t - y)); } return d; };
+    B.forEach(b => { if (b.pezzo || b.lighthouse || b.isola) return; let dm = 1e9;
+      for (let ty = b.y; ty <= b.y + b.h; ty++) for (let tx = b.x; tx <= b.x + b.w; tx++) dm = Math.min(dm, dAsse(tx * TS, ty * TS));
+      for (let ty = b.y; ty < b.y + b.h; ty++) for (let tx = b.x; tx < b.x + b.w; tx++) dm = Math.min(dm, dAsse((tx + .5) * TS, (ty + .5) * TS), dAsse((tx + .5) * TS, ty * TS), dAsse(tx * TS, (ty + .5) * TS));
+      if (dm >= 2.6) return;
+      if (b.name || b.shop || b.military || b.kiosk || b.vittoria || b.portico || luogo.has(b.id)) { W.binariCase.restano.push({ id: b.id, d: +dm.toFixed(2) }); return; }
+      tolte.push(b); });
+    if (!tolte.length) return W;
+    tolte.forEach(b => { let h = 0, nh = 0;
+      for (let ty = b.y - 1; ty <= b.y + b.h; ty++) for (let tx = b.x - 1; tx <= b.x + b.w; tx++) { const i = ty * GWx + tx; if (g[i] !== T.BLD && g[i] !== T.WATER) { h += W.elev[i]; nh++; } }
+      for (let ty = b.y; ty < b.y + b.h; ty++) for (let tx = b.x; tx < b.x + b.w; tx++) { const i = ty * GWx + tx; g[i] = T.GRAVEL; W.bIndex[i] = -1; if (nh) W.elev[i] = h / nh; } });
+    const sposta = new Map(); tolte.map(b => B.indexOf(b)).sort((a, c) => c - a).forEach(j => { const ult = B.pop(); if (j < B.length) { B[j] = ult; sposta.set(ult.i, j); ult.i = j; } });
+    for (let i = 0; i < W.bIndex.length; i++) { const j = W.bIndex[i]; if (j >= 0 && sposta.has(j)) W.bIndex[i] = sposta.get(j); }
+    B.forEach((b, j) => { b.i = j; });
+    W.binariCase.tolte = tolte.map(b => ({ id: b.id, x: Math.round((b.x + b.w / 2) * TS), y: Math.round((b.y + b.h / 2) * TS), w: b.w * TS, h: b.h * TS }));
+    return W;
+  }
   // [squadra/mappa] IL PIENO SEGUE QUELLO CHE SI VEDE (v7/squadra/mappa/ANALISI.md). Le caselle riservate dei pezzi ('B': piene, si urtano)
   // erano rettangoli scritti a mano: più larghi del pezzo (le spallette delle scalinate, i fianchi dei sottopassi, il varco fra i Magazzini
   // della calata) o rimasti dove il pezzo stava prima di spostarsi (le scalinate della marina salgono dal filo del marciapiede, la riserva
@@ -4780,7 +4807,7 @@ var World = (function () {
   const daCotto = () => { const L = COT && CT.chiudi('mondo', { W: null }, COT, p => p === 'W.vegetazione.fitto' ? rifare : FUNZ[p.slice(2)]), W = L && L.W; if (!W) return null;
     ISLES_ON = true; const RF = rivaFunzioni(W, W.grid, W.elev, W.vh, W.velev, W.__isl); W.__vfix = RF.__vfix; W.__ix = RF.__ix; W.__toD = RF.__toD; W.quotaRiva = RF.quotaRiva; return W; };
   const W0c = daCotto(), COTTO = !!W0c;   // COTTO: il mondo viene dal file cotto
-  const W = W0c || scogliFuori(scene(portoCargo(costa2Arredo(terrapieni(casette(soglieLibere(arretra(mnTaglia(expand(generate()))))))))));   // [nitida] prima le case arretrano, poi le casette sole se ne vanno; [squadra/mappa] fra le due le soglie chiuse si spostano
+  const W = W0c || scogliFuori(scene(portoCargo(costa2Arredo(terrapieni(binariLiberi(casette(soglieLibere(arretra(mnTaglia(expand(generate())))))))))));   // [nitida] prima le case arretrano, poi le casette sole se ne vanno; [squadra/mappa] fra le due le soglie chiuse si spostano
   W.preview = s => preview(W, s);
   // [botteghe] una bottega aperta a partita iniziata (economia, ordine, fazioni) sta anch'essa sotto casa se il fronte lo permette;
   // il portone resta dov'è. Torna true se la bottega ha il suo fronte.
