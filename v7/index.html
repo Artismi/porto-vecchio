@@ -24078,7 +24078,7 @@ if (typeof module !== 'undefined') module.exports = Arredo3D;
 <!-- [cotto] il mondo cotto nella build (strumenti/cuoci.js, lo chiama build.py): la mappa e la rete dei tetti già calcolate. Se il file
      manca o ha un'altra impronta dei sorgenti, o con ?cuoci=0, il gioco calcola come prima (src/cotto.js) -->
 <script>window.PV_IMPRONTA_MONDO = '9c61edb12b02c97d';</script>
-<script>window.PV_IMPRONTA_TASS = '6ea248c31517de9b';</script>   <!-- [tasselli] l'impronta della città a tasselli (build.py): tasselli/indice.json deve avere la stessa -->
+<script>window.PV_IMPRONTA_TASS = 'beba3bcd3564376e';</script>   <!-- [tasselli] l'impronta della città a tasselli (build.py): tasselli/indice.json deve avere la stessa -->
 <!-- [dieta] il file cotto letto come testo (una richiesta sincrona), non come <script>: lo script di 24 MB restava in memoria per sempre
      (il sorgente in V8 e la copia nella cache delle risorse, ~70 MB). Le due stringhe (i punti in JSON, il blocco in base64) si leggono
      e il testo si butta. Se la richiesta non va (file://) si torna al <script> di prima -->
@@ -91111,6 +91111,7 @@ ${PRATO_PAL}
   // interna (W×H, le righe di HDR.L), poi upscalePasso() ingrandisce una volta sola fino alla tela, nitido. ?upscale=0 (o il ripiego, se il
   // passo costa troppo): la tela torna alla risoluzione interna e la stende il browser, come prima (ma senza il secondo ricampionamento)
   function resizeHD(cw, ch, dpr) {
+    if (NTD.on && PHONE) { const DV0 = typeof devicePixelRatio !== 'undefined' ? devicePixelRatio || 1 : 1; if (DV0 > dpr) dpr = Math.min(3, DV0); }   // [nitido] sul telefono (dpr 2,6-3) la tela è lo schermo vero: l'ingrandimento lo fa il passo che conosce i bordi (upsInit), non più il browser a 2,2× bilineare
     const NW = Math.max(64, Math.floor(cw * dpr)), NH = Math.max(64, Math.floor(ch * dpr)), NL = PHONE ? Math.min(NW, NH) : NH;
     // [fluido] sul telefono la soglia (dove parte e il minimo della scala) non è più 640 righe fisse ma 1,25 pixel per pixel CSS del lato corto
     // (?telpr=1.5 per un'altra misura, ?telpr=0 com'era): nel Game Boy di traverso sono 380-490 righe invece di 640, il 40-60% dei pixel in
@@ -91119,7 +91120,7 @@ ${PRATO_PAL}
     // [ritocchi] HD (il committente: «la qualità va resa HD»): la soglia sale a 1,25 px per px CSS (era 1: nel Game Boy 390 righe → 490) e il
     // regolatore sale fino a 1,5 (TPRMAX, ?telmax=), mai oltre: sopra non si vede sullo schermo da 6 pollici e costa il quadrato
     const TPR = PHONE ? (q => q ? +q[1] : 1.25)((typeof location !== 'undefined' ? location.search : '').match(/[?&]telpr=([\d.]+)/)) : 0;
-    const TPRMAX = PHONE ? (q => q ? +q[1] : 1.5)((typeof location !== 'undefined' ? location.search : '').match(/[?&]telmax=([\d.]+)/)) : 0;
+    const TPRMAX = PHONE ? (q => q ? +q[1] : NTD.on ? 1.75 : 1.5)((typeof location !== 'undefined' ? location.search : '').match(/[?&]telmax=([\d.]+)/)) : 0;
     // [fluido2] 1 px per px CSS (era 1,25: nel Game Boy 365 righe invece di 456, −36% di pixel), fino a 300 righe se lo schermo è basso
     const LO = TPR > 0 ? Math.max(260, Math.min(640, Math.round(Math.min(cw, ch) * TPR * TELQ.scala))) : 640;
     HDR.NW = NW; HDR.NH = NH; HDR.ref = Math.min(NL, PHONE ? 640 : 1080); HDR.hi = Math.min(NL, 1080, TPRMAX > 0 ? Math.max(Math.round(Math.min(cw, ch) * TPRMAX), 64) : 1e9); HDR.lo = Math.min(HDR.hi, NL, LO); HDR.kmin = HDR.lo / HDR.hi;
@@ -91155,11 +91156,20 @@ ${PRATO_PAL}
   // al bilineare (dentro la pinza), il retino contro le bande al pixel vero. 10 letture per pixel della tela.
   const UPS = { rt: null, scene: null, cam: null, mat: null, ripiego: /[?&]upscale=0\b/.test(typeof location !== 'undefined' ? location.search : ''), fisso: /[?&]ripiego=0\b/.test(typeof location !== 'undefined' ? location.search : ''),   /* ?ripiego=0: mai il ripiego (le sonde in SwiftShader, dove ogni passo costa decine di ms) */ q: null, ext: null, ms: 0, lento: 0, t: 0, n: 0, nitido: .6 };   // nitido: la spinta oltre il bilineare (window.__UPS.nitido dal vivo; .6 scelto sul vicolo: niente aloni, la pinza li tiene)
   if (typeof window !== 'undefined') window.__UPS = UPS;
+  // [nitido] IL COMMITTENTE (APK 1.13): «i volti sgranati e pixelosi, i contorni spessi che luccicano, a scalini». Sul telefono (dpr 2,6-3) la
+  // tela restava alla risoluzione interna (1,25 px per px CSS) e la stendeva il browser a 2,2× bilineare: l'inchiostro, tutto o niente e largo
+  // 2-3 px interni, diventava una scala di gradini da 5 px. Ora: (1) l'inchiostro del look D più sottile (ink: ×.62 in px, ~3 px dello schermo)
+  // e a copertura (l'ultimo px una rampa, non tutto o niente); (2) il contorno delle persone ×.65; (3) la tela del telefono è lo schermo vero e
+  // l'ingrandimento lo fa upsInit: Catmull-Rom (la texture nitida) e, solo dove il passo ha messo inchiostro (l'alfa), un FXAA fatto alla
+  // risoluzione dello schermo lungo il bordo: la scaletta diventa una linea; (4) dentro le persone niente FXAA della scena (occhi e bocca
+  // restano); (5) il regolatore del telefono sale fino a 1,75 px per px CSS (era 1,5) se c'è margine. ?vecchioink: tutto com'era.
+  const NTD = { on: !(typeof location !== 'undefined' && /[?&]vecchioink\b/.test(location.search)), ink: .62, inkP: .65 };
+  if (typeof window !== 'undefined') window.__NTD = NTD;
   function upsInit() {
     if (UPS.mat) return; UPS.scene = new THREE.Scene(); UPS.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     UPS.mat = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, src: { value: new THREE.Vector2(1, 1) }, dst: { value: new THREE.Vector2(1, 1) }, k: { value: UPS.nitido }, tm: { value: 0 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }',
-      fragmentShader: `precision highp float; uniform sampler2D t; uniform vec2 src; uniform vec2 dst; uniform float k; uniform float tm; varying vec2 vUv;
+      fragmentShader: (NTD.on ? '#define UP_NTD\n' : '') + `precision highp float; uniform sampler2D t; uniform vec2 src; uniform vec2 dst; uniform float k; uniform float tm; varying vec2 vUv;
         vec3 T(vec2 q){ return texture2D(t, q).rgb; }
         void main(){
           vec2 sp = vUv * src, tc = floor(sp - .5) + .5, f = sp - tc, e = 1. / src;
@@ -91167,10 +91177,24 @@ ${PRATO_PAL}
           vec2 w12 = w1 + w2, t0 = (tc - 1.) * e, t3 = (tc + 2.) * e, t12 = (tc + w2 / w12) * e;
           float a = w12.x * w0.y, b = w0.x * w12.y, c0 = w12.x * w12.y, d = w3.x * w12.y, g = w12.x * w3.y;
           vec3 c = (T(vec2(t12.x, t0.y)) * a + T(vec2(t0.x, t12.y)) * b + T(t12) * c0 + T(vec2(t3.x, t12.y)) * d + T(vec2(t12.x, t3.y)) * g) / (a + b + c0 + d + g);
-          vec2 q0 = tc * e; vec3 p00 = T(q0), p10 = T(q0 + vec2(e.x, 0.)), p01 = T(q0 + vec2(0., e.y)), p11 = T(q0 + e);
+          vec2 q0 = tc * e; vec4 a00 = texture2D(t, q0), a10 = texture2D(t, q0 + vec2(e.x, 0.)), a01 = texture2D(t, q0 + vec2(0., e.y)), a11 = texture2D(t, q0 + e);
+          vec3 p00 = a00.rgb, p10 = a10.rgb, p01 = a01.rgb, p11 = a11.rgb;
           vec3 mn = min(min(p00, p10), min(p01, p11)), mx = max(max(p00, p10), max(p01, p11));
           vec3 bl = T(vUv); float dl = dot(c - bl, vec3(.299, .587, .114));
           c = clamp(c + dl * k, mn, mx);
+#ifdef UP_NTD
+          float mk = max(max(a00.a, a10.a), max(a01.a, a11.a));   /* [nitido] l'inchiostro qui attorno (l'alfa del passo unico): solo lì si antialiasa, la texture e i volti restano Catmull-Rom */
+          if (mk > .02) {   /* FXAA (Lottes) letto alla posizione del pixel dello schermo: i 4 texel vicini, la direzione del bordo, 4 letture lungo il bordo */
+            vec3 LW = vec3(.299, .587, .114); float lNW = dot(p00, LW), lNE = dot(p10, LW), lSW = dot(p01, LW), lSE = dot(p11, LW), lM = dot(bl, LW);
+            float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE))), lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
+            vec2 dr = vec2(-((lNW + lNE) - (lSW + lSE)), (lNW + lSW) - (lNE + lSE));
+            float rd = max((lNW + lNE + lSW + lSE) * .03125, .0078125), rm = 1. / (min(abs(dr.x), abs(dr.y)) + rd);
+            dr = clamp(dr * rm, vec2(-8.), vec2(8.)) * e;
+            vec3 cA = .5 * (T(vUv + dr * (1. / 3. - .5)) + T(vUv + dr * (2. / 3. - .5)));
+            vec3 cB = cA * .5 + .25 * (T(vUv - dr * .5) + T(vUv + dr * .5));
+            float lB = dot(cB, LW); vec3 fx = (lB < lMin || lB > lMax) ? cA : cB;
+            c = mix(c, fx, smoothstep(.02, .35, mk) * smoothstep(.03, .1, lMax - lMin)); }
+#endif
           vec2 fp = floor(vUv * dst); c += (fract(sin(dot(fp, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;   /* [ritocchi] fermo fra i fotogrammi */
           gl_FragColor = vec4(c, 1.); }`,
       depthTest: false, depthWrite: false, toneMapped: false });
@@ -92194,17 +92218,18 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
     SGP.mat = new THREE.ShaderMaterial({
       uniforms: { t: { value: null }, src: { value: new THREE.Vector2(1, 1) }, sh: { value: new THREE.Vector3(1, 1, 1) }, hi: { value: new THREE.Vector3(1, 1, 1) },
         gK: { value: new THREE.Vector4(1, 1, .2, .3) }, gN: { value: new THREE.Vector4(.018, .55, 0, 0) }, fx: { value: new THREE.Vector4() }, lb: { value: new THREE.Vector2() }, tm: { value: 0 },
-        tD: { value: null }, nf: { value: new THREE.Vector2(1, 400) }, pK: { value: new THREE.Vector4() }, pT: { value: new THREE.Vector4() }, pa: { value: .001 }, pI: { value: new THREE.Vector4() }, pV: { value: new THREE.Vector4() }, fv: { value: new THREE.Vector2(1, 1) },
+        tD: { value: null }, ntA: { value: 0 }, nf: { value: new THREE.Vector2(1, 400) }, pK: { value: new THREE.Vector4() }, pT: { value: new THREE.Vector4() }, pa: { value: .001 }, pI: { value: new THREE.Vector4() }, pV: { value: new THREE.Vector4() }, fv: { value: new THREE.Vector2(1, 1) },
         aA: { value: new THREE.Vector4() }, aF: { value: new THREE.Vector4() }, aB: { value: new THREE.Vector4() }, aT: { value: new THREE.Vector4(1, 0, 0, 0) }, tB: { value: null },   // [look-aaa] ombra di contatto/raggio/foschia/tilt-shift · -/foschia da/foschia per/fuoco per · bagliore · saturazione
         nA: { value: new THREE.Vector4() }, nB: { value: new THREE.Vector4(.5, .5, 30, 0) }, nC: { value: new THREE.Vector4() }, nD: { value: new THREE.Vector4(.1, 1, .16, .9) }, nH: { value: new THREE.Vector3(.8, .8, .8) }, nS: { value: 0 }, nY: { value: new THREE.Vector4(0, 1, 0, 0) }, nE: { value: new THREE.Vector4() }, nY2: { value: new THREE.Vector4(0, 1, 0, 0) }, nXr: { value: new THREE.Vector4(1, 0, 0, 0) }, nZr: { value: new THREE.Vector4(0, 0, 1, 0) }, nRm: { value: null }, nRs: { value: new THREE.Vector2(1, 1) }, nG: { value: new THREE.Vector4() },   // [nitida] aria, fuoco, quinta, sagome · personaggio (u, v), distanza, chiarezza · luce, ombra ai bordi, cerchio, vicino · la tinta dell'aria
         gS: { value: new THREE.Vector4() },   // [strada]
         fT: { value: null }, fQ: { value: new THREE.Vector2() }, fP: { value: new THREE.Vector4() }, fE: { value: new THREE.Vector2(1, 1) }, fN: { value: new THREE.Vector4(1, 400, 1, 1) }, fA: { value: new THREE.Vector4() }, fB: { value: new THREE.Vector4() }, fC: { value: new THREE.Vector4() }, fH: { value: new THREE.Vector3(.8, .8, .8) }, fXr: { value: new THREE.Vector4(1, 0, 0, 0) }, fYr: { value: new THREE.Vector4(0, 1, 0, 0) }, fZr: { value: new THREE.Vector4(0, 0, 1, 0) },   // [profondita2]
         rv: { value: 1 }, cT: { value: 0 }, dV: { value: new THREE.Vector4(.43, .82, .2, .66) }, dW: { value: new THREE.Vector4(.74, .4, .42, .46) }, dF: { value: new THREE.Vector4() }, cK: { value: new THREE.Vector4() }, cL: { value: new THREE.Vector4(0, 0, 0, 1) }, dI: { value: new THREE.Vector4() }, aS: { value: new THREE.Vector3(1, 1, 1) }, aO: { value: new THREE.Vector3() }, aP: { value: new THREE.Vector3(1, 1, 1) }, aSh: { value: new THREE.Vector3(1, 1, 1) }, aHi: { value: new THREE.Vector3(1, 1, 1) }, aH: { value: new THREE.Vector3() }, aAo: { value: new THREE.Vector3(1, 1, 1) }, sV: { value: new THREE.Vector4() }, sW: { value: new THREE.Vector4() }, sF: { value: new THREE.Vector4() }, sG: { value: new THREE.Vector4(40, 0, 0, 30) },
         fI: { value: 1 }, sE: { value: new THREE.Vector4() }, eK: { value: E_INK.map(x => new THREE.Vector4(x[0], x[1], x[2], x[3])) }, eO: { value: new THREE.Vector3() }, eD: { value: null }, eT: { value: new THREE.Vector4() }, eS: { value: new THREE.Vector4(.44, 0, 0, 0) }, eMk: { value: null },
-        lkI: { value: new THREE.Vector4() }, lkH: { value: new THREE.Vector4() }, lkHc: { value: new THREE.Vector4() }, lkC: { value: new THREE.Vector4() }, lkA: { value: new THREE.Vector4() }, lkS: { value: new THREE.Vector4() }, lkL: { value: new THREE.Vector4() }, lkR: { value: new THREE.Vector4() }, lkO: { value: new THREE.Vector4(0, 0, .5, .87) }, lkX: { value: new THREE.Vector4() } },   /* [look] le direzioni (?look=a|b|c): inchiostro, retino, colore del punto, suolo/carta/saturazione/retino in cielo, pastello/accenti/persone/contrasto, ombra, luce, bordo, origine del retino e lato della luce */   /* [fumetto2] E (eD: la distanza dalla sagoma delle persone, eDist): k, inchiostro, bollino, trama; la tavolozza in Oklab (+ famiglie); l'origine locale del tratteggio */   /* [fumetto] sF, sG: l'inchiostro e il lontano di D */   /* [stile] sV: il piano di fondo (forza, metri oltre il personaggio, larghezza, contrasto che resta); sW: l'inchiostro freddo, gli accenti, l'aria calda */   // [look-aaa] il grading (pendenza, spostamento, potenza, viraggio ombre e luci), la tinta della foschia e dell'ombra di contatto   // [scorcio] la proposta: profondità, vicino/lontano, spigoli/pieghe/ao/raggio, miniatura/fuoco/fascia/raggio, l'angolo di un pixel
+        lkI: { value: new THREE.Vector4() }, lkI2: { value: new THREE.Vector4(1, 0, 0, 0) }, lkH: { value: new THREE.Vector4() }, lkHc: { value: new THREE.Vector4() }, lkC: { value: new THREE.Vector4() }, lkA: { value: new THREE.Vector4() }, lkS: { value: new THREE.Vector4() }, lkL: { value: new THREE.Vector4() }, lkR: { value: new THREE.Vector4() }, lkO: { value: new THREE.Vector4(0, 0, .5, .87) }, lkX: { value: new THREE.Vector4() } },   /* [look] le direzioni (?look=a|b|c): inchiostro, retino, colore del punto, suolo/carta/saturazione/retino in cielo, pastello/accenti/persone/contrasto, ombra, luce, bordo, origine del retino e lato della luce */   /* [fumetto2] E (eD: la distanza dalla sagoma delle persone, eDist): k, inchiostro, bollino, trama; la tavolozza in Oklab (+ famiglie); l'origine locale del tratteggio */   /* [fumetto] sF, sG: l'inchiostro e il lontano di D */   /* [stile] sV: il piano di fondo (forza, metri oltre il personaggio, larghezza, contrasto che resta); sW: l'inchiostro freddo, gli accenti, l'aria calda */   // [look-aaa] il grading (pendenza, spostamento, potenza, viraggio ombre e luci), la tinta della foschia e dell'ombra di contatto   // [scorcio] la proposta: profondità, vicino/lontano, spigoli/pieghe/ao/raggio, miniatura/fuoco/fascia/raggio, l'angolo di un pixel
       vertexShader: 'varying vec2 vUv0; void main(){ vUv0=uv; gl_Position=vec4(position.xy,0.,1.); }',
-      fragmentShader: (PRO.look ? '#define SG_PRO\n' : '') + (AAA.on ? '#define SG_AAA\n' : '') + (PRO.prof ? '#define SG_PROD\nprecision highp float;' : 'precision mediump float;') + (PHONE ? '\n#define SG_TEL' : '') + (NIT.on && PRO.look ? '\n#define SG_NIT' : '') + (LOOK.on ? '\n#define SG_LOOK' : '') + (PELL.on ? '\n#define SG_STR' : '') + (AD.on ? '\n#define SG_AD' : '') + (CAT.on ? '\n#define SG_CAT' : '') + ((PHONE || LOWQ.on) && !msaaHD() ? '\n#define SG_FXAA' : '') + (msaaHD() ? '\n#define SG_HDAA' : '') + (DIR.on ? '\n#define SG_DIR' : '') + (PFD.on ? '\n#define SG_PFD' : '') + (STILE.url ? '\n#define SG_STILE' : '') + (LKD.on ? '\n#define SG_LK' : '') + (VEGI.on ? '\n#define SG_VEGI' : '') + '\n#define PV_VEGINK ' + VEGI.k.toFixed(2) + `
+      fragmentShader: (PRO.look ? '#define SG_PRO\n' : '') + (AAA.on ? '#define SG_AAA\n' : '') + (PRO.prof ? '#define SG_PROD\nprecision highp float;' : 'precision mediump float;') + (PHONE ? '\n#define SG_TEL' : '') + (NIT.on && PRO.look ? '\n#define SG_NIT' : '') + (LOOK.on ? '\n#define SG_LOOK' : '') + (PELL.on ? '\n#define SG_STR' : '') + (AD.on ? '\n#define SG_AD' : '') + (CAT.on ? '\n#define SG_CAT' : '') + ((PHONE || LOWQ.on) && !msaaHD() ? '\n#define SG_FXAA' : '') + (msaaHD() ? '\n#define SG_HDAA' : '') + (DIR.on ? '\n#define SG_DIR' : '') + (PFD.on ? '\n#define SG_PFD' : '') + (STILE.url ? '\n#define SG_STILE' : '') + (LKD.on ? '\n#define SG_LK' : '') + (NTD.on ? '\n#define SG_NTD' : '') + (VEGI.on ? '\n#define SG_VEGI' : '') + '\n#define PV_VEGINK ' + VEGI.k.toFixed(2) + `
         uniform float fI;   // [fumetto] passo 2: l'inchiostro unico (1), com'era (0)
+        uniform float ntA;   // [nitido] 1: il passo scrive nel bersaglio dell'ingrandimento e nell'alfa mette dove c'è inchiostro (lì l'ingrandimento antialiasa); 0: alfa 1 (la tela)
 #define PV_INK vec3(.086, .071, .106)
         uniform sampler2D t; uniform vec2 src; uniform vec3 sh; uniform vec3 hi; uniform vec4 gK; uniform vec4 gN; uniform vec4 fx; uniform vec2 lb; uniform float tm; varying highp vec2 vUv0; uniform vec4 gS; uniform vec4 cK; uniform vec4 cL; uniform vec4 dI; uniform float rv; uniform float cT; uniform vec4 dV; uniform vec4 dW; uniform vec4 dF;   // rv: [riv] lo stato della rivoluzione (1 strada, 0 regime)   // gS: [strada] rigonfiamento, pellicola; cK, cL: [cat] la gerarchia e le linee per categoria
         // gK: saturazione, contrasto, vignetta, nitidezza; gN: neri, colore pieno; fx: ferita, lampo, buio, grigio; lb: bande, colonne
@@ -92247,7 +92272,7 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
         float eRig(highp float x, float s5){ highp float g = max(fwidth(x), 1e-5); float ot = clamp(floor(log2(1. / (g * 12. * s5))) + 1., 0., 4.); highp float xx = x * exp2(ot); g *= exp2(ot);
           float dp = abs(fract(xx + .5) - .5) / g; return (1. - smoothstep(.7 * s5 - .5, .7 * s5 + .5, dp)) * smoothstep(5. * s5, 7. * s5, 1. / g); }   /* [fumetto2] una famiglia di righe: passo 6-12 px a 540 righe (ottave annidate), riga 1,4 px antialiasata, svanisce sotto 5 px */
 #ifdef SG_LK
-        uniform vec4 lkI; uniform vec4 lkH; uniform vec4 lkHc; uniform vec4 lkC; uniform vec4 lkA; uniform vec4 lkS; uniform vec4 lkL; uniform vec4 lkR; uniform vec4 lkO; uniform vec4 lkX;   /* [look] le direzioni; lkX.x: l'ombra più chiara */
+        uniform vec4 lkI; uniform vec4 lkI2; uniform vec4 lkH; uniform vec4 lkHc; uniform vec4 lkC; uniform vec4 lkA; uniform vec4 lkS; uniform vec4 lkL; uniform vec4 lkR; uniform vec4 lkO; uniform vec4 lkX;   /* [look] le direzioni; lkX.x: l'ombra più chiara */
 #endif
         uniform vec4 sF; uniform vec4 sG;   /* [fumetto] D (ANALISI_FUMETTO.md): inchiostro, pieghe, anello vicino, valore degli accenti · metri dell'inchiostro d'aria, dell'anello, fasce del lontano, metri delle pieghe; a zero niente */
 #endif
@@ -92261,7 +92286,7 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
           { highp vec2 q0 = vUv0 - .5; vec2 qa = q0 * vec2(src.x / src.y, 1.); float r2 = dot(qa, qa) / (.25 * (src.x * src.x / (src.y * src.y)) + .25);   // [strada] il rigonfiamento: il centro si gonfia, gli angoli fermi
             vUv = .5 + q0 * (1. - gS.x * (1. - r2)); }
 #endif
-          highp vec2 e = 1. / src; vec3 c = texture2D(t, vUv).rgb; float shp = gK.w;
+          highp vec2 e = 1. / src; vec4 c40 = texture2D(t, vUv); vec3 c = c40.rgb; float shp = gK.w; float ntE = 0.;   /* [nitido] ntE: quanto questo pixel è inchiostro o contorno (va nell'alfa per l'ingrandimento) */
 #ifdef SG_FXAA
           {   /* [vettore] FXAA (Lottes): nel profilo leggero la scena è senza multicampionamento e ingrandita, gli spigoli facevano la scaletta */
             vec3 cNW = texture2D(t, vUv + vec2(-1., -1.) * e).rgb, cNE = texture2D(t, vUv + vec2(1., -1.) * e).rgb, cSW = texture2D(t, vUv + vec2(-1., 1.) * e).rgb, cSE = texture2D(t, vUv + vec2(1., 1.) * e).rgb;
@@ -92273,7 +92298,11 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
             vec3 cA = .5 * (texture2D(t, vUv + dr * (1. / 3. - .5)).rgb + texture2D(t, vUv + dr * (2. / 3. - .5)).rgb);
             vec3 cB = cA * .5 + .25 * (texture2D(t, vUv - dr * .5).rgb + texture2D(t, vUv + dr * .5).rgb);
             float lB = dot(cB, LW); c = (lB < lMin || lB > lMax) ? cA : cB;
-            shp *= .12; }   /* [velo] era .35: a mezza risoluzione la nitidezza faceva il bordo chiaro attorno alle cose */   /* la nitidezza dopo l'antialiasing rifarebbe la scaletta: un filo solo */
+            shp *= .12;
+#ifdef SG_NTD
+            c = mix(c, c40.rgb, smoothstep(.665, .68, c40.a) * (1. - smoothstep(.835, .85, c40.a)));   /* [nitido] dentro le persone niente FXAA: gli occhi e la bocca (pochi px ad alto contrasto) li spalmava; la sagoma resta antialiasata (il pixel di fuori non è persona) */
+#endif
+            }   /* [velo] era .35: a mezza risoluzione la nitidezza faceva il bordo chiaro attorno alle cose */   /* la nitidezza dopo l'antialiasing rifarebbe la scaletta: un filo solo */
 #endif
 #ifdef SG_PFD
           highp float fd0 = fD(vUv); highp vec3 fp0 = fW(vUv, fd0);   /* [profondita2] la distanza e il punto nel mondo di questo pixel (una lettura) */
@@ -92732,7 +92761,7 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
             float aI = clamp(eDd + .5, 0., 1.) * clamp(ri - eDd + .5, 0., 1.), aB = clamp(eDd - ri + .5, 0., 1.) * clamp(rb - eDd + .5, 0., 1.) * nearP;
             { float eDav = smoothstep(.4, .9, fA.w - fd0); aB *= 1. - eDav; aI *= 1. - eDav * nearP; }   /* [arte] mai sopra chi copre il personaggio: un tronco, un palo a più di mezzo metro davanti a lui non prende il bollino né il suo contorno (si spezzavano in macchie bianche sospese) */
             c = mix(c, vec3(.949, .906, .812), aB);   /* il bollino */
-            c = mix(c, PV_INK, aI);   /* il contorno */   /* [fumetto] lo stesso inchiostro delle sagome del mondo */
+            c = mix(c, PV_INK, aI); ntE = max(ntE, aI);   /* il contorno */   /* [fumetto] lo stesso inchiostro delle sagome del mondo */
           }
 #endif
 #if defined(SG_LK) && defined(SG_STILE) && defined(SG_PFD)
@@ -92762,18 +92791,28 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
             c = mix(c, c * lkL.rgb / max(dot(lkL.rgb, L3), .05), tL * lkL.w);
             // (3) l'inchiostro e il bordo dalla profondità: d2 = la seconda differenza dell'inverso (su un piano zero a ogni distanza e pendenza)
             highp float i0 = 1. / fd0; float sil = 0., cre = 0., rimv = 0., r = lkI.x * s5 * mix(1., .55, lon), pa = 2. * fN.w / src.y;
+#ifdef SG_NTD
+            r *= lkI2.x;   /* [nitido] più sottile (in px dello schermo: ~3 px del telefono invece di 5) */
+            float nR1 = max(1., floor(r + .5)), nRd = max(1., floor((r + .5) * .7071)), nR2 = max(1., nR1 - 1.);   /* gli anelli: gli assi al bordo del raggio, le diagonali, gli assi un px dentro */
+#endif
             for (int j = 0; j < 6; j++) {
+#ifdef SG_NTD
+              vec2 dv = (j == 0 ? vec2(nR1, 0.) : j == 1 ? vec2(0., nR1) : j == 2 ? vec2(nRd, nRd) : j == 3 ? vec2(nRd, -nRd) : j == 4 ? vec2(nR2, 0.) : vec2(0., nR2)) * e;
+              float cv = clamp(r + .5 - length(dv * src), 0., 1.);   /* [nitido] la copertura: l'inchiostro finisce a r px dal bordo con una rampa di 1 px (non più tutto o niente: la scaletta si ammorbidisce e lo spessore varia con continuità) */
+#else
               vec2 du = (j == 0 || j == 4 ? vec2(1., 0.) : j == 1 || j == 5 ? vec2(0., 1.) : j == 2 ? vec2(.7071, .7071) : vec2(.7071, -.7071)) * (j > 3 ? r * .5 : r);
               vec2 dv = floor(abs(du) + .5) * sign(du) * e;   /* [ritocchi] lo scarto a pixel interi: le letture cadono sul centro del texel (la profondità è senza filtro), il contorno non striscia né sfarfalla quando la camera scorre di mezzo pixel */
+              const float cv = 1.;
+#endif
               highp float ip = 1. / fD(vUv + dv), im = 1. / fD(vUv - dv), d2 = (ip + im - 2. * i0) / i0;
               float ok = 1. - smoothstep(.008, .02, abs(d2));
-              float sj = smoothstep(.012, .045, d2);
+              float sj = smoothstep(.012, .045, d2) * cv;
 #ifdef SG_VEGI
               if (vg > .5 && sj > 0.) { float vn = floor(texture2D(t, ip > im ? vUv + dv : vUv - dv).a * 35. + .5); sj *= mix(1., PV_VEGINK, step(abs(vn - 33.), .5)); }   /* [ferrovia] una foglia davanti a un'altra foglia: niente scarabocchio nero */
 #endif
               sil = max(sil, sj);   /* il fondo accanto a una cosa più vicina: la sagoma, fuori dalla cosa */
-              cre = max(cre, smoothstep(.45, 1., abs((i0 - .5 * (ip + im)) / (i0 * pa * length(dv * src)))) * ok * (1. - vg * (1. - PV_VEGINK)));   /* lo spigolo (vivo o rientrante) */
-              rimv = max(rimv, smoothstep(.012, .045, -d2) * (.3 + .7 * max(0., dot(normalize(dv * src) * sign(im - ip), lkO.zw)))); }   /* il bordo della cosa davanti, più forte dal lato della luce */
+              cre = max(cre, smoothstep(.45, 1., abs((i0 - .5 * (ip + im)) / (i0 * pa * length(dv * src)))) * ok * (1. - vg * (1. - PV_VEGINK)) * cv);   /* lo spigolo (vivo o rientrante) */
+              rimv = max(rimv, smoothstep(.012, .045, -d2) * (.3 + .7 * max(0., dot(normalize(dv * src) * sign(im - ip), lkO.zw))) * cv); }   /* il bordo della cosa davanti, più forte dal lato della luce */
             float bold = 0.;
             for (int j = 0; j < 4; j++) {   /* l'inchiostro spesso attorno ai mezzi (la categoria data dal gioco, 5·1) */
               highp vec2 qb = vUv + vec2(j == 0 ? 1. : j == 1 ? -1. : 0., j == 2 ? 1. : j == 3 ? -1. : 0.) * e * floor(r * lkI.w + .5);   /* [ritocchi] a pixel interi: la categoria letta fra due texel (filtrata) cambiava a ogni mezzo pixel */
@@ -92791,7 +92830,7 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
             c = mix(c, vec3(.949, .906, .812), smoothstep(.74, .92, dot(c, L3)) * (1. - smoothstep(.25, .5, sat)) * lkC.y);
             // (6) l'inchiostro: sagome, spigoli, mezzi; lontano si fa aria; mai dentro il contorno delle persone (E)
             float ink = max(max(sil, cre * lkI.z), bold) * lkI.y * (1. - eZ) * (1. - lon * .45);
-            c = mix(c, mix(PV_INK, fH, lon * .55), clamp(ink, 0., 1.));
+            c = mix(c, mix(PV_INK, fH, lon * .55), clamp(ink, 0., 1.)); ntE = max(ntE, clamp(ink, 0., 1.));
           }
 #endif
           c = mix(c, vec3(.55, .02, .05), smoothstep(.18, .5, length(q * vec2(1., 1.2))) * fx.x * .75);
@@ -92800,7 +92839,7 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
           float asp = src.x / src.y, bw = max(0., (1. - (4. / 3.) / asp) * .5) * lb.y, b = step(vUv0.y, lb.x * .11) + step(1. - lb.x * .11, vUv0.y) + step(vUv0.x, bw) + step(1. - bw, vUv0.x);   // [ad] le bande sullo schermo vero: dritte
           c = mix(c, vec3(0.), clamp(b, 0., 1.)) * (1. - fx.z);
           c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;   // contro le bande degli 8 bit   // [ritocchi] fermo: il rumore che cambiava a ogni fotogramma faceva brulicare i bordi
-          gl_FragColor = vec4(c, 1.); }`,
+          gl_FragColor = vec4(c, 1. - ntA * (1. - ntE)); }`,
       depthTest: false, depthWrite: false, toneMapped: false });
     if (STILE.url) SGP.mat.extensions.derivatives = true;   // [fumetto] le fasce del lontano (fwidth) anche in WebGL1; senza ?stile il programma resta quello di prima
     SGP.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), SGP.mat));
@@ -92926,7 +92965,7 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
       const D = LKD.V[LKD.v], n = Math.min(1, SGT.lkN || 0), mix4 = (u, A, B) => u.value.set(A[0] + (B[0] - A[0]) * n, A[1] + (B[1] - A[1]) * n, A[2] + (B[2] - A[2]) * n, A[3] + (B[3] - A[3]) * n);
       if (!D) { U.lkX.value.x = 0; U.lkI.value.set(0, 0, 0, 0); U.lkH.value.x = 0; U.lkC.value.set(0, 0, 0, 0); U.lkA.value.set(0, 0, 0, 0); U.lkS.value.w = 0; U.lkL.value.w = 0; U.lkR.value.w = 0; LKD.o.px = null; }
       else {
-        U.lkI.value.fromArray(D.I); U.lkH.value.fromArray(D.H); U.lkH.value.z = D.H[2] * (1 - .6 * n); U.lkHc.value.fromArray(D.Hc); U.lkC.value.fromArray(D.C); U.lkA.value.fromArray(D.A);
+        U.lkI.value.fromArray(D.I); U.lkI2.value.x = NTD.ink; U.lkH.value.fromArray(D.H); U.lkH.value.z = D.H[2] * (1 - .6 * n); U.lkHc.value.fromArray(D.Hc); U.lkC.value.fromArray(D.C); U.lkA.value.fromArray(D.A);
         mix4(U.lkS, D.S[0], D.S[1]); mix4(U.lkL, D.L[0], D.L[1]); mix4(U.lkR, D.R[0], D.R[1]); { const X = D.X || [0, 0, 0, 0]; U.lkX.value.set(X[0] + (X[1] - X[0]) * n, 0, 0, 0); }
         const O = LKD.o, v = O.v || (O.v = new THREE.Vector3()), P = O.P || (O.P = new THREE.Vector3()), W = rt.width, H = rt.height;
         if (O.px !== null) { v.copy(P).project(camera); const dx = (v.x * .5 + .5) * W - O.sx, dy = (v.y * .5 + .5) * H - O.sy; if (Math.abs(dx) < W && Math.abs(dy) < H) { O.x += dx; O.y += dy; } }
@@ -92934,7 +92973,7 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
         const per = Math.max(1, D.H[1] * H / 540 * Math.SQRT2); O.x = ((O.x % per) + per) % per; O.y = ((O.y % per) + per) % per;
         U.lkO.value.set(O.x, O.y, .5, .866); } }
     if (STILE.url) { U.sV.value.fromArray(STILE.sV); U.sW.value.fromArray(STILE.sW); U.sF.value.fromArray(STILE.sF); U.sG.value.fromArray(STILE.sG);
-      const E = STILE.V.E; U.sE.value.set(STILE.e ? E.k : 0, E.ink, E.bol, E.trama); U.eT.value.set(E.sottile, E.corto, E.luce, E.fascia); U.eS.value.x = STILE.base ? STILE.base.DIR.muriSat : DIR.muriSat; { const cp = camera.position; U.eO.value.set(Math.floor(cp.x / 64) * 64, 0, Math.floor(cp.z / 64) * 64); }
+      const E = STILE.V.E; U.sE.value.set(STILE.e ? E.k : 0, E.ink * (NTD.on ? NTD.inkP : 1), E.bol, E.trama);   /* [nitido] il contorno delle persone più sottile */ U.eT.value.set(E.sottile, E.corto, E.luce, E.fascia); U.eS.value.x = STILE.base ? STILE.base.DIR.muriSat : DIR.muriSat; { const cp = camera.position; U.eO.value.set(Math.floor(cp.x / 64) * 64, 0, Math.floor(cp.z / 64) * 64); }
       if (((SGT.eTag = (SGT.eTag || 0) + 1) % 30) === 1) { if (STILE.e) stileTagga(); else if (SGT.eTagFatto) stileStacca(); } }   // [fumetto2] E: la manopola, l'origine del tratteggio; la categoria data dal gioco (ogni 30 fotogrammi i nuovi arrivati)   // [fumetto]   // [stile]   // [profondita2] il contrasto dentro i tetti (.7 è il passo di prima)
     if (PFD.on) {   // [profondita2] la profondità nel passo: la camera, il personaggio, le forze
       const F = PFD, ty = Math.tan(camera.fov * Math.PI / 360), m = camera.matrixWorld.elements, inK = p.indoor ? 0 : 1, f = ui.focus;
@@ -92954,6 +92993,7 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
       if (HD.foschia) U.fH.value.set(fc.r, fc.g, fc.b);   // [hd] il colore dell'aria era rimasto nel commento qui sopra: l'aria restava grigia (.8) a ogni ora
       if (NIT.on && PRO.look && NIT.acceso) { U.nA.value.x = 0; U.nA.value.w = 0; } }   // nel profilo pieno l'aria e la sagoma della profondità di prima lasciano il posto a queste
     if (STILE.url && STILE.e) { U.eD.value = eDist(rt.texture, rt.width, rt.height, rt.depthTexture); U.eMk.value = SGT.eMsk ? SGT.eMsk.rt.texture : null; }   // [fumetto2] E: la distanza dalle persone (il contorno vettoriale, il bollino)
+    U.ntA.value = NTD.on && UPS.rt ? 1 : 0;   // [nitido] l'alfa porta la maschera dell'inchiostro solo verso l'ingrandimento (sulla tela resta 1)
     renderer.setRenderTarget(UPS.rt || null); renderer.render(SGP.scene, SGP.cam);   // [hd] con l'ingrandimento il passo unico resta alla risoluzione interna
   }
 
