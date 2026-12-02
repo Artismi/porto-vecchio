@@ -24079,7 +24079,7 @@ if (typeof module !== 'undefined') module.exports = Arredo3D;
 <!-- [cotto] il mondo cotto nella build (strumenti/cuoci.js, lo chiama build.py): la mappa e la rete dei tetti già calcolate. Se il file
      manca o ha un'altra impronta dei sorgenti, o con ?cuoci=0, il gioco calcola come prima (src/cotto.js) -->
 <script>window.PV_IMPRONTA_MONDO = '9c61edb12b02c97d';</script>
-<script>window.PV_IMPRONTA_TASS = '85c594d8c37f779f';</script>   <!-- [tasselli] l'impronta della città a tasselli (build.py): tasselli/indice.json deve avere la stessa -->
+<script>window.PV_IMPRONTA_TASS = 'd05e81598442ed82';</script>   <!-- [tasselli] l'impronta della città a tasselli (build.py): tasselli/indice.json deve avere la stessa -->
 <!-- [dieta] il file cotto letto come testo (una richiesta sincrona), non come <script>: lo script di 24 MB restava in memoria per sempre
      (il sorgente in V8 e la copia nella cache delle risorse, ~70 MB). Le due stringhe (i punti in JSON, il blocco in base64) si leggono
      e il testo si butta. Se la richiesta non va (file://) si torna al <script> di prima -->
@@ -96267,7 +96267,19 @@ float tH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`
     // processori, mentre il menu resta vivo (KHR_parallel_shader_compile). Gli errori degli shader si vedono con ?debug
     renderer.debug.checkShaderErrors = /[?&]debug\b/.test(location.search);
     try { PSC = renderer.getContext().getExtension('KHR_parallel_shader_compile'); } catch (e) { PSC = null; }
-    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); try { (HD.regola ? sessionStorage : localStorage).setItem('pvLow', '1'); } catch (x) {}   /* [hd] il contesto perso vale per questa sessione, non per sempre */ console.warn('[grafica] contesto perso: ricarico in qualità ridotta'); let n = 0; try { n = +(sessionStorage.getItem('pvRic') || 0); sessionStorage.setItem('pvRic', n + 1); } catch (x) {} if (n < 1) setTimeout(() => location.reload(), 400); else { const d = document.createElement('div'); d.textContent = 'La grafica di questo dispositivo non regge il gioco: ricarica la pagina per riprovare.'; d.style.cssText = 'position:fixed;inset:auto 16px 40% 16px;padding:16px;background:#111c;color:#fff;font:16px sans-serif;text-align:center;z-index:99;border-radius:8px'; document.body.appendChild(d); } });   /* [unione10] */ /* [regge] una ricarica sola, non un giro di ricariche */
+    // [risveglio] Android, schermo spento e riacceso: il WebView può togliere il contesto. Prima: una ricarica sola per sessione (anche a
+    // pagina nascosta), alla seconda volta il gioco restava congelato. Ora: si aspetta che three.js lo ridia (webglcontextrestored: i
+    // bersagli si rifanno, i timer della scheda si azzerano) e solo se a pagina visibile non torna entro 4 s si ricarica, con il conto
+    // delle ricariche che si azzera dopo 60 s di gioco buono
+    const PERSO = { t: 0, tm: 0 };
+    const ricarica = () => { if (!PERSO.t) return; if (document.visibilityState === 'hidden') return; let n = 0; try { n = +(sessionStorage.getItem('pvRic') || 0); sessionStorage.setItem('pvRic', n + 1); } catch (x) {}
+      if (n < 3) location.reload(); else { const d = document.createElement('div'); d.textContent = 'La grafica di questo dispositivo non regge il gioco: ricarica la pagina per riprovare.'; d.style.cssText = 'position:fixed;inset:auto 16px 40% 16px;padding:16px;background:#111c;color:#fff;font:16px sans-serif;text-align:center;z-index:99;border-radius:8px'; document.body.appendChild(d); } };
+    const attendi = () => { clearTimeout(PERSO.tm); PERSO.tm = setTimeout(ricarica, 4000); };
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); PERSO.t = performance.now(); console.warn('[grafica] contesto perso: aspetto che torni'); if (document.visibilityState !== 'hidden') attendi(); });
+    document.addEventListener('visibilitychange', () => { if (PERSO.t && document.visibilityState !== 'hidden') attendi(); });
+    canvas.addEventListener('webglcontextrestored', () => { PERSO.t = 0; clearTimeout(PERSO.tm); console.warn('[grafica] contesto tornato');
+      try { UPS.q = null; UPS.ext = null; GPUT.ext = null; GPUT.gl = null; GPUT.pend = []; GPUT.open = null; HDR.firma = null; if (lastSize) resize(...lastSize); } catch (x) { console.warn('[grafica] dopo il ritorno', x); } });
+    setTimeout(() => { try { sessionStorage.removeItem('pvRic'); } catch (x) {} }, 60000);
     renderer.localClippingEnabled = true;   // [visuale3] il piano di taglio sui pezzi della casa fuori dalla fusione (solo mentre è tagliata)
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;   /* [plastica2] ombre morbide da plastico: le dure a punti di 4,5 cm facevano trine e scalini */
     scene = new THREE.Scene(); scene.background = new THREE.Color('#0d0b1a');
