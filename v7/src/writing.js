@@ -1875,7 +1875,7 @@ var Writing = (function () {
         const off = F.off[sd > 0 ? 0 : 1], q = sidePt(F.s, sd, off), gap = RAIL.gaps.find(gp => gp.side === sd && Math.abs(gp.s - F.s) < gp.w / 2 + .9);
         if (gap || (last && F.s - last.s > 2.5)) { pv = null; lw = null; }
         if (gap) { last = null; return; }
-        const b = gH(q.x, q.y) - .05; if (last) along += Math.hypot(q.x - last.q.x, q.y - last.q.y); last = { s: F.s, q };
+        const b = gH(q.x, q.y) - .05; if (last) { along += Math.hypot(q.x - last.q.x, q.y - last.q.y); if (G.barriera) G.barriera([last.q.x, last.q.y, q.x, q.y]); } last = { s: F.s, q };   // [verifica] la rete è anche una barriera del gioco (come i muretti): fencePush vedeva solo chi cammina, la BMX e i salti la scavalcavano; ora la urtano tutti, e i percorsi la girano
         const a = pp.length / 3; pp.push(q.x, b, q.y, q.x, b + FH, q.y); uv.push(along / 1.6, 0, along / 1.6, FH / 1.6);
         if (pv !== null) pi.push(pv, a, pv + 1, pv + 1, a, a + 1); pv = a;
         const ox = -Math.sin(q.ang) * sd, oz = Math.cos(q.ang) * sd, lean = (hr(F.s * 3.1 + sd) - .5) * .06;
