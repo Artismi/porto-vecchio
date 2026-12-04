@@ -324,7 +324,8 @@ var Posti = (function () {
   function inHours(h, hr) { if (!h) return true; const L = Array.isArray(h[0]) ? h : [h]; return L.some(([a, z]) => z > 24 ? (hr >= a || hr < z - 24) : (hr >= a && hr < z)); }
   function openAt(p, t) { if (!inHours(p.h, hourOf(t))) return false; if (p.giorni && !p.giorni.includes(weekday(t))) return false; return true; }
   // quanto è viva la zona (0..1.2): il borgo pieno, la Vittoria vuota e sorvegliata, il boom a metà, la marina la mattina
-  function density(p, t) { let d = DENS[p.zona] !== undefined ? DENS[p.zona] : .8; const hr = hourOf(t); if (p.zona === 'marina' && hr >= 5 && hr < 12) d = 1.2; if (p.zona === 'boom' && hr >= 17 && hr < 22) d = .7; return d * (TIPI[p.k] ? TIPI[p.k].dens : 1); }
+  // [verifica] il mercato chiama gente anche dove la zona è vuota: sulla spianata (densità .1) il Mercato della Rocca restava deserto
+  function density(p, t) { let d = DENS[p.zona] !== undefined ? DENS[p.zona] : .8; const hr = hourOf(t); if (p.zona === 'marina' && hr >= 5 && hr < 12) d = 1.2; if (p.zona === 'boom' && hr >= 17 && hr < 22) d = .7; if (p.k === 'mercato') d = Math.max(d, .8); return d * (TIPI[p.k] ? TIPI[p.k].dens : 1); }
 
   // ---------------- LA DISPOSIZIONE: primo piano, quinte, fondale ----------------
   // n persone attorno al posto, leggibili dalla camera: la riga corre lungo lo schermo (da sud-ovest a nord-est), mai lungo

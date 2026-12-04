@@ -1420,6 +1420,10 @@ var Sottosuolo = (function () {
     let t;
     if (k === 'piastrelle') t = canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#b8b0a0'; x.fillRect(0, 0, w, h); for (let j = 0; j < 16; j++) for (let i = 0; i < 5; i++) { const o = j % 2 ? 16 : 0; x.fillStyle = (i * 7 + j * 3) % 11 ? '#f1ebdc' : '#e4dcc8'; x.fillRect(i * 32 - o + 1, j * 8 + 1, 30, 6); } });
     else if (k === 'fascia') t = canvasTex(128, 64, (x, w, h) => { x.fillStyle = '#f1ebdc'; x.fillRect(0, 0, w, h); x.fillStyle = '#b8b0a0'; for (let i = 0; i < w; i += 16) x.fillRect(i, 0, 1, h); x.fillStyle = '#c8202a'; x.fillRect(0, 22, w, 20); x.fillStyle = '#7a1418'; x.fillRect(0, 42, w, 2); });
+    else if (k === 'conci') t = canvasTex(128, 64, (x, w, h) => { x.fillStyle = '#9c9282'; x.fillRect(0, 0, w, h);   // [verifica] il parapetto a conci di travertino: i giunti, i toni dei blocchi, lo sporco che sale dal piede
+      for (let j = 0; j < 2; j++) for (let i = -1; i < 3; i++) { const o = j % 2 ? 32 : 0, x0 = i * 64 + o + 1, y0 = j * 32 + 1, v = hash(i + 3, j, 11); x.fillStyle = v < .33 ? '#dcd2bc' : v < .66 ? '#d2c7af' : '#e2d9c5'; x.fillRect(x0, y0, 62, 30);
+        for (let q = 0; q < 14; q++) { x.fillStyle = q % 2 ? 'rgba(120,100,70,.22)' : 'rgba(255,250,235,.3)'; x.fillRect(x0 + hash(q, i + 5, j + 3) * 58, y0 + hash(q, j + 7, i + 9) * 28, 2 + hash(q, 1, i) * 5, 1); } }
+      const g = x.createLinearGradient(0, h * .55, 0, h); g.addColorStop(0, 'rgba(60,50,40,0)'); g.addColorStop(1, 'rgba(60,50,40,.35)'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
     else t = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#d6ccb6'; x.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) { x.fillStyle = i % 3 ? 'rgba(150,130,100,.18)' : 'rgba(255,250,235,.25)'; x.fillRect(hash(i, 1, 7) * w, hash(i, 2, 7) * h, 2 + hash(i, 3, 7) * 7, 1); } });   // il travertino
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return (C['__mt' + k] = t); }
   function signTexHD(name) { return canvasTex(512, 112, (x, w, h) => { x.fillStyle = '#1d2226'; x.fillRect(0, 0, w, h); x.fillStyle = '#f4efe2'; x.fillRect(4, 4, w - 8, h - 8); x.fillStyle = '#c8202a'; x.fillRect(10, 10, 92, 92); x.fillStyle = '#fff'; x.font = 'bold 78px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('M', 56, 60);
@@ -1435,13 +1439,16 @@ var Sottosuolo = (function () {
     const q = new THREE.Group(); q.name = 'metro_ingresso'; q.position.set(x, h0, z); q.rotation.y = Math.atan2(-uy, ux);   // la x del gruppo scende verso la banchina (ux, uy)
     const pozzo = new THREE.Group(); pozzo.name = 'metro_pozzo'; q.add(pozzo);
     const pT = metroTex('piastrelle'), fT = metroTex('fascia'), tT = metroTex('travertino');
-    const lit = (map, rx, ry, e) => { const t = map.clone(); t.needsUpdate = true; t.repeat.set(rx, ry); return new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, color: '#ffffff', roughness: .45, metalness: 0, emissive: '#fff4e0', emissiveIntensity: e === undefined ? .32 : e }); };
+    const lit = (map, rx, ry, e) => { const t = map.clone(); t.needsUpdate = true; t.repeat.set(rx, ry); return new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, color: '#ffffff', roughness: .45, metalness: 0, emissive: '#fff4e0', emissiveIntensity: e === undefined ? .22 : e }); };   // [verifica] era .32: al sole le piastrelle si bruciavano in un bianco piatto
     const pietra = mat('#d6ccb6', { roughness: .85 }), ciglio = mat('#34312e', { roughness: .7 }), ferro = mat('#2c3236', { metalness: .45, roughness: .5 }), rosso = mat('#b0262e', { roughness: .45, metalness: .2 });
     const sb = (w, h, d, m, px, py, pz) => bx(pozzo, w, h, d, m, px, py, pz);
     // i gradini (pieni fino al fondo: da qualunque parte li guardi dalla bocca, sotto non c'è vuoto) e il pianerottolo sotto la porta
     const stepM = new THREE.MeshStandardMaterial({ map: tT, emissiveMap: tT, color: '#ffffff', roughness: .8, emissive: '#fff4e0', emissiveIntensity: .18 });
     sb(.6, yM - .01 - BOT, 2 * HW, stepM, X0 - .3, (BOT + yM - .01) / 2, 0);
-    for (let i = 0; i < NS; i++) { const top = -(i + 1) * RISE, a0 = X0 + i * RUN; sb(RUN, top - BOT, 2 * HW, stepM, a0 + RUN / 2, (top + BOT) / 2, 0); sb(.05, .012, 2 * HW - .02, ciglio, a0 + RUN - .03, top + .006, 0); }
+    // [verifica] i gradini si leggevano come una rampa liscia (tutti dello stesso tono, il ciglio di 1 cm): ora il ciglio scuro di 8 cm e
+    // quattro fasce che si scuriscono scendendo (la luce del giorno che non arriva in fondo)
+    const fasce = [0, 1, 2, 3].map(f => new THREE.MeshStandardMaterial({ map: tT, emissiveMap: tT, color: ['#ffffff', '#ece6da', '#d8d0c2', '#c4bcae'][f], roughness: .8, emissive: '#fff4e0', emissiveIntensity: [.18, .15, .12, .1][f] }));
+    for (let i = 0; i < NS; i++) { const top = -(i + 1) * RISE, a0 = X0 + i * RUN; sb(RUN, top - BOT, 2 * HW, fasce[Math.min(3, (i * 4 / NS) | 0)], a0 + RUN / 2, (top + BOT) / 2, 0); sb(.08, .016, 2 * HW - .02, ciglio, a0 + RUN - .045, top + .008, 0); }
     // il fondo delle scale e il corridoio verso la banchina
     sb(XT - X1, .4, 2 * HW, stepM, (X1 + XT) / 2, -D - .2, 0);
     // le pareti di piastrelle (accese), il fondo del corridoio, l'architrave con la fascia rossa, la volta del corridoio
@@ -1464,8 +1471,16 @@ var Sottosuolo = (function () {
     { const m = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, 2 * HW), new THREE.MeshBasicMaterial({ colorWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set((X0 + X1) / 2, yM, 0); m.renderOrder = -.5; m.name = 'metro_bocca'; m.castShadow = m.receiveShadow = false; q.add(m); }
     // il parapetto di pietra (con la copertina) sui due fianchi e sul fondo, la ringhiera sopra; aperto dal lato del pianerottolo
     const HPar = .5, TPa = .2, ZP = HW + TPa / 2, XF = X1 + TPa / 2, LP = XF + TPa / 2 - X0;
-    for (const s of [-1, 1]) { bx(q, LP, HPar - yP, TPa, pietra, X0 + LP / 2, (HPar + yP) / 2, s * ZP); bx(q, LP + .04, .06, TPa + .08, pietra, X0 + LP / 2, HPar + .03, s * ZP); }
-    bx(q, TPa, HPar - yP, 2 * HW, pietra, XF, (HPar + yP) / 2, 0); bx(q, TPa + .08, .06, 2 * HW + .04, pietra, XF, HPar + .03, 0);
+    const conci = (l, h) => { const t = metroTex('conci').clone(); t.needsUpdate = true; t.repeat.set(l / 1.2, h / .6); return new THREE.MeshStandardMaterial({ map: t, color: '#ffffff', roughness: .85 }); };   // [verifica] un blocco ~60 × 30 cm
+    const cLat = conci(LP, HPar - yP), cFon = conci(2 * HW, HPar - yP);
+    for (const s of [-1, 1]) { bx(q, LP, HPar - yP, TPa, cLat, X0 + LP / 2, (HPar + yP) / 2, s * ZP); bx(q, LP + .04, .06, TPa + .08, pietra, X0 + LP / 2, HPar + .03, s * ZP); }
+    bx(q, TPa, HPar - yP, 2 * HW, cFon, XF, (HPar + yP) / 2, 0);
+    // [verifica] la soglia di travertino attorno al parapetto (la bocca posava sul selciato senza attacco) e la lastra davanti al portale
+    { const yS = yM - .025, tS = metroTex('conci').clone(); tS.needsUpdate = true; tS.repeat.set(4, 1); tS.offset.set(0, .5); const mS = new THREE.MeshStandardMaterial({ map: tS, color: '#9e958a', roughness: .85 }), hS = yS - yP, LS = XF + TPa / 2 + .3 - (X0 - 1.1);
+      for (const s of [-1, 1]) bx(q, LS, hS, .3, mS, (X0 - 1.1 + XF + TPa / 2 + .3) / 2, (yS + yP) / 2, s * (ZP + TPa / 2 + .15));
+      bx(q, .3, hS, 2 * (ZP + TPa / 2), mS, XF + TPa / 2 + .15, (yS + yP) / 2, 0); bx(q, 1.1, hS, 2 * (ZP + TPa / 2), mS, X0 - .55, (yS + yP) / 2, 0);
+      // la targa con la M sul fondo del parapetto, verso la strada
+      const tg = new THREE.Mesh(new THREE.PlaneGeometry(.34, .34), new THREE.MeshStandardMaterial({ map: cuboM(), emissiveMap: cuboM(), emissive: '#ffffff', emissiveIntensity: .35, roughness: .5 })); tg.position.set(XF + TPa / 2 + .006, (HPar + Math.max(yP, yS)) / 2, 0); tg.rotation.y = Math.PI / 2; tg.name = 'metro_targa'; q.add(tg); } bx(q, TPa + .08, .06, 2 * HW + .04, pietra, XF, HPar + .03, 0);
     const HR = 1.08, tp = HPar + .06, XR = X0 + .3;
     for (const s of [-1, 1]) { const n = 5; for (let k = 0; k <= n; k++) bx(q, .045, HR - tp, .045, ferro, XR + (XF - XR) * k / n, (HR + tp) / 2, s * ZP);
       for (let k = 0; k < n * 3; k++) bx(q, .018, HR - tp - .06, .018, ferro, XR + (XF - XR) * (k + .5) / (n * 3), (HR + tp) / 2 - .03, s * ZP);

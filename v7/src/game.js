@@ -374,6 +374,7 @@ var Game = (function () {
       const tx = tx0 + dx, ty = ty0 + dy, v = tileAt(tx, ty); if (!walkT(tx, ty)) continue;
       if (!wantRoad && v === T.VIA) continue;
       let ok = true; for (let j = -1; j <= 1 && ok; j++) for (let i = -1; i <= 1 && ok; i++) if (!walkT(tx + i, ty + j) || (!wantRoad && tileAt(tx + i, ty + j) === T.VIA) || NOV[clamp(ty + j, 0, GH - 1) * GW + clamp(tx + i, 0, GW - 1)]) ok = false;   // [pedonale] mai sui gradini né nelle zone pedonali
+      if (ok && !walkM(tx * TS + TS / 2, ty * TS + TS / 2)) ok = false;   // [verifica] non sopra un muretto o una ringhiera (la casella è buona, il muro sottile no: la Vespa di Gino al bar nasceva sul muretto)
       if (ok && kind && MONDO_FIX && mezzoQui(st, tx * TS + TS / 2, ty * TS + TS / 2, ang || 0, kind, .3, self)) ok = false;
       if (ok) return { x: tx * TS + TS / 2, y: ty * TS + TS / 2 };
     }
