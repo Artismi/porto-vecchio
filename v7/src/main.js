@@ -815,7 +815,10 @@
     $('screen').querySelectorAll('[data-pt]').forEach(s => { const n = G.byId(st, s.dataset.pt); s.replaceWith(portrait(Object.assign({}, n.look, { dead: n.dead }))); });
     $('again').onclick = restart;
   }
-  function restart() { showHud(true); $('bubbles').style.visibility = ''; st = G.create((Math.random() * 1e9) | 0); ui.over = false; ui.letterbox = false; R.snap(st); $('screen').innerHTML = ''; $('screen').style.pointerEvents = 'none'; cv.focus(); }
+  // [risveglio2] restart() lo chiama anche unico_salva all'avvio, per rifare la partita salvata: se si è ancora nel caricamento, la schermata
+  // («Tocca per entrare») e l'HUD restano come sono (li toglie start()). Prima la schermata spariva e il gioco restava in intro per sempre:
+  // la camera ferma sul tetto (il «soffitto arancione»), niente comandi, a ogni avvio con una partita salvata
+  function restart() { const intro = ui.intro; if (!intro) showHud(true); $('bubbles').style.visibility = ''; st = G.create((Math.random() * 1e9) | 0); ui.over = false; ui.letterbox = intro; R.snap(st); if (!intro) { $('screen').innerHTML = ''; $('screen').style.pointerEvents = 'none'; cv.focus(); } }
 
   // ---------- Minimappa ----------
   let miniBase = null;

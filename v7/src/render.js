@@ -18830,11 +18830,22 @@ float tH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`
     // bersagli si rifanno, i timer della scheda si azzerano) e solo se a pagina visibile non torna entro 4 s si ricarica, con il conto
     // delle ricariche che si azzera dopo 60 s di gioco buono
     const PERSO = { t: 0, tm: 0 };
-    const ricarica = () => { if (!PERSO.t) return; if (document.visibilityState === 'hidden') return; let n = 0; try { n = +(sessionStorage.getItem('pvRic') || 0); sessionStorage.setItem('pvRic', n + 1); } catch (x) {}
+    const ricarica = forza => { if (!PERSO.t && forza !== true) return; if (document.visibilityState === 'hidden') return; let n = 0; try { n = +(sessionStorage.getItem('pvRic') || 0); sessionStorage.setItem('pvRic', n + 1); } catch (x) {}
       if (n < 3) location.reload(); else { const d = document.createElement('div'); d.textContent = 'La grafica di questo dispositivo non regge il gioco: ricarica la pagina per riprovare.'; d.style.cssText = 'position:fixed;inset:auto 16px 40% 16px;padding:16px;background:#111c;color:#fff;font:16px sans-serif;text-align:center;z-index:99;border-radius:8px'; document.body.appendChild(d); } };
     const attendi = () => { clearTimeout(PERSO.tm); PERSO.tm = setTimeout(ricarica, 4000); };
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); PERSO.t = performance.now(); console.warn('[grafica] contesto perso: aspetto che torni'); if (document.visibilityState !== 'hidden') attendi(); });
     document.addEventListener('visibilitychange', () => { if (PERSO.t && document.visibilityState !== 'hidden') attendi(); });
+    // [risveglio2] il contesto torna, ma molte tessiture (il selciato, le tele svuotate dopo il caricamento, i tasselli) e i vertici liberati
+    // non hanno più i dati da ricaricare: il mondo tornava a pezzi (suolo nero, facciate sbagliate). A pagina visibile si salva la partita
+    // (unico_salva) e si ricarica: la città si rifà intera e si riparte da dove eri. Nascosta, si aspetta che torni visibile
+    const salvaOra = () => { const st0 = window.__pv && window.__pv.st, S = typeof Salva !== 'undefined' && Salva.ON && Salva.salva ? Salva : null;
+      try { return S && st0 && !(window.__pv.ui && window.__pv.ui.intro) ? S.salva(st0, { subito: true }).then(() => 'salvata', e => 'errore ' + e) : null; } catch (e) { return null; } };
+    canvas.addEventListener('webglcontextlost', () => { if (!PERSO.sv) PERSO.sv = salvaOra(); });   // a contesto perso i fotogrammi sono vuoti: il salvataggio a fette ha il tempo
+    const rifai = () => { if (!PERSO.rifai || document.visibilityState === 'hidden') return; PERSO.rifai = false;
+      const t0 = performance.now(), sv = PERSO.sv || salvaOra(); PERSO.sv = null;
+      Promise.race([sv, new Promise(r => setTimeout(() => r('tempo scaduto'), 15000))]).then(r => { console.warn('[grafica] ricarico per rifare la città; partita: ' + (r || 'nessun salvataggio') + ' in ' + Math.round(performance.now() - t0) + ' ms'); ricarica(true); }); };
+    document.addEventListener('visibilitychange', rifai);
+    canvas.addEventListener('webglcontextrestored', () => { if (!/[?&]norifai\b/.test(location.search)) { PERSO.rifai = true; rifai(); } });
     canvas.addEventListener('webglcontextrestored', () => { PERSO.t = 0; clearTimeout(PERSO.tm); console.warn('[grafica] contesto tornato');
       try { UPS.q = null; UPS.ext = null; GPUT.ext = null; GPUT.gl = null; GPUT.pend = []; GPUT.open = null; HDR.firma = null; if (lastSize) resize(...lastSize); } catch (x) { console.warn('[grafica] dopo il ritorno', x); } });
     setTimeout(() => { try { sessionStorage.removeItem('pvRic'); } catch (x) {} }, 60000);
