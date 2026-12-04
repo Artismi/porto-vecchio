@@ -24077,8 +24077,8 @@ if (typeof module !== 'undefined') module.exports = Arredo3D;
 <script>window.PV_NUOVA = (function () { try { const q = location.search; if (/[?&]vecchia/.test(q)) return false; return true; } catch (e) { return true; } })();</script>
 <!-- [cotto] il mondo cotto nella build (strumenti/cuoci.js, lo chiama build.py): la mappa e la rete dei tetti già calcolate. Se il file
      manca o ha un'altra impronta dei sorgenti, o con ?cuoci=0, il gioco calcola come prima (src/cotto.js) -->
-<script>window.PV_IMPRONTA_MONDO = 'ce8b371226556494';</script>
-<script>window.PV_IMPRONTA_TASS = '0134c37d7586907e';</script>   <!-- [tasselli] l'impronta della città a tasselli (build.py): tasselli/indice.json deve avere la stessa -->
+<script>window.PV_IMPRONTA_MONDO = '6eed202172d6f9f0';</script>
+<script>window.PV_IMPRONTA_TASS = 'f035ebb810aa6312';</script>   <!-- [tasselli] l'impronta della città a tasselli (build.py): tasselli/indice.json deve avere la stessa -->
 <!-- [dieta] il file cotto letto come testo (una richiesta sincrona), non come <script>: lo script di 24 MB restava in memoria per sempre
      (il sorgente in V8 e la copia nella cache delle risorse, ~70 MB). Le due stringhe (i punti in JSON, il blocco in base64) si leggono
      e il testo si butta. Se la richiesta non va (file://) si torna al <script> di prima -->
@@ -37183,8 +37183,14 @@ var Game = (function () {
     o.x = x; o.y = y; return hit;
   }
   // [controlli8] il cerchio (raggio r) sta in (x, y) senza toccare caselle piene, barriere, cigli?
+  // [verifica] I TRONCHI: gli alberi dei viali, delle piazze e dei giardini (render.js, alberiCitta35 e leafyTree) stanno su caselle
+  // camminabili; il personaggio ci passava attraverso e la chioma tagliata dal retino lo mostrava dentro l'albero. Il tronco ora si urta
+  // (solo il giocatore: i percorsi della gente restano quelli della griglia). [x, y, raggio]
+  const TRONCHI = new Map(), TRONCHI_K = new Set();
+  function tronchi(L) { (L || []).forEach(t => { const x = t.x, y = t.z !== undefined ? t.z : t.y, c = Math.floor(y / TS) * GW + Math.floor(x / TS), k = Math.round(x * 10) + ',' + Math.round(y * 10); if (!(x >= 0) || !(y >= 0) || TRONCHI_K.has(k)) return; TRONCHI_K.add(k); (TRONCHI.get(c) || TRONCHI.set(c, []).get(c)).push([x, y, t.big ? .32 : .22]); }); }
   function posto8(x, y, r, swim) {
     if (!(swim ? (walkM(x, y) || seaM(x, y)) : walkM(x, y))) return false;
+    if (TRONCHI.size) for (let cy = Math.floor(y / TS) - 1; cy <= Math.floor(y / TS) + 1; cy++) for (let cx = Math.floor(x / TS) - 1; cx <= Math.floor(x / TS) + 1; cx++) { const L = TRONCHI.get(cy * GW + cx); if (L) for (let i = 0; i < L.length; i++) if (Math.hypot(x - L[i][0], y - L[i][1]) < r + L[i][2]) return false; }   // [verifica] il tronco degli alberi di città
     for (let ty = Math.floor((y - r) / TS); ty <= Math.floor((y + r) / TS); ty++) for (let tx = Math.floor((x - r) / TS); tx <= Math.floor((x + r) / TS); tx++) { if (walkT(tx, ty) || (swim && seaT(tx, ty))) continue;
       if (Math.hypot(x - clamp(x, tx * TS, tx * TS + TS), y - clamp(y, ty * TS, ty * TS + TS)) < r - 1e-4) return false; }
     const L = BAR.length ? BCELL.get(Math.floor(y / TS) * GW + Math.floor(x / TS)) : null, RB = r + BR * .5;
@@ -38932,7 +38938,7 @@ var Game = (function () {
 
   return {
     TS, GW, GH, WW, WH, T, OX, MAP, BUILDINGS, propHit, glassFront, npcThrow, PLACES, LABEL, NEG, SEV, JOBS, WEAPONS, VK, PICKUP_LABEL, DEBT, START_T, END_T, PLAYER_NAME,
-    PORTA_CAMMINO, tileAt, walkT, walkM, driveM, novAt, NOV, taglia, muroM, barriera, quotaScala, quotaSuolo, SUP, FIX_SUOLO2, BLK, LINK, tryMove, seaM, boatM, bIndex, create, step, act, bmx, jumpHold, fire, reload, switchWeapon, context, talk, talkChoice, jobTarget, knowers, reputation, opinions, hostile, pickupVisible,
+    PORTA_CAMMINO, tileAt, walkT, walkM, driveM, novAt, NOV, taglia, muroM, barriera, tronchi, quotaScala, quotaSuolo, SUP, FIX_SUOLO2, BLK, LINK, tryMove, seaM, boatM, bIndex, create, step, act, bmx, jumpHold, fire, reload, switchWeapon, context, talk, talkChoice, jobTarget, knowers, reputation, opinions, hostile, pickupVisible,
     attitude, opSpingi, cervello, CATENA, RANGHI, CERVELLI, enterBuilding, exitBuilding, DOOR_OF, DOORS_AT, doorFront, actionKey, SHOP_T, INT, wanted: wantedLevel, wantedLevel, priceFor, clockStr, hour, day, dayName, isNight, nameOf, byId, fresh, weight, visionRange, canSee, nearestNpc, nearestVehicle,
     verbPast, youVerb, rumorText, tono, worstAboutPlayer, hoursLeft, findPath, vehicleName,
     GUIDA2, SCIVOLA, pilota, pathR, isTheft, bmxTrick, BT, sblocca, vehicleFree,   // [guida2]
@@ -75018,8 +75024,8 @@ var Pavimenti = (function () {
       vec2 q = lungo ? vec2(s, v + hw) : p, ux = lungo ? du : vec2(1., 0.), uy = vec2(-ux.y, ux.x);   // [strade] fuori dalla via le file seguono gli assi della piazza e delle case (prima: ruotate di 55-100 gradi, di sbieco)
       vec3 col = base; float jt = 0., bv = 0., jw = .012; vec2 tq = vec2(0.); float tone = 1., mean = 1.;
       if (fam < 1.5 || (fam > 1.5 && fam < 2.5) || (fam > 4.5 && fam < 5.5) || fam > 8.5) {   // pietre a file: basoli, travertino, banchina, lastre
-        float rw = fam < 1.5 ? .52 : fam < 2.5 ? .9 : fam < 5.5 ? 1.2 : .5, l0 = fam < 1.5 ? .6 : fam < 2.5 ? 1.1 : fam < 5.5 ? 1.6 : .45, l1 = fam < 1.5 ? 1.05 : fam < 2.5 ? 1.8 : fam < 5.5 ? 2.6 : .8;
-        float bev = fam < 1.5 ? .06 : fam < 2.5 ? .035 : fam < 5.5 ? .07 : .025, wob = fam < 1.5 ? .05 : .012;
+        float rw = fam < 1.5 ? .52 : fam < 2.5 ? .62 : fam < 5.5 ? .58 : .5, l0 = fam < 1.5 ? .6 : fam < 2.5 ? .75 : fam < 5.5 ? .85 : .45, l1 = fam < 1.5 ? 1.05 : fam < 2.5 ? 1.25 : fam < 5.5 ? 1.45 : .8;   // [verifica] travertino e banchina alla misura delle pietre vere (conci di porto da 60 × 85–145 cm, lastre da 62 × 75–125): erano 1,2 × 1,6–2,6 m (col calmo fino a 3,1 m), piastrelloni da capannone
+        float bev = fam < 1.5 ? .06 : fam < 2.5 ? .03 : fam < 5.5 ? .045 : .025, wob = fam < 1.5 ? .05 : .012;
         #ifdef PV_CALMO
         rw *= 1.25; l0 *= 1.2; l1 *= 1.2; bev *= 1.15; wob *= .8;   // [coerenza] la stessa pietra un quarto più grande (basoli da 65 cm, travertino da 1,1 m): meno righe, stesso carattere
         #endif
@@ -75124,7 +75130,7 @@ var Pavimenti = (function () {
         float pt = pvN(p * .37) * .6 + pvN(p * 1.3) * .4,
         #endif
               mid = 1. - smoothstep(.04, .1, mpp), gr = step(.9, pvH(floor(p * 24.) + 7.)) - step(pvH(floor(p * 24.) + 3.), .07);   // gli inerti grossi (4 cm): chiari e scuri, leggibili allo zoom del gioco
-        tone = .92 + (pt - .5) * .15 + gr * .08 * mid * (1. - rsK) + (pvN(p * 4.7) - .5) * .08 * mid * (1. - .6 * rsK);   // le chiazze, gli inerti grossi, la grana media: a 5 cm per pixel l'asfalto ha una pelle
+        tone = .92 + (pt - .5) * .22 + gr * .11 * mid * (1. - rsK) + (pvN(p * 4.7) - .5) * .12 * mid * (1. - .6 * rsK);   // [verifica] un terzo più marcate: nell'ombra viola del fumetto l'asfalto restava una tinta piatta con sopra solo il tratteggio   // le chiazze, gli inerti grossi, la grana media: a 5 cm per pixel l'asfalto ha una pelle
         #ifndef PV_LITE
         float g1 = pvN(p * 38.), sp = step(.94, pvH(floor(p * 85.))), ag = pvN(p * 9.) * .6 + pvN(p * 17.) * .4;
         tone += (ag - .5) * .14 * lod * (1. - .6 * rsK) + ((g1 - .5) * .12 + sp * .22) * fin * (1. - rsK);
@@ -85681,6 +85687,7 @@ ${PRATO_PAL}
     if (window.__dbg35) window.__alb4 = TREES35;   // [verde4] per le sonde
     if (window.__dbg35 && CH) console.log('[dbg] chiarezza alberi', TREES35.length, 'saltati davanti ai fronti', JSON.stringify(scart), 'restano davanti', JSON.stringify(CH.misura(FR, TREES35)));
     if (window.__dbg35) { const k = {}; TREES35.forEach(t => { const q = t.kind + (t.sp ? ':' + t.sp : ''); k[q] = (k[q] || 0) + 1; }); console.log('[dbg] verde4 alberi', JSON.stringify(k), 'giardini', ALB4.length, 'strade alberate', (M.roads || []).filter(rd => rd.alberi).map(rd => rd.name + ':' + rd.alberi + ':' + rd.pts.length).join(' ')); }
+    if (G.tronchi) G.tronchi(TREES35);   // [verifica] il tronco si urta
     return TREES35;
   }
   // [verde4] un albero di città istanziato: la specie del posto, la sua scala, l'ombra morbida sotto la chioma
@@ -89018,7 +89025,7 @@ ${PRATO_PAL}
   }
   // [verde4] l'albero delle piazze e dei giardini: non più un tiglio spoglio con la palla marrone fatto di pezzi (una mesh fusa per
   // albero), ma un leccio istanziato coi blocchi di terreno (ALB4, verdeCitta35)
-  function leafyTree(x, z, r, big) { r(); ALB4.push({ x, z, kind: 'giardino', big: !!big, s: .92 + r() * .16 }); return null; }
+  function leafyTree(x, z, r, big) { r(); ALB4.push({ x, z, kind: 'giardino', big: !!big, s: .92 + r() * .16 }); if (G.tronchi) G.tronchi([ALB4[ALB4.length - 1]]); return null; }
 
   function cypress(x, z, r) { DZ.hint = 'static'; const g = G0(); add(g, cyl(.15, .2, 1, 6, sm('#5a4a3a')), 0, .5, 0); const c = add(g, new THREE.Mesh(new THREE.ConeGeometry(.9, 7 + r() * 2, 7), sl('#1f4028')), 0, 4.5, 0); c.scale.set(1, 1, 1); return place(g, x, z); }
   function bush(x, z, r, flower) { DZ.hint = 'plant'; const g = G0(); for (let k = 0; k < 4; k++) add(g, new THREE.Mesh(new THREE.IcosahedronGeometry(.5 + r() * .3, 0), k === 3 && flower ? sl(flower) : pick(r, [PM.leaf(), PM.leaf2(), PM.leaf3()])), (r() - .5) * 1, .4 + r() * .4, (r() - .5) * 1); if (flower) for (let k = 0; k < 8; k++) add(g, box(.14, .14, .14, sl(flower)), (r() - .5) * 1.3, .5 + r() * .6, (r() - .5) * 1.3); return place(g, x, z); }
@@ -91724,7 +91731,7 @@ ${PRATO_PAL}
       // sagome, il filo di luce davanti, i piani per categoria), le persone col contorno vettoriale e il personaggio col bollino di carta.
       // La manopola: STILE.V.E.k (0 = A, .55 la scelta, 1 = verso la prima versione); ink/bol: spessori in px a 1080 righe
       E: { DIR: { muriSat: .8 }, PRO: {}, PFD: { linea: 1.8, lineaSoglia: .032, lineaPersiste: 3, lineaLontano: 150, filoSottile: .6, muriK: .9 }, CAT: { lineaPersone: 0 }, mom: {},   /* [fumetto2] muriSat .8, muriK .9 (rifinitura costruito): con .44/.7 tutto quello che non è suolo né tetto arrivava a 44% di colore e col valore schiacciato verso .68 (ombrelloni e tende beige-oliva, i gradini di valore fra le cose stretti). muriK sta in PFD: con la profondità accesa DIR.muriK viene da lì */
-        u10: [0, 0, 1, 0] /* [fumetto] le tre fasce col bordo a fwidth anche negli Standard (passo 1) */, sV: [0, 0, 0, 1], sW: [0, 0, 0, 0], sF: [1, 0, 0, 0], sG: [40, 30, 0, 30], k: .55, ink: 2.6, bol: 2.6, trama: 1,
+        u10: [0, 0, 1, 0] /* [fumetto] le tre fasce col bordo a fwidth anche negli Standard (passo 1) */, sV: [0, 0, 0, 1], sW: [0, 0, 0, 0], sF: [1, 0, 0, 0], sG: [40, 30, 0, 30], k: .55, ink: 2.6, bol: 1.8, trama: 1,
         sottile: 6, corto: 8, luce: 0, fascia: 1 } } };   // [fumetto2] sF.z 0: l'anello di D2 a 2 px (letture a scatto) faceva l'inchiostro doppio e a gradini; sottile/corto: px@1080 sotto i quali niente inchiostro; luce: il filo di luce davanti (spento: faceva l'alone chiaro dentro l'inchiostro); fascia: la fascia scura dietro
   // [fumetto2] la tavolozza unica in Oklab (L, a, b) e le famiglie (somma: N 1, C 2, F 4, V 8, M 16): _immagini/fumetto2/progetto/tavolozza.py
   const E_INK = (() => { const H = [['#F2E7CF', 31], ['#D2C2A6', 3], ['#A89C92', 1], ['#7C7186', 1], ['#3D3548', 17], ['#16121B', 31], ['#F0BE8C', 2], ['#DC9A34', 2], ['#C25B36', 2], ['#6F2B2E', 18],
@@ -92766,8 +92773,8 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
             highp vec2 uw = an.y > max(an.x, an.z) ? pw.xz : (an.x > an.z ? pw.zy : pw.xy);
             float ang = kc < 1.5 ? .5236 : kc < 2.5 ? 1.1868 : kc < 3.5 ? -.6981 : .7854, wob = sin(uw.x * 1.7 + 3.1) * sin(uw.y * 1.3 + 7.7) * .06;
             highp float x1 = dot(uw, vec2(cos(ang), sin(ang))) / .12 + wob, x2 = dot(uw, vec2(-sin(ang), cos(ang))) / .12 + wob;
-            float r1 = eRig(x1, s5), r2 = eRig(x2, s5), Yv = dot(c, vec3(.2126, .7152, .0722)), sopra = (kc < 1.5 || (kc > 2.5 && kc < 3.5)) ? .7 : .55;
-            c *= 1. - (r1 * smoothstep(sopra, sopra - .2, Yv) * (.22 + .3 * smoothstep(.5, .3, Yv)) + r2 * smoothstep(.32, .18, Yv) * .3) * vivo * k * sE.w;
+            float r1 = eRig(x1, s5), r2 = eRig(x2, s5), Yv = dot(c, vec3(.2126, .7152, .0722)), sopra = kc < 1.5 ? .48 : (kc > 2.5 && kc < 3.5) ? .7 : .55, kS = kc < 1.5 ? .3 : 1.;   /* [verifica] sul suolo il tratteggio solo nelle ombre vere e a metà forza: sopra i sampietrini, le piastrelle e le lastre (che hanno già il loro disegno) faceva una seconda trama incrociata a 12 cm, rumorosa */
+            c *= 1. - (r1 * smoothstep(sopra, sopra - .2, Yv) * (.22 + .3 * smoothstep(.5, .3, Yv)) + r2 * smoothstep(.32, .18, Yv) * .3) * vivo * k * sE.w * kS;
             // (4) la separazione: dietro una sagoma (un vicino più vicino a 1,5 o 3,5 px) la fascia scura; davanti (un vicino più lontano a 1,5 px) il filo di luce
             float bd = 0., rm = 0.;
             for (int i = 0; i < 4; i++) { vec2 dv = vec2(i == 0 ? 1. : i == 1 ? -1. : 0., i == 2 ? 1. : i == 3 ? -1. : 0.) * e * s5;
@@ -92782,7 +92789,7 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
             float nearP = texture2D(eD, vUv).g;   /* il bollino solo attorno al personaggio (il bordo più vicino è il suo: eDist), non a chi gli sta accanto */
             float aI = clamp(eDd + .5, 0., 1.) * clamp(ri - eDd + .5, 0., 1.), aB = clamp(eDd - ri + .5, 0., 1.) * clamp(rb - eDd + .5, 0., 1.) * nearP;
             { float eDav = smoothstep(.4, .9, fA.w - fd0); aB *= 1. - eDav; aI *= 1. - eDav * nearP; }   /* [arte] mai sopra chi copre il personaggio: un tronco, un palo a più di mezzo metro davanti a lui non prende il bollino né il suo contorno (si spezzavano in macchie bianche sospese) */
-            c = mix(c, vec3(.949, .906, .812), aB);   /* il bollino */
+            c = mix(c, vec3(.949, .906, .812), aB * .5);   /* il bollino */   /* [verifica] a metà: pieno, sopra la testa vista dall'alto e contro l'asfalto scuro, sembrava un alone bianco */
             c = mix(c, PV_INK, aI); ntE = max(ntE, aI);   /* il contorno */   /* [fumetto] lo stesso inchiostro delle sagome del mondo */
           }
 #endif

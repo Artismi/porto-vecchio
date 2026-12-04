@@ -2130,8 +2130,14 @@ var Game = (function () {
     o.x = x; o.y = y; return hit;
   }
   // [controlli8] il cerchio (raggio r) sta in (x, y) senza toccare caselle piene, barriere, cigli?
+  // [verifica] I TRONCHI: gli alberi dei viali, delle piazze e dei giardini (render.js, alberiCitta35 e leafyTree) stanno su caselle
+  // camminabili; il personaggio ci passava attraverso e la chioma tagliata dal retino lo mostrava dentro l'albero. Il tronco ora si urta
+  // (solo il giocatore: i percorsi della gente restano quelli della griglia). [x, y, raggio]
+  const TRONCHI = new Map(), TRONCHI_K = new Set();
+  function tronchi(L) { (L || []).forEach(t => { const x = t.x, y = t.z !== undefined ? t.z : t.y, c = Math.floor(y / TS) * GW + Math.floor(x / TS), k = Math.round(x * 10) + ',' + Math.round(y * 10); if (!(x >= 0) || !(y >= 0) || TRONCHI_K.has(k)) return; TRONCHI_K.add(k); (TRONCHI.get(c) || TRONCHI.set(c, []).get(c)).push([x, y, t.big ? .32 : .22]); }); }
   function posto8(x, y, r, swim) {
     if (!(swim ? (walkM(x, y) || seaM(x, y)) : walkM(x, y))) return false;
+    if (TRONCHI.size) for (let cy = Math.floor(y / TS) - 1; cy <= Math.floor(y / TS) + 1; cy++) for (let cx = Math.floor(x / TS) - 1; cx <= Math.floor(x / TS) + 1; cx++) { const L = TRONCHI.get(cy * GW + cx); if (L) for (let i = 0; i < L.length; i++) if (Math.hypot(x - L[i][0], y - L[i][1]) < r + L[i][2]) return false; }   // [verifica] il tronco degli alberi di città
     for (let ty = Math.floor((y - r) / TS); ty <= Math.floor((y + r) / TS); ty++) for (let tx = Math.floor((x - r) / TS); tx <= Math.floor((x + r) / TS); tx++) { if (walkT(tx, ty) || (swim && seaT(tx, ty))) continue;
       if (Math.hypot(x - clamp(x, tx * TS, tx * TS + TS), y - clamp(y, ty * TS, ty * TS + TS)) < r - 1e-4) return false; }
     const L = BAR.length ? BCELL.get(Math.floor(y / TS) * GW + Math.floor(x / TS)) : null, RB = r + BR * .5;
@@ -3879,7 +3885,7 @@ var Game = (function () {
 
   return {
     TS, GW, GH, WW, WH, T, OX, MAP, BUILDINGS, propHit, glassFront, npcThrow, PLACES, LABEL, NEG, SEV, JOBS, WEAPONS, VK, PICKUP_LABEL, DEBT, START_T, END_T, PLAYER_NAME,
-    PORTA_CAMMINO, tileAt, walkT, walkM, driveM, novAt, NOV, taglia, muroM, barriera, quotaScala, quotaSuolo, SUP, FIX_SUOLO2, BLK, LINK, tryMove, seaM, boatM, bIndex, create, step, act, bmx, jumpHold, fire, reload, switchWeapon, context, talk, talkChoice, jobTarget, knowers, reputation, opinions, hostile, pickupVisible,
+    PORTA_CAMMINO, tileAt, walkT, walkM, driveM, novAt, NOV, taglia, muroM, barriera, tronchi, quotaScala, quotaSuolo, SUP, FIX_SUOLO2, BLK, LINK, tryMove, seaM, boatM, bIndex, create, step, act, bmx, jumpHold, fire, reload, switchWeapon, context, talk, talkChoice, jobTarget, knowers, reputation, opinions, hostile, pickupVisible,
     attitude, opSpingi, cervello, CATENA, RANGHI, CERVELLI, enterBuilding, exitBuilding, DOOR_OF, DOORS_AT, doorFront, actionKey, SHOP_T, INT, wanted: wantedLevel, wantedLevel, priceFor, clockStr, hour, day, dayName, isNight, nameOf, byId, fresh, weight, visionRange, canSee, nearestNpc, nearestVehicle,
     verbPast, youVerb, rumorText, tono, worstAboutPlayer, hoursLeft, findPath, vehicleName,
     GUIDA2, SCIVOLA, pilota, pathR, isTheft, bmxTrick, BT, sblocca, vehicleFree,   // [guida2]

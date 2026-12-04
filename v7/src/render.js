@@ -8222,6 +8222,7 @@ ${PRATO_PAL}
     if (window.__dbg35) window.__alb4 = TREES35;   // [verde4] per le sonde
     if (window.__dbg35 && CH) console.log('[dbg] chiarezza alberi', TREES35.length, 'saltati davanti ai fronti', JSON.stringify(scart), 'restano davanti', JSON.stringify(CH.misura(FR, TREES35)));
     if (window.__dbg35) { const k = {}; TREES35.forEach(t => { const q = t.kind + (t.sp ? ':' + t.sp : ''); k[q] = (k[q] || 0) + 1; }); console.log('[dbg] verde4 alberi', JSON.stringify(k), 'giardini', ALB4.length, 'strade alberate', (M.roads || []).filter(rd => rd.alberi).map(rd => rd.name + ':' + rd.alberi + ':' + rd.pts.length).join(' ')); }
+    if (G.tronchi) G.tronchi(TREES35);   // [verifica] il tronco si urta
     return TREES35;
   }
   // [verde4] un albero di città istanziato: la specie del posto, la sua scala, l'ombra morbida sotto la chioma
@@ -11559,7 +11560,7 @@ ${PRATO_PAL}
   }
   // [verde4] l'albero delle piazze e dei giardini: non più un tiglio spoglio con la palla marrone fatto di pezzi (una mesh fusa per
   // albero), ma un leccio istanziato coi blocchi di terreno (ALB4, verdeCitta35)
-  function leafyTree(x, z, r, big) { r(); ALB4.push({ x, z, kind: 'giardino', big: !!big, s: .92 + r() * .16 }); return null; }
+  function leafyTree(x, z, r, big) { r(); ALB4.push({ x, z, kind: 'giardino', big: !!big, s: .92 + r() * .16 }); if (G.tronchi) G.tronchi([ALB4[ALB4.length - 1]]); return null; }
 
   function cypress(x, z, r) { DZ.hint = 'static'; const g = G0(); add(g, cyl(.15, .2, 1, 6, sm('#5a4a3a')), 0, .5, 0); const c = add(g, new THREE.Mesh(new THREE.ConeGeometry(.9, 7 + r() * 2, 7), sl('#1f4028')), 0, 4.5, 0); c.scale.set(1, 1, 1); return place(g, x, z); }
   function bush(x, z, r, flower) { DZ.hint = 'plant'; const g = G0(); for (let k = 0; k < 4; k++) add(g, new THREE.Mesh(new THREE.IcosahedronGeometry(.5 + r() * .3, 0), k === 3 && flower ? sl(flower) : pick(r, [PM.leaf(), PM.leaf2(), PM.leaf3()])), (r() - .5) * 1, .4 + r() * .4, (r() - .5) * 1); if (flower) for (let k = 0; k < 8; k++) add(g, box(.14, .14, .14, sl(flower)), (r() - .5) * 1.3, .5 + r() * .6, (r() - .5) * 1.3); return place(g, x, z); }
@@ -14265,7 +14266,7 @@ ${PRATO_PAL}
       // sagome, il filo di luce davanti, i piani per categoria), le persone col contorno vettoriale e il personaggio col bollino di carta.
       // La manopola: STILE.V.E.k (0 = A, .55 la scelta, 1 = verso la prima versione); ink/bol: spessori in px a 1080 righe
       E: { DIR: { muriSat: .8 }, PRO: {}, PFD: { linea: 1.8, lineaSoglia: .032, lineaPersiste: 3, lineaLontano: 150, filoSottile: .6, muriK: .9 }, CAT: { lineaPersone: 0 }, mom: {},   /* [fumetto2] muriSat .8, muriK .9 (rifinitura costruito): con .44/.7 tutto quello che non è suolo né tetto arrivava a 44% di colore e col valore schiacciato verso .68 (ombrelloni e tende beige-oliva, i gradini di valore fra le cose stretti). muriK sta in PFD: con la profondità accesa DIR.muriK viene da lì */
-        u10: [0, 0, 1, 0] /* [fumetto] le tre fasce col bordo a fwidth anche negli Standard (passo 1) */, sV: [0, 0, 0, 1], sW: [0, 0, 0, 0], sF: [1, 0, 0, 0], sG: [40, 30, 0, 30], k: .55, ink: 2.6, bol: 2.6, trama: 1,
+        u10: [0, 0, 1, 0] /* [fumetto] le tre fasce col bordo a fwidth anche negli Standard (passo 1) */, sV: [0, 0, 0, 1], sW: [0, 0, 0, 0], sF: [1, 0, 0, 0], sG: [40, 30, 0, 30], k: .55, ink: 2.6, bol: 1.8, trama: 1,
         sottile: 6, corto: 8, luce: 0, fascia: 1 } } };   // [fumetto2] sF.z 0: l'anello di D2 a 2 px (letture a scatto) faceva l'inchiostro doppio e a gradini; sottile/corto: px@1080 sotto i quali niente inchiostro; luce: il filo di luce davanti (spento: faceva l'alone chiaro dentro l'inchiostro); fascia: la fascia scura dietro
   // [fumetto2] la tavolozza unica in Oklab (L, a, b) e le famiglie (somma: N 1, C 2, F 4, V 8, M 16): _immagini/fumetto2/progetto/tavolozza.py
   const E_INK = (() => { const H = [['#F2E7CF', 31], ['#D2C2A6', 3], ['#A89C92', 1], ['#7C7186', 1], ['#3D3548', 17], ['#16121B', 31], ['#F0BE8C', 2], ['#DC9A34', 2], ['#C25B36', 2], ['#6F2B2E', 18],
@@ -15307,8 +15308,8 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
             highp vec2 uw = an.y > max(an.x, an.z) ? pw.xz : (an.x > an.z ? pw.zy : pw.xy);
             float ang = kc < 1.5 ? .5236 : kc < 2.5 ? 1.1868 : kc < 3.5 ? -.6981 : .7854, wob = sin(uw.x * 1.7 + 3.1) * sin(uw.y * 1.3 + 7.7) * .06;
             highp float x1 = dot(uw, vec2(cos(ang), sin(ang))) / .12 + wob, x2 = dot(uw, vec2(-sin(ang), cos(ang))) / .12 + wob;
-            float r1 = eRig(x1, s5), r2 = eRig(x2, s5), Yv = dot(c, vec3(.2126, .7152, .0722)), sopra = (kc < 1.5 || (kc > 2.5 && kc < 3.5)) ? .7 : .55;
-            c *= 1. - (r1 * smoothstep(sopra, sopra - .2, Yv) * (.22 + .3 * smoothstep(.5, .3, Yv)) + r2 * smoothstep(.32, .18, Yv) * .3) * vivo * k * sE.w;
+            float r1 = eRig(x1, s5), r2 = eRig(x2, s5), Yv = dot(c, vec3(.2126, .7152, .0722)), sopra = kc < 1.5 ? .48 : (kc > 2.5 && kc < 3.5) ? .7 : .55, kS = kc < 1.5 ? .3 : 1.;   /* [verifica] sul suolo il tratteggio solo nelle ombre vere e a metà forza: sopra i sampietrini, le piastrelle e le lastre (che hanno già il loro disegno) faceva una seconda trama incrociata a 12 cm, rumorosa */
+            c *= 1. - (r1 * smoothstep(sopra, sopra - .2, Yv) * (.22 + .3 * smoothstep(.5, .3, Yv)) + r2 * smoothstep(.32, .18, Yv) * .3) * vivo * k * sE.w * kS;
             // (4) la separazione: dietro una sagoma (un vicino più vicino a 1,5 o 3,5 px) la fascia scura; davanti (un vicino più lontano a 1,5 px) il filo di luce
             float bd = 0., rm = 0.;
             for (int i = 0; i < 4; i++) { vec2 dv = vec2(i == 0 ? 1. : i == 1 ? -1. : 0., i == 2 ? 1. : i == 3 ? -1. : 0.) * e * s5;
@@ -15323,7 +15324,7 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
             float nearP = texture2D(eD, vUv).g;   /* il bollino solo attorno al personaggio (il bordo più vicino è il suo: eDist), non a chi gli sta accanto */
             float aI = clamp(eDd + .5, 0., 1.) * clamp(ri - eDd + .5, 0., 1.), aB = clamp(eDd - ri + .5, 0., 1.) * clamp(rb - eDd + .5, 0., 1.) * nearP;
             { float eDav = smoothstep(.4, .9, fA.w - fd0); aB *= 1. - eDav; aI *= 1. - eDav * nearP; }   /* [arte] mai sopra chi copre il personaggio: un tronco, un palo a più di mezzo metro davanti a lui non prende il bollino né il suo contorno (si spezzavano in macchie bianche sospese) */
-            c = mix(c, vec3(.949, .906, .812), aB);   /* il bollino */
+            c = mix(c, vec3(.949, .906, .812), aB * .5);   /* il bollino */   /* [verifica] a metà: pieno, sopra la testa vista dall'alto e contro l'asfalto scuro, sembrava un alone bianco */
             c = mix(c, PV_INK, aI); ntE = max(ntE, aI);   /* il contorno */   /* [fumetto] lo stesso inchiostro delle sagome del mondo */
           }
 #endif

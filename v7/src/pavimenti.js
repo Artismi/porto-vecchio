@@ -285,8 +285,8 @@ var Pavimenti = (function () {
       vec2 q = lungo ? vec2(s, v + hw) : p, ux = lungo ? du : vec2(1., 0.), uy = vec2(-ux.y, ux.x);   // [strade] fuori dalla via le file seguono gli assi della piazza e delle case (prima: ruotate di 55-100 gradi, di sbieco)
       vec3 col = base; float jt = 0., bv = 0., jw = .012; vec2 tq = vec2(0.); float tone = 1., mean = 1.;
       if (fam < 1.5 || (fam > 1.5 && fam < 2.5) || (fam > 4.5 && fam < 5.5) || fam > 8.5) {   // pietre a file: basoli, travertino, banchina, lastre
-        float rw = fam < 1.5 ? .52 : fam < 2.5 ? .9 : fam < 5.5 ? 1.2 : .5, l0 = fam < 1.5 ? .6 : fam < 2.5 ? 1.1 : fam < 5.5 ? 1.6 : .45, l1 = fam < 1.5 ? 1.05 : fam < 2.5 ? 1.8 : fam < 5.5 ? 2.6 : .8;
-        float bev = fam < 1.5 ? .06 : fam < 2.5 ? .035 : fam < 5.5 ? .07 : .025, wob = fam < 1.5 ? .05 : .012;
+        float rw = fam < 1.5 ? .52 : fam < 2.5 ? .62 : fam < 5.5 ? .58 : .5, l0 = fam < 1.5 ? .6 : fam < 2.5 ? .75 : fam < 5.5 ? .85 : .45, l1 = fam < 1.5 ? 1.05 : fam < 2.5 ? 1.25 : fam < 5.5 ? 1.45 : .8;   // [verifica] travertino e banchina alla misura delle pietre vere (conci di porto da 60 × 85–145 cm, lastre da 62 × 75–125): erano 1,2 × 1,6–2,6 m (col calmo fino a 3,1 m), piastrelloni da capannone
+        float bev = fam < 1.5 ? .06 : fam < 2.5 ? .03 : fam < 5.5 ? .045 : .025, wob = fam < 1.5 ? .05 : .012;
         #ifdef PV_CALMO
         rw *= 1.25; l0 *= 1.2; l1 *= 1.2; bev *= 1.15; wob *= .8;   // [coerenza] la stessa pietra un quarto più grande (basoli da 65 cm, travertino da 1,1 m): meno righe, stesso carattere
         #endif
@@ -391,7 +391,7 @@ var Pavimenti = (function () {
         float pt = pvN(p * .37) * .6 + pvN(p * 1.3) * .4,
         #endif
               mid = 1. - smoothstep(.04, .1, mpp), gr = step(.9, pvH(floor(p * 24.) + 7.)) - step(pvH(floor(p * 24.) + 3.), .07);   // gli inerti grossi (4 cm): chiari e scuri, leggibili allo zoom del gioco
-        tone = .92 + (pt - .5) * .15 + gr * .08 * mid * (1. - rsK) + (pvN(p * 4.7) - .5) * .08 * mid * (1. - .6 * rsK);   // le chiazze, gli inerti grossi, la grana media: a 5 cm per pixel l'asfalto ha una pelle
+        tone = .92 + (pt - .5) * .22 + gr * .11 * mid * (1. - rsK) + (pvN(p * 4.7) - .5) * .12 * mid * (1. - .6 * rsK);   // [verifica] un terzo più marcate: nell'ombra viola del fumetto l'asfalto restava una tinta piatta con sopra solo il tratteggio   // le chiazze, gli inerti grossi, la grana media: a 5 cm per pixel l'asfalto ha una pelle
         #ifndef PV_LITE
         float g1 = pvN(p * 38.), sp = step(.94, pvH(floor(p * 85.))), ag = pvN(p * 9.) * .6 + pvN(p * 17.) * .4;
         tone += (ag - .5) * .14 * lod * (1. - .6 * rsK) + ((g1 - .5) * .12 + sp * .22) * fin * (1. - rsK);
