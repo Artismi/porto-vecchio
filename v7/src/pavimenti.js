@@ -279,7 +279,13 @@ var Pavimenti = (function () {
       float eU = pvSmo < .5 ? 9. : e2 < 8. ? min(e1, e2) - pow(max(3.8 - abs(e1 - e2), 0.) / 3.8, 2.) * 3.8 / 4. : e1;   // l'unione morbida: agli incroci l'asfalto gira l'angolo con la curva (come il cordolo)
       bool via = rf > 0. && (av < hw || eU < 0.);
       float fam = pvForce > 0. ? pvForce : via ? rf : gf;
-      if (fam < .5) return pvCalmo(base);
+      if (fam < .5) {   /* [verifica] il prato e la terra senza disegno (fuori dalle vie e dai lastricati): prima restava il colore di fondo quasi uniforme,
+                           nell'ombra una tinta piatta. Ora la pelle del suolo: macchie larghe (umido, secco), zolle di mezzo metro, chiazze di 20 cm,
+                           sul verde un filo di variazione di tinta; tutto fermo nel mondo e sfumato con la distanza */
+        vec3 b0 = pvCalmo(base); float gv = smoothstep(.0, .06, base.g - max(base.r, base.b) * .92), m1 = pvN(p * .35 + 3.), m2 = pvN(p * 1.7 + 11.);
+        float m3 = pvN(p * 5.3 + 21.);
+        float t = .94 + (m1 - .5) * .18 + (m2 - .5) * .14 * lod + (m3 - .5) * .08 * lod;   /* solo variazioni morbide: niente puntini (sgranavano) */
+        return b0 * t * mix(vec3(1.), vec3(.96, 1.03, .94) + vec3(.06, -.03, .05) * m1, gv * .8); }
       // coordinate del disegno: lungo e attraverso la via, o il mondo ruotato
       bool lungo = rf > 0. && (av < hw || eU < 0. || (pvForce > 0. && av < hw + 3.));   // le coordinate della via solo sulla carreggiata (e sul marciapiede): fuori il mondo, niente cuciture a 3 m
       vec2 q = lungo ? vec2(s, v + hw) : p, ux = lungo ? du : vec2(1., 0.), uy = vec2(-ux.y, ux.x);   // [strade] fuori dalla via le file seguono gli assi della piazza e delle case (prima: ruotate di 55-100 gradi, di sbieco)
@@ -391,7 +397,7 @@ var Pavimenti = (function () {
         float pt = pvN(p * .37) * .6 + pvN(p * 1.3) * .4,
         #endif
               mid = 1. - smoothstep(.04, .1, mpp), gr = step(.9, pvH(floor(p * 24.) + 7.)) - step(pvH(floor(p * 24.) + 3.), .07);   // gli inerti grossi (4 cm): chiari e scuri, leggibili allo zoom del gioco
-        tone = .92 + (pt - .5) * .22 + gr * .11 * mid * (1. - rsK) + (pvN(p * 4.7) - .5) * .12 * mid * (1. - .6 * rsK);   // [verifica] un terzo più marcate: nell'ombra viola del fumetto l'asfalto restava una tinta piatta con sopra solo il tratteggio   // le chiazze, gli inerti grossi, la grana media: a 5 cm per pixel l'asfalto ha una pelle
+        tone = .92 + (pt - .5) * .22 + gr * .11 * mid * (1. - .5 * rsK) + (pvN(p * 4.7) - .5) * .12 * mid * (1. - .6 * rsK) + (pvN(p * 9.3 + 5.) - .5) * .09 * lod;   // [verifica] gli inerti e la grana media restano anche con la rifinitura e nel profilo leggero (il telefono): senza, la via era una tinta sola   // [verifica] un terzo più marcate: nell'ombra viola del fumetto l'asfalto restava una tinta piatta con sopra solo il tratteggio   // le chiazze, gli inerti grossi, la grana media: a 5 cm per pixel l'asfalto ha una pelle
         #ifndef PV_LITE
         float g1 = pvN(p * 38.), sp = step(.94, pvH(floor(p * 85.))), ag = pvN(p * 9.) * .6 + pvN(p * 17.) * .4;
         tone += (ag - .5) * .14 * lod * (1. - .6 * rsK) + ((g1 - .5) * .12 + sp * .22) * fin * (1. - rsK);

@@ -14163,7 +14163,7 @@ ${PRATO_PAL}
     // nei materiali: la luce a tre toni col confine netto, la scala del muro, una velatura larghissima, il piede dei muri liscio; il resto a zero
     Object.assign(SGU.pro, { grana: 0, celle: .8, pittura: DIR.pittura, varia: DIR.varia, suolo: 0, polvere: .7, vivo: 0, acido: 0, pastello: 0 });
     Object.assign(DIOR, { nuvole: 0, vissuto: 0, luceSpigolo: 0 });   // restano il piede e la gronda (le cose si posano)
-    Object.assign(AD, { retino: 0, grana: .01, centro: 0 });           // la grana appena (si sente, non si vede)
+    Object.assign(AD, { retino: 0, grana: PHONE ? 0 : .01, centro: 0 });   /* [verifica] sul telefono niente grana: a 640-1080 righe ingrandite era sgranatura che si muove */           // la grana appena (si sente, non si vede)
     // la lente respira appena: si sente a piedi e sui mezzi, quasi ferma da fermi, dritta nel regime
     Object.assign(PELL, { pellicola: 0, gonfio: .03, gonfioFermo: .022, gonfioCorsa: .038, gonfioMezzi: .05, gonfioRegime: .01, gonfioOra: .03 });
     Object.assign(CAT, { trama: 0, ciglio: 0, piede: 0, lineaPersone: .9 });   // UNA linea: la sagoma delle persone
