@@ -98,9 +98,15 @@ ${PAL}`)
   let MK = null;
   function maschera() {
     const G = window.Game || (window.__pv && window.__pv.G); if (!G || !G.tileAt || !G.GW) return null;
-    const W = G.GW, H = G.GH, A = new Uint8Array(W * H), GR = G.T.GRASS; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) A[j * W + i] = G.tileAt(i, j) === GR ? 255 : 0;
+    // [verifica] due texel per casella (1 m) e niente prato dove la città disegna il marciapiede: la via e il suo marciapiede sono più larghi
+    // delle loro caselle e sconfinano su quelle di prato; le lame crescevano sulle lastre, accanto alla terra nuda
+    const k2 = 2, W = G.GW * k2, H = G.GH * k2, A = new Uint8Array(W * H), GR = G.T.GRASS, SH = G.T.SHRUB, q = G.TS / k2, sw = typeof Render.swH === 'function' ? Render.swH : null;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const v0 = G.tileAt(Math.floor(i / k2), Math.floor(j / k2)); if (v0 !== GR && v0 !== SH) continue;   // [verifica] anche gli arbusti: sotto i cespugli il prato, non la terra nuda (la striscia di prato lungo la via aveva le lame, la macchia dietro no) const x = (i + .5) * q, z = (j + .5) * q;
+      const ti = Math.floor(i / k2), tj = Math.floor(j / k2), pr = (a, b) => { const v = G.tileAt(a, b); return v === GR || v === SH; }, bordo = !pr(ti - 1, tj) || !pr(ti + 1, tj) || !pr(ti, tj - 1) || !pr(ti, tj + 1);   // solo al bordo del prato
+      let via = false; if (sw && bordo) try { via = sw(x, z) > .02 || sw(x - q * .4, z) > .02 || sw(x + q * .4, z) > .02 || sw(x, z - q * .4) > .02 || sw(x, z + q * .4) > .02; } catch (e) { via = false; }
+      A[j * W + i] = via ? 0 : 255; }
     const t = new THREE.DataTexture(A, W, H, THREE.RedFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true;
-    MK = { t, w: W * G.TS, h: H * G.TS }; U.uMask.value = t; U.uMskSz.value.set(MK.w, MK.h); return MK;
+    MK = { t, w: G.GW * G.TS, h: G.GH * G.TS }; U.uMask.value = t; U.uMskSz.value.set(MK.w, MK.h); return MK;
   }
   // la quota del suolo attorno al personaggio (75 cm, letta bilineare nel vertice), fin dove arriva lo strato di suolo scuro
   let DT = null, dC = null;
