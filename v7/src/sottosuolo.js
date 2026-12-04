@@ -474,7 +474,8 @@ var Sottosuolo = (function () {
     const cityAt = (() => { const xs = [], ys = []; for (let ty = 0; ty < GH; ty++) for (let tx = 0; tx < GW; tx++) if (W.zone[idx(tx, ty)] === ZC) { xs.push(tx); ys.push(ty); }
       if (!xs.length) return () => null; const q = (a, k) => a.slice().sort((m, n) => m - n)[Math.floor(a.length * k)], X0 = q(xs, .1), X1 = q(xs, .9), Y0 = q(ys, .1), Y1 = q(ys, .9);
       return (fx, fy) => { const gx = X0 + (X1 - X0) * fx, gy = Y0 + (Y1 - Y0) * fy; let b = null, bd = 1e9; for (let i = 0; i < xs.length; i++) { const d = (xs[i] - gx) ** 2 + (ys[i] - gy) ** 2; if (d < bd) { bd = d; b = i; } } return [cen(xs[b]), cen(ys[b])]; }; })();
-    // [mappa_compatta] nella città compatta la linea va dal Mercato (accanto alla tettoia, verso i Giardini) alle Mura (la Via delle Mura, sotto la vedetta)
+    // [mappa_compatta] nella città compatta la linea va dall'Ottagono (la vecchia piazza del mercato, verso i Giardini) alle Mura
+    // [verifica] la fermata si chiamava «Mercato», ma il mercato è sulla spianata ([pianta]): all'ottagono si trovava una piazza alberata senza banchi (la Via delle Mura, sotto la vedetta)
     const MKT = (W.sets || []).find(s => s.k === 'ottagono') || (W.sets || []).find(s => s.k === 'mercato'),   /* [pianta] la stazione sotto la vecchia piazza del mercato */ VM = (W.roads || []).find(r => r.id === 'vic_mura');
     const VMq = VM ? VM.pts.reduce((b, q) => (!b || Math.hypot(q[0] - 1455, q[1] - 288) < Math.hypot(b[0] - 1455, b[1] - 288) ? q : b), null) : null;
     const COMP = !!(W.luoghi && MKT && VMq);
@@ -515,7 +516,7 @@ var Sottosuolo = (function () {
     if (S0 && N0) {
       const ax = cen(S0[0]), ay = cen(S0[1]), bx = cen(N0[0]), by = cen(N0[1]), Ld = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / Ld, uy = (by - ay) / Ld, nx = -uy, ny = ux;
       const R = 4.4, OFF = 11;   // raggio dell'elica (mezza distanza tra le gallerie); la banchina comincia 11 m oltre l'ingresso
-      const st = [{ id: 'sud', name: COMP ? 'Mercato' : 'Periferia Sud', ent: S0, sgn: 1 }, { id: 'nord', name: COMP ? 'Mura' : 'Periferia Nord', ent: N0, sgn: -1 }];
+      const st = [{ id: 'sud', name: COMP ? 'Ottagono' : 'Periferia Sud', ent: S0, sgn: 1 }, { id: 'nord', name: COMP ? 'Mura' : 'Periferia Nord', ent: N0, sgn: -1 }];
       st.forEach(S => {
         const ex = cen(S.ent[0]), ey = cen(S.ent[1]); S.x = ex + ux * OFF * S.sgn; S.y = ey + uy * OFF * S.sgn;
         let lo = 1e9; for (let a = -10; a <= 10; a += 2) for (let l = -3; l <= 3; l += 3) { const [tx, ty] = ti(S.x + ux * a + nx * l, S.y + uy * a + ny * l); if (inb(tx, ty)) lo = Math.min(lo, EL[idx(tx, ty)]); }

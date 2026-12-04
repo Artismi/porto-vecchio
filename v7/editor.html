@@ -24078,8 +24078,8 @@ if (typeof module !== 'undefined') module.exports = Arredo3D;
 <script>window.PV_NUOVA = (function () { try { const q = location.search; if (/[?&]vecchia/.test(q)) return false; return true; } catch (e) { return true; } })();</script>
 <!-- [cotto] il mondo cotto nella build (strumenti/cuoci.js, lo chiama build.py): la mappa e la rete dei tetti già calcolate. Se il file
      manca o ha un'altra impronta dei sorgenti, o con ?cuoci=0, il gioco calcola come prima (src/cotto.js) -->
-<script>window.PV_IMPRONTA_MONDO = '11f89dc3f258f131';</script>
-<script>window.PV_IMPRONTA_TASS = 'c4e7eba890b0c6df';</script>   <!-- [tasselli] l'impronta della città a tasselli (build.py): tasselli/indice.json deve avere la stessa -->
+<script>window.PV_IMPRONTA_MONDO = 'ce8b371226556494';</script>
+<script>window.PV_IMPRONTA_TASS = 'fb1efc15e4ac97cd';</script>   <!-- [tasselli] l'impronta della città a tasselli (build.py): tasselli/indice.json deve avere la stessa -->
 <!-- [dieta] il file cotto letto come testo (una richiesta sincrona), non come <script>: lo script di 24 MB restava in memoria per sempre
      (il sorgente in V8 e la copia nella cache delle risorse, ~70 MB). Le due stringhe (i punti in JSON, il blocco in base64) si leggono
      e il testo si butta. Se la richiesta non va (file://) si torna al <script> di prima -->
@@ -52483,7 +52483,8 @@ var Sottosuolo = (function () {
     const cityAt = (() => { const xs = [], ys = []; for (let ty = 0; ty < GH; ty++) for (let tx = 0; tx < GW; tx++) if (W.zone[idx(tx, ty)] === ZC) { xs.push(tx); ys.push(ty); }
       if (!xs.length) return () => null; const q = (a, k) => a.slice().sort((m, n) => m - n)[Math.floor(a.length * k)], X0 = q(xs, .1), X1 = q(xs, .9), Y0 = q(ys, .1), Y1 = q(ys, .9);
       return (fx, fy) => { const gx = X0 + (X1 - X0) * fx, gy = Y0 + (Y1 - Y0) * fy; let b = null, bd = 1e9; for (let i = 0; i < xs.length; i++) { const d = (xs[i] - gx) ** 2 + (ys[i] - gy) ** 2; if (d < bd) { bd = d; b = i; } } return [cen(xs[b]), cen(ys[b])]; }; })();
-    // [mappa_compatta] nella città compatta la linea va dal Mercato (accanto alla tettoia, verso i Giardini) alle Mura (la Via delle Mura, sotto la vedetta)
+    // [mappa_compatta] nella città compatta la linea va dall'Ottagono (la vecchia piazza del mercato, verso i Giardini) alle Mura
+    // [verifica] la fermata si chiamava «Mercato», ma il mercato è sulla spianata ([pianta]): all'ottagono si trovava una piazza alberata senza banchi (la Via delle Mura, sotto la vedetta)
     const MKT = (W.sets || []).find(s => s.k === 'ottagono') || (W.sets || []).find(s => s.k === 'mercato'),   /* [pianta] la stazione sotto la vecchia piazza del mercato */ VM = (W.roads || []).find(r => r.id === 'vic_mura');
     const VMq = VM ? VM.pts.reduce((b, q) => (!b || Math.hypot(q[0] - 1455, q[1] - 288) < Math.hypot(b[0] - 1455, b[1] - 288) ? q : b), null) : null;
     const COMP = !!(W.luoghi && MKT && VMq);
@@ -52524,7 +52525,7 @@ var Sottosuolo = (function () {
     if (S0 && N0) {
       const ax = cen(S0[0]), ay = cen(S0[1]), bx = cen(N0[0]), by = cen(N0[1]), Ld = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / Ld, uy = (by - ay) / Ld, nx = -uy, ny = ux;
       const R = 4.4, OFF = 11;   // raggio dell'elica (mezza distanza tra le gallerie); la banchina comincia 11 m oltre l'ingresso
-      const st = [{ id: 'sud', name: COMP ? 'Mercato' : 'Periferia Sud', ent: S0, sgn: 1 }, { id: 'nord', name: COMP ? 'Mura' : 'Periferia Nord', ent: N0, sgn: -1 }];
+      const st = [{ id: 'sud', name: COMP ? 'Ottagono' : 'Periferia Sud', ent: S0, sgn: 1 }, { id: 'nord', name: COMP ? 'Mura' : 'Periferia Nord', ent: N0, sgn: -1 }];
       st.forEach(S => {
         const ex = cen(S.ent[0]), ey = cen(S.ent[1]); S.x = ex + ux * OFF * S.sgn; S.y = ey + uy * OFF * S.sgn;
         let lo = 1e9; for (let a = -10; a <= 10; a += 2) for (let l = -3; l <= 3; l += 3) { const [tx, ty] = ti(S.x + ux * a + nx * l, S.y + uy * a + ny * l); if (inb(tx, ty)) lo = Math.min(lo, EL[idx(tx, ty)]); }

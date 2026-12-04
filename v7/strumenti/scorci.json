@@ -10,7 +10,7 @@
     { "nome": "06_calata", "titolo": "La calata", "x": 1370, "y": 390, "zoom": 0.8, "ora": 540, "meteo": "velato", "luce": "borgo" },
     { "nome": "07_vittoria", "titolo": "La Via della Vittoria", "x": 1380, "y": 343, "zoom": 0.8, "ora": 720, "meteo": "sereno", "luce": "metropoli" },
     { "nome": "08_adunata", "titolo": "La piazza d'adunata", "x": 1328, "y": 343, "zoom": 0.85, "ora": 900, "meteo": "sereno", "luce": "metropoli" },
-    { "nome": "09_mercato_mattina", "titolo": "Il Mercato la mattina", "x": 1274, "y": 343, "zoom": 0.8, "ora": 510, "meteo": "sereno", "luce": "metropoli" },
+    { "nome": "09_mercato_mattina", "titolo": "L'Ottagono la mattina", "x": 1274, "y": 343, "zoom": 0.8, "ora": 510, "meteo": "sereno", "luce": "metropoli" },
     { "nome": "10_corso", "titolo": "Il Corso", "x": 1306, "y": 312, "zoom": 0.75, "ora": 1000, "meteo": "sereno", "luce": "metropoli" },
     { "nome": "11_ottocento", "titolo": "Un isolato dell'Ottocento", "x": 1286, "y": 330, "zoom": 0.7, "ora": 960, "meteo": "velato", "luce": "metropoli" },
     { "nome": "12_stazione", "titolo": "La stazione e il piazzale", "x": 1268, "y": 302, "zoom": 0.8, "ora": 800, "meteo": "sereno", "luce": "metropoli" },
