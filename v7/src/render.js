@@ -14835,6 +14835,21 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
         float ePm(highp vec2 q){ float a = texture2D(t, q).a; return smoothstep(.665, .68, a) * (1. - smoothstep(.835, .85, a)); }   /* [fumetto2] quanto q è persona: la categoria 4 nell'alfa, letta filtrata (continua fra i pixel: il contorno vettoriale) */
         float eRig(highp float x, float s5){ highp float g = max(fwidth(x), 1e-5); float ot = clamp(floor(log2(1. / (g * 12. * s5))) + 1., 0., 4.); highp float xx = x * exp2(ot); g *= exp2(ot);
           float dp = abs(fract(xx + .5) - .5) / g; return (1. - smoothstep(.7 * s5 - .5, .7 * s5 + .5, dp)) * smoothstep(5. * s5, 7. * s5, 1. / g); }   /* [fumetto2] una famiglia di righe: passo 6-12 px a 540 righe (ottave annidate), riga 1,4 px antialiasata, svanisce sotto 5 px */
+        /* [verifica] L'INCISIONE: al posto del retino a punti fermi sullo schermo (nell'ombra piena i punti si fondevano in una rete di rombi uguale
+           ovunque) i segni del bulino, nel piano della faccia e fermi nel mondo: righe che ondeggiano seguendo un campo lento (sul suolo girano
+           piano come la grana della pietra, sui muri stanno quasi in orizzontale coi corsi), si gonfiano col buio, si interrompono, cambiano
+           spessore lungo il tratto; un secondo verso, rado e spezzato, solo nel nero. Da lontano (righe sotto ~3 px) diventano un tono */
+        float lkHs(highp vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float lkN(highp vec2 p){ highp vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3. - 2. * f);
+          return mix(mix(lkHs(i), lkHs(i + vec2(1., 0.)), f.x), mix(lkHs(i + vec2(0., 1.)), lkHs(i + vec2(1., 1.)), f.x), f.y); }
+        float lkInc(highp vec2 uw, float ang, float sp, float dk, float sd){
+          vec2 d = vec2(cos(ang), sin(ang)), n = vec2(-d.y, d.x); highp float al = dot(uw, d), x = dot(uw, n) / sp;
+          x += (lkN(uw * .45 + sd) - .5) * 1.4 + (lkN(uw * 2.1 + sd * 3.) - .5) * .3;   /* il tratto della mano: ondeggia */
+          highp float row = floor(x); float f = abs(fract(x) - .5), g = max(fwidth(x), 1e-4);
+          float w = dk * (.14 + .22 * lkN(vec2(al * 2.2 / max(sp * 10., .1), row * 7.13 + sd)));   /* si gonfia col buio e lungo il tratto: al massimo un terzo del passo */
+          float rotto = smoothstep(.22, .34, lkN(vec2(al * 1.1 + lkHs(vec2(row, sd)) * 50., row * 3.7)));   /* le interruzioni */
+          float hw = min(w * .5, g * (.6 + 1.4 * dk)); float l = (1. - smoothstep(hw - g * .7, hw + g * .7, f)) * smoothstep(.0, g * .6, hw) * rotto,   /* da vicino il segno resta un filo (al più ~2 px), non una banda */ vicino = 1. - smoothstep(.22, .45, g);
+          return l * vicino + (1. - vicino) * dk * .3; }
 #ifdef SG_LK
         uniform vec4 lkI; uniform vec4 lkI2; uniform vec4 lkH; uniform vec4 lkHc; uniform vec4 lkC; uniform vec4 lkA; uniform vec4 lkS; uniform vec4 lkL; uniform vec4 lkR; uniform vec4 lkO; uniform vec4 lkX;   /* [look] le direzioni; lkX.x: l'ombra più chiara */
 #endif
@@ -15286,6 +15301,13 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
                carta attorno al personaggio. Letture: 8 della profondità (la fascia), 8 dell'alfa (il contorno), 12 solo attorno al personaggio */
             float k = sE.x, s5 = src.y / 540., kc = floor(floor(texture2D(t, vUv).a * 35. + .5) / 6. + .001), kf = floor(texture2D(t, vUv).a * 35. + .5) - kc * 6.;
             float vivo = (1. - smoothstep(.2, .5, eP0)) * (1. - fSky) * (1. - smoothstep(12., 14., fd0 - fA.w)) * (1. - step(4.5, kc) * step(abs(kf - 1.), .1));
+            /* [verifica] il suolo in ombra: la luce del cielo lo schiariva tutto uguale e il disegno (gli inerti dell'asfalto, i giunti dei sampietrini,
+               le lastre) restava a un terzo del contrasto che ha al sole, una tinta viola piatta con sopra solo il tratteggio. Il contrasto locale
+               (lo scarto dalla media dei quattro vicini a 1,5 px) torna su, solo sul suolo, solo nelle ombre, mai a cavallo di un bordo di profondità */
+            if (kc < 1.5 && vivo > 0.) { vec2 o5 = e * s5 * 1.5; vec3 Y3 = vec3(.2126, .7152, .0722); float yc = dot(texture2D(t, vUv).rgb, Y3);
+              vec2 dA = vec2(o5.x, 0.), dB = vec2(0., o5.y); float ya = .25 * (dot(texture2D(t, vUv + dA).rgb, Y3) + dot(texture2D(t, vUv - dA).rgb, Y3) + dot(texture2D(t, vUv + dB).rgb, Y3) + dot(texture2D(t, vUv - dB).rgb, Y3));
+              float dz = max(max(abs(fD(vUv + dA) / fd0 - 1.), abs(fD(vUv - dA) / fd0 - 1.)), max(abs(fD(vUv + dB) / fd0 - 1.), abs(fD(vUv - dB) / fd0 - 1.)));
+              c *= 1. + clamp((yc - ya) / max(ya, .04), -.2, .2) * 1.6 * smoothstep(.42, .16, yc) * (1. - smoothstep(.015, .04, dz)) * vivo * k; }
             // (1) la tavolozza (sRGB ~ potenza 2,2; Oklab di Ottosson)
             vec3 lc = pow(max(c, 0.), vec3(2.2));
             vec3 lm = pow(max(vec3(dot(lc, vec3(.4122215, .5363325, .0514460)), dot(lc, vec3(.2119035, .6806995, .1073970)), dot(lc, vec3(.0883025, .2817188, .6299787))), vec3(1e-7)), vec3(1. / 3.));
@@ -15308,8 +15330,12 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
             highp vec2 uw = an.y > max(an.x, an.z) ? pw.xz : (an.x > an.z ? pw.zy : pw.xy);
             float ang = kc < 1.5 ? .5236 : kc < 2.5 ? 1.1868 : kc < 3.5 ? -.6981 : .7854, wob = sin(uw.x * 1.7 + 3.1) * sin(uw.y * 1.3 + 7.7) * .06;
             highp float x1 = dot(uw, vec2(cos(ang), sin(ang))) / .12 + wob, x2 = dot(uw, vec2(-sin(ang), cos(ang))) / .12 + wob;
-            float r1 = eRig(x1, s5), r2 = eRig(x2, s5), Yv = dot(c, vec3(.2126, .7152, .0722)), sopra = kc < 1.5 ? .48 : (kc > 2.5 && kc < 3.5) ? .7 : .55, kS = kc < 1.5 ? .3 : 1.;   /* [verifica] sul suolo il tratteggio solo nelle ombre vere e a metà forza: sopra i sampietrini, le piastrelle e le lastre (che hanno già il loro disegno) faceva una seconda trama incrociata a 12 cm, rumorosa */
-            c *= 1. - (r1 * smoothstep(sopra, sopra - .2, Yv) * (.22 + .3 * smoothstep(.5, .3, Yv)) + r2 * smoothstep(.32, .18, Yv) * .3) * vivo * k * sE.w * kS;
+            /* [verifica] l'incisione (lkInc) al posto delle due famiglie di righe dritte: il suolo lo dice la faccia (orizzontale), non la categoria
+               (i suoli Lambert non hanno categoria e prendevano il tratteggio incrociato pieno: una griglia a rombi su tutta la via) */
+            bool pavE = an.y > max(an.x, an.z); float Yv = dot(c, vec3(.2126, .7152, .0722)), sopra = pavE ? .46 : (kc > 2.5 && kc < 3.5) ? .7 : .55, kS = pavE ? .55 : 1.;
+            float dk1 = smoothstep(sopra, sopra - .25, Yv), dk2 = smoothstep(.32, .14, Yv), angE = pavE ? lkN(uw * .04) * 3.1416 + .5 : ang + (lkN(uw * .07) - .5) * .3;
+            float r1 = lkInc(uw, angE, .11, .25 + .7 * dk1, 3.), r2 = lkInc(uw, angE + 1.1, .15, dk2 * .8, 23.);   /* [verifica] sul suolo il tratteggio solo nelle ombre vere e a metà forza: sopra i sampietrini, le piastrelle e le lastre (che hanno già il loro disegno) faceva una seconda trama incrociata a 12 cm, rumorosa */
+            c *= 1. - (r1 * step(.01, dk1) * (.3 + .3 * smoothstep(.5, .3, Yv)) + r2 * (pavE ? .2 : .32)) * vivo * k * sE.w * kS;   /* [verifica] sul suolo mai il secondo verso: nelle ombre piene i due tratteggi incrociati facevano una griglia a rombi uniforme su tutta la via */
             // (4) la separazione: dietro una sagoma (un vicino più vicino a 1,5 o 3,5 px) la fascia scura; davanti (un vicino più lontano a 1,5 px) il filo di luce
             float bd = 0., rm = 0.;
             for (int i = 0; i < 4; i++) { vec2 dv = vec2(i == 0 ? 1. : i == 1 ? -1. : 0., i == 2 ? 1. : i == 3 ? -1. : 0.) * e * s5;
@@ -15384,9 +15410,17 @@ ${LOOK.on ? `float m = max(x.r, max(x.g, x.b)), e = max(m - .72, 0.), mm = min(m
             // il bordo di luce
             c += lkR.rgb * rimv * lkR.w * (1. - lon) * (1. - fSky) * (1. - .5 * Y);
             // (4) il retino: punti a 45° fermi sullo schermo (l'origine segue il suolo quando la camera scorre), il raggio dall'ombra, il bordo antialiasato
-            { float cell = lkH.y * s5; highp vec2 gq = (gl_FragCoord.xy - lkO.xy) / cell; gq = vec2(gq.x + gq.y, gq.y - gq.x) * .7071;
-              float dd = length(fract(gq) - .5), dk = smoothstep(lkH.z, lkH.z - .34, Y), rad = .6 * sqrt(dk), aa = .8 / cell + .015;
+            { float dk = smoothstep(lkH.z, lkH.z - .34, Y);
+#ifdef SG_PFD
+              vec3 nI = normalize(cross(dFdx(fp0), dFdy(fp0))), aI = abs(nI); bool pav = aI.y > max(aI.x, aI.z);
+              highp vec2 uI = pav ? fp0.xz : (aI.x > aI.z ? vec2(fp0.z, fp0.y) : fp0.xy);
+              float angI = pav ? lkN(fp0.xz * .04) * 3.1416 + .5 : .08 + (lkN(uI * .07) - .5) * .25;   /* il suolo: un campo lento; i muri: quasi orizzontali */
+              float dotv = smoothstep(.02, .1, dk) * max(lkInc(uI, angI, .095, .25 + .75 * dk, 0.), lkInc(uI, angI + 1.05, .13, smoothstep(.55, 1., dk) * .8, 17.) * .8);
+#else
+              float cell = lkH.y * s5; highp vec2 gq = (gl_FragCoord.xy - lkO.xy) / cell; gq = vec2(gq.x + gq.y, gq.y - gq.x) * .7071;
+              float dd = length(fract(gq) - .5), rad = .6 * sqrt(dk), aa = .8 / cell + .015;
               float dotv = (1. - smoothstep(rad - aa, rad + aa, dd)) * smoothstep(.02, .08, dk);
+#endif
               float hm = lkH.x * (1. - pers) * (1. - eZ) * mix(1., lkC.w, fSky) * (1. - lon * .5);
               c = mix(c, c * (1. + lkH.w) + .025 * lkH.w, dk * hm);   /* la carta sotto i punti un filo più chiara: il buio lo fanno i punti */
               c = mix(c, mix(c * .42, lkHc.rgb, lkHc.a), dotv * hm); }   /* il punto: la stessa tinta più scura, verso l'inchiostro della direzione */
