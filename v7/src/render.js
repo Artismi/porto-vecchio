@@ -9629,11 +9629,11 @@ ${PRATO_PAL}
     };
     // lobo: icosaedro lavorato, scuro sotto e dentro, chiaro in alto, ogni vertice col suo tono
     const lobe = (cx, cy, cz, rx, ry, rz, cB, cT, seed, amp, det, sw, mix) => {
-      const g0 = new THREE.IcosahedronGeometry(1, det || 0),   /* [pulizia] già senza indice */ p = g0.attributes.position;
+      const g0 = new THREE.IcosahedronGeometry(1, Math.max(1, det || 0)),   /* [verifica] almeno 80 facce: a 20, con le punte spostate, erano cristalli */   /* [pulizia] già senza indice */ p = g0.attributes.position;
       const vv = i => { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), q = [Math.round(x * 5), Math.round(y * 5 + z * 3), Math.round(z * 5)], k = 1 + amp * (vegHash(q[0] + seed, q[1], q[2] + seed * 3) - .5) * 2;
         let c = vdL(cB, cT, Math.max(0, Math.min(1, (y + 1) / 2))); if (mix) c = vdL(c, mix, vegHash(q[0], q[1] + seed, q[2]) < .35 ? .55 : 0); c = vdK(c, .88 + .24 * vegHash(q[2], q[0], q[1] + seed));
-        return [[cx + x * rx * k, cy + y * ry * k, cz + z * rz * k], c, Math.max(0, cy + y * ry) * (sw || 0)]; };
-      for (let i = 0; i < p.count; i += 3) { const A = vv(i), B = vv(i + 1), Cc = vv(i + 2); tri(A[0], B[0], Cc[0], A[1], B[1], Cc[1], A[2], B[2], Cc[2]); }
+        const nx = x / rx, ny = y / ry + .35, nz = z / rz, nl = Math.hypot(nx, ny, nz) || 1; return [[cx + x * rx * k, cy + y * ry * k, cz + z * rz * k], c, Math.max(0, cy + y * ry) * (sw || 0), [nx / nl, ny / nl, nz / nl]]; };   /* [verifica] la normale dell'ellissoide (un po' verso l'alto): la massa si legge tonda, non a sfaccettature */
+      for (let i = 0; i < p.count; i += 3) { const A = vv(i), B = vv(i + 1), Cc = vv(i + 2); tri(A[0], B[0], Cc[0], A[1], B[1], Cc[1], A[2], B[2], Cc[2], undefined, [...A[3], ...B[3], ...Cc[3]]); }
       g0.dispose();
     };
     const build = () => {
@@ -9641,7 +9641,7 @@ ${PRATO_PAL}
       g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
       g.setAttribute('aSnow', new THREE.Float32BufferAttribute(new Float32Array(n), 1)); g.setAttribute('aSway', new THREE.Float32BufferAttribute(W, 1)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
       g.computeVertexNormals();
-      { const nn = g.attributes.normal; NN.forEach((q, t) => { if (!q) return; for (let k = 0; k < 3; k++) nn.setXYZ(t * 3 + k, q[0], q[1], q[2]); }); }
+      { const nn = g.attributes.normal; NN.forEach((q, t) => { if (!q) return; for (let k = 0; k < 3; k++) { const o = q.length === 9 ? k * 3 : 0; nn.setXYZ(t * 3 + k, q[o], q[o + 1], q[o + 2]); } }); }   /* [verifica] anche una normale per vertice (9 numeri): i lobi tondi */
       if (soft) { const nn = g.attributes.normal; for (let i = 0; i < n; i++) { const x = nn.getX(i) * .75, y = Math.abs(nn.getY(i)) * .5 + .42, z = nn.getZ(i) * .75, L = Math.hypot(x, y, z); nn.setXYZ(i, x / L, y / L, z / L); } }
       g.computeBoundingSphere(); return g;
     };
@@ -14613,7 +14613,7 @@ sgTrG = ( sgN3( vSgW * 1.1 + 11.1 ) - .5 ) * .06;
     if (C.lights_fragment_begin.includes(OM)) C.lights_fragment_begin = C.lights_fragment_begin.replace(OM, `
 #ifdef STANDARD
 { float sgS = ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;
-  sgS = mix( sgS, smoothstep( .05, .95, sgS ), sgP2.x ); sgS = mix( sgS, smoothstep( .2, .8, sgS ), sgP4.x * ${PHONE ? '0.' : '.6'} );   /* [arte] sul telefono il secondo indurimento no: col texel dell'ombra di 10-13 cm il bordo filtrato diventava una scala netta (triangoli e rettangoli chiari sulle porte e sulle finestre, ombre «a pezzi») */   /* [ombre2] era .35-.65 pieno: induriva il filtro e ridisegnava gli scalini dei texel (a macchie nel profilo leggero) */ sgOmbra = min( sgOmbra, sgS ); directLight.color *= sgS; }
+  sgS = mix( sgS, smoothstep( .05, .95, sgS ), sgP2.x * ${PHONE ? '.35' : '1.'} );   /* [verifica] sul telefono il bordo resta quasi quello del filtro: indurito, alla risoluzione del telefono, faceva la scala */ sgS = mix( sgS, smoothstep( .2, .8, sgS ), sgP4.x * ${PHONE ? '0.' : '.6'} );   /* [arte] sul telefono il secondo indurimento no: col texel dell'ombra di 10-13 cm il bordo filtrato diventava una scala netta (triangoli e rettangoli chiari sulle porte e sulle finestre, ombre «a pezzi») */   /* [ombre2] era .35-.65 pieno: induriva il filtro e ridisegnava gli scalini dei texel (a macchie nel profilo leggero) */ sgOmbra = min( sgOmbra, sgS ); directLight.color *= sgS; }
 #else
 ${OM}
 #endif`).replace('GeometricContext geometry;', 'GeometricContext geometry;\n#ifdef STANDARD\nfloat sgOmbra = 1.;\n#endif');
@@ -18894,6 +18894,7 @@ float tH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`
     fillAmb = new THREE.AmbientLight('#2a2440', .35); scene.add(fillAmb);
     moon = new THREE.DirectionalLight('#8fa2ff', .5); moon.castShadow = true; moon.shadow.mapSize.set(1024, 1024);
     const sc = moon.shadow.camera; sc.left = -46; sc.right = 46; sc.top = 46; sc.bottom = -46; sc.near = 1; sc.far = 160; moon.shadow.mapSize.set(PHONE ? 1024 : 2048, PHONE ? 1024 : 2048); moon.shadow.bias = -.0015; moon.shadow.normalBias = .03;
+    if (PHONE && !/[?&]ombrevecchie\b/.test(location.search)) { renderer.shadowMap.type = THREE.PCFShadowMap; moon.shadow.radius = 2.2; }   /* [verifica] sul telefono il texel dell'ombra è 10-13 cm: il filtro morbido stretto lasciava i gradini a blocchi sul bordo; il PCF a raggio largo (17 letture, meno del morbido) lo sfuma su due texel */
     scene.add(moon); scene.add(moon.target);
     if (!PHONE) { dyn.rim = new THREE.DirectionalLight('#b8c8e8', .4); scene.add(dyn.rim); scene.add(dyn.rim.target);   /* [fluido] sul telefono niente controluce e riempimento: ogni luce costa a ogni pixel */
     dyn.fill = new THREE.DirectionalLight('#6f8fb0', .3); scene.add(dyn.fill); scene.add(dyn.fill.target); }   // [inverno] riempimento sud: pareti in ombra leggibili   // [inverno] controluce: stacca i volumi dal fondo

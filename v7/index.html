@@ -24078,7 +24078,7 @@ if (typeof module !== 'undefined') module.exports = Arredo3D;
 <!-- [cotto] il mondo cotto nella build (strumenti/cuoci.js, lo chiama build.py): la mappa e la rete dei tetti già calcolate. Se il file
      manca o ha un'altra impronta dei sorgenti, o con ?cuoci=0, il gioco calcola come prima (src/cotto.js) -->
 <script>window.PV_IMPRONTA_MONDO = '6eed202172d6f9f0';</script>
-<script>window.PV_IMPRONTA_TASS = '016ff9e4e8e69eba';</script>   <!-- [tasselli] l'impronta della città a tasselli (build.py): tasselli/indice.json deve avere la stessa -->
+<script>window.PV_IMPRONTA_TASS = '262ee976cefbf2bc';</script>   <!-- [tasselli] l'impronta della città a tasselli (build.py): tasselli/indice.json deve avere la stessa -->
 <!-- [dieta] il file cotto letto come testo (una richiesta sincrona), non come <script>: lo script di 24 MB restava in memoria per sempre
      (il sorgente in V8 e la copia nella cache delle risorse, ~70 MB). Le due stringhe (i punti in JSON, il blocco in base64) si leggono
      e il testo si butta. Se la richiesta non va (file://) si torna al <script> di prima -->
@@ -69167,7 +69167,7 @@ var Vievive = (function () {
   // quanta erba nei giunti per epoca: il borgo e le baracche tanta, il regime niente (si strappa per ordine)
   const ERBA = { E0: .6, E1: .4, E2: .5, E3: .16, E4: .015, E5: .2, E6: .22, E7: .7 };
   function suolo() {
-    if (SUO) return SUO; SUO = { erba: [], foglie: [], pozze: [], gatti: [], volantini: [] }; if (!ATTIVO) return SUO;
+    if (SUO) return SUO; SUO = { erba: [], foglie: [], pozze: [], gatti: [], volantini: [], rifiuti: [], pipi: [], sassi: [] }; if (!ATTIVO) return SUO;
     // l'erba: al piede dei muri e nei giunti del cordolo, a ciuffi di 2-4; il passo segue l'epoca della strada
     ROADS().forEach((rd, ri) => { const r0 = rango(rd); if (r0 === 'nessuno' || r0 === 'extra') return; const Ln = rdLinea(rd), dens = ERBA[rd.era] !== undefined ? ERBA[rd.era] : .2;
       for (let s = 3; s < Ln.L - 3; s += 4.5) { const c = lAt(Ln, s);
@@ -69190,6 +69190,29 @@ var Vievive = (function () {
       const x = (dx + .5) * TS - o[0] * TS * .32, y = (dy + .5) * TS - o[1] * TS * .32; if (!G.walkM(x, y)) return; SUO.gatti.push({ x, y, a: Math.atan2(o[1], o[0]) + (hash(b.x, b.y, 72) - .5) * 1.4, c: Math.floor(hash(bi, 1, 73) * 4), dorme: hash(bi, 2, 74) < .4 }); ng++; });
     // il volantino caduto sotto la plancia
     plance().forEach(p => { if (!p.volantino) return; const n = 1 + Math.floor(hash(p.x, p.y, 81) * 2); for (let k = 0; k < n; k++) { const a = (hash(k, p.x, 82) - .5) * 1.6, x = p.x + Math.cos(p.ang) * a - p.nx * (.3 + hash(k, p.y, 83) * .5), y = p.y + Math.sin(p.ang) * a - p.ny * (.3 + hash(k, p.y, 83) * .5); if (soglia(x, y)) continue; SUO.volantini.push({ x, y, a: hash(k, x, 84) * 6.28, k: hash(k, y, 85) < .5 ? 'disgelo' : 'concerto' }); } });
+    // [verifica] LA VIA VISSUTA: la cartaccia e il giornale nella cunetta, la bottiglia e la lattina rotolate al cordolo, il bicchiere da cocktail
+    // lasciato al piede del muro (di più vicino ai locali), i mozziconi a mucchietti, i sassolini portati dalle ruote, l'alone della pipì
+    // dei cani contro il muro e i pali, le pozzanghere piccole nella cunetta. Quanta roba: secondo l'epoca (il regime pulisce, il borgo e le
+    // baracche no). Solo cose piatte o basse: nessuna si urta, nessuna fa ombra.
+    const SPORCO = { E0: .55, E1: .5, E2: .45, E3: .12, E4: .04, E5: .35, E6: .4, E7: .6 };
+    const KIND = [['cartaccia', .3], ['giornale', .12], ['mozziconi', .2], ['bottiglia', .12], ['lattina', .14], ['bicchiere', .06], ['tappo', .06]];
+    const pick = h => { let q = h; for (const [k, w] of KIND) { q -= w; if (q <= 0) return k; } return 'cartaccia'; };
+    ROADS().forEach((rd, ri) => { const r0 = rango(rd); if (r0 === 'nessuno' || r0 === 'extra') return; const Ln = rdLinea(rd), dens = SPORCO[rd.era] !== undefined ? SPORCO[rd.era] : .35;
+      for (let s = 2; s < Ln.L - 2; s += 2.4) { const c = lAt(Ln, s), ux = Math.cos(c.ang), uy = Math.sin(c.ang);
+        [-1, 1].forEach(sd => { const nx = -Math.sin(c.ang) * sd, ny = Math.cos(c.ang) * sd, h0 = hash(ri * 31 + sd, s * 13, 91);
+          // il piede del muro (come per l'erba)
+          let wx = null, wy = null; for (let o = rd.w / 2; o < rd.w / 2 + 5; o += .25) { const x = c.x + nx * o, y = c.y + ny * o; if (tile(x, y) === T.BLD) { wx = c.x + nx * (o - .22); wy = c.y + ny * (o - .22); break; } }
+          if (h0 < dens * 1.1) {   // un rifiuto: nella cunetta (a 20-35 cm dal cordolo) o al piede del muro
+            const k = pick(hash(s * 3, ri + sd, 92)), muro = wx !== null && (k === 'bicchiere' || k === 'mozziconi' ? .75 : .35) > hash(s, ri * 7 + sd, 93);
+            const g = (hash(s, sd + ri, 94) - .5) * 2.4, o = rd.w / 2 - .2 - hash(s * 5, ri, 95) * .15, x = muro ? wx + ux * g : c.x + nx * o + ux * g, y = muro ? wy + uy * g : c.y + ny * o + uy * g;
+            if (tile(x, y) !== T.BLD && !soglia(x, y)) SUO.rifiuti.push({ x, y, k, a: hash(s * 7, ri + sd, 96) * 6.28, r: hash(s * 11, ri - sd, 97), muro }); }
+          if (h0 > 1 - dens * .4) {   // i sassolini: un mucchietto nella cunetta
+            const n = 4 + Math.floor(hash(s, ri, 98) * 7), x0 = c.x + nx * (rd.w / 2 - .25), y0 = c.y + ny * (rd.w / 2 - .25);
+            for (let k = 0; k < n; k++) { const a = hash(k, s * 3 + ri, 99) * 6.28, r = Math.sqrt(hash(k, s * 5 + sd, 100)) * .35, x = x0 + Math.cos(a) * r * 1.8 * Math.abs(ux) + Math.cos(a) * r * .5, y = y0 + Math.sin(a) * r * .5 + Math.sin(a) * r * 1.8 * Math.abs(uy);
+              if (tile(x, y) !== T.BLD) SUO.sassi.push({ x, y, a: hash(k, s, 101) * 6.28, s: .6 + hash(k, s * 2, 102) * .9, c: hash(k, ri, 103) }); } }
+          if (wx !== null && hash(s * 17, ri + sd * 3, 104) < dens * .22 && !soglia(wx, wy)) SUO.pipi.push({ x: wx + nx * .02, y: wy + ny * .02, a: c.ang, nx: -nx, ny: -ny, l: .25 + hash(s, ri, 105) * .35, w: .18 + hash(s, ri, 106) * .14 });   // la pipì del cane al piede del muro
+          if (hash(s * 19, ri - sd, 107) < .05 && zonaCitta(c.x, c.y)) { const x = c.x + nx * (rd.w / 2 - .45), y = c.y + ny * (rd.w / 2 - .45); if (tile(x, y) !== T.BLD) SUO.pozze.push({ x, y, a: c.ang, l: .5 + hash(s, ri, 108) * .9, w: .25 + hash(s, ri, 109) * .25 }); }   // la pozza piccola nella cunetta
+        }); } });
     return SUO;
   }
 
@@ -74979,13 +75002,14 @@ var Pavimenti = (function () {
         txM = pvN(p * .055 + 71.) * .7 + pvN(p * .23 + 13.) * .3; float fm = max(fwidth(txM), 1e-4) * 1.5 + .014;
         float damp = 1. - smoothstep(.34 - fm, .34 + fm, txM), sole = smoothstep(.67 - fm, .67 + fm, txM);
         txMv = 1. - damp * .15 + sole * .07; txMc = mix(vec3(1.), vec3(.96, .985, 1.04), damp) * mix(vec3(1.), vec3(1.03, 1.01, .965), sole); txWet = damp * .3; }
-      if (lod <= 0.) { vec3 c0 = base * (.95 + pvN(p * .045) * .08);
+      vec3 c0 = vec3(0.); float pvLt = 1. - smoothstep(0., .45, lod);   /* [verifica] il lontano si calcola anche nella fascia di passaggio e ci si sfuma: prima il dettaglio finiva di colpo (una riga orizzontale a gradini sullo schermo, misurata a quadretti di 2 × 2 px) */
+      if (pvLt > 0.) { c0 = base * (.95 + pvN(p * .045) * .08);
         if (pvS2 > .5 && pvHas > .5) {   // [strade2] anche senza dettaglio: il texel più vicino della mappa dice se è asfalto, e l'usura larga si stende
           vec2 u0 = (p - pvBox.xy) / pvBox.zw, t0 = (clamp(floor(u0 * pvRes - .5) + step(.5, fract(u0 * pvRes - .5)), vec2(0.), pvRes - 1.) + .5) / pvRes; vec4 J0 = texture2D(pvId, t0); float r0 = mod(J0.a, 16.);
           if (r0 > 3.5 && r0 < 4.5) { float h0 = mod(floor(J0.a / 256.), 128.) / 8.; vec2 d0 = p - (pvBox.xy + t0 * pvBox.zw), e0 = vec2(cos(J0.b), sin(J0.b)); float v0 = J0.g + (e0.x * d0.y - e0.y * d0.x);
             if (abs(v0) < h0) c0 *= pvS2Asf(J0.r + dot(d0, e0), v0, h0, p); } }
-        c0 = pvCalmo(c0); if (pvTx > 0.) { c0 *= txMv * txMc; pvWet = txWet; }   // [texture] lontano restano le macchie larghe: niente tela sfocata uniforme
-        return c0; }
+        c0 = pvCalmo(c0); if (pvTx > 0.) c0 *= txMv * txMc;   // [texture] lontano restano le macchie larghe: niente tela sfocata uniforme
+        if (lod <= 0.) { if (pvTx > 0.) pvWet = txWet; return c0; } }
       vec2 uv = (p - pvBox.xy) / pvBox.zw; vec4 I = vec4(0.), K = vec4(0.);
       float rf = 0., hw = 0., s = 0., v = 0., best = 1e9, scA = 9., sec = 9., e1 = 9., e2 = 9., gW = 0., gfN = 0., gB = 0.; vec2 du = vec2(1., 0.);   // sec: quanto si è fuori dall'altra via (incroci); gW: il suolo del texel vicino, interpolato
       if (pvHas > .5) { I = texture2D(pvId, uv); K = texture2D(pvMk, uv); gfN = mod(floor(I.a / 16.), 16.); gB = gfN;
@@ -75154,7 +75178,7 @@ var Pavimenti = (function () {
           if (lungo && via) {
             // i giunti di ripresa: quello lungo in mezzeria (la stesa in due passate) e quelli di traverso ogni 30-50 m
             float cs = floor(s / 41.), sj = cs * 41. + pvH(vec2(cs, 5.)) * 12., gl = (1. - smoothstep(.005, .005 + aa, abs(v))) * step(2.6, hw), gt = 1. - smoothstep(.005, .005 + aa, abs(s - sj));
-            float sea = max(gl * smoothstep(.35, .55, pvN(vec2(s * .08, 3.))), gt) * jf * lod; tone *= 1. - sea * .09; jt = max(jt, sea * .22); rsI = max(rsI, sea * .3);   // sottili e a tratti: sigillati, non tagli
+            float sea = max(gl * smoothstep(.35, .55, pvN(vec2(s * .08, 3.))), gt) * jf * lod * (1. - smoothstep(.012, .025, mpp));   /* [verifica] sotto il pixel il giunto di 1 cm diventava una fila di puntini neri: svanisce prima */ tone *= 1. - sea * .09; jt = max(jt, sea * .22); rsI = max(rsI, sea * .3);   // sottili e a tratti: sigillati, non tagli
             // le toppe: rettangoli di asfalto più nuovo, scuro e liscio, col bordo netto e il filo di bitume che li sigilla
             float cp = floor(s / 13.), hp = pvH(vec2(cp, hw * 7. + 3.));
             if (hp < .16) {   /* [strade] le toppe rare (prima quasi una ogni 26 m: la via a riquadri) */ float L = 1.6 + pvH(vec2(cp, 9.)) * 4.4, Wd = .8 + pvH(vec2(cp, 11.)) * min(2., hw), s0 = cp * 13. + 1. + pvH(vec2(cp, 13.)) * (11. - L), v0 = (pvH(vec2(cp, 17.)) * 2. - 1.) * max(0., hw - Wd * .5 - .3);
@@ -75167,7 +75191,7 @@ var Pavimenti = (function () {
           #endif
           if (via) {
             float dip = smoothstep(.74, .84, pvN(p * .38 + 23.)) * pvG((abs(av - hw * .5) - .8) / .45) * jf; pvWet = max(pvWet, dip * .45); tone *= 1. - dip * .1;   // gli avvallamenti sulle ruote tengono l'acqua
-            float gh = smoothstep(hw - .45, hw - .1, av), sp2 = pvH(floor(p * 33.) + 51.); tone += (step(.72, sp2) * .16 - step(sp2, .14) * .1) * gh * mid;   // il ghiaino sul ciglio
+            float gh = smoothstep(hw - .45, hw - .1, av), sp2 = pvN(p * 11. + 51.); tone += (smoothstep(.6, .8, sp2) * .07 - smoothstep(.4, .2, sp2) * .06) * gh * mid;   /* [verifica] il ghiaino come grana morbida: le celle da 3 cm a scatto facevano puntini e trattini chiari lungo il cordolo */   // il ghiaino sul ciglio
           }
         }
         if (pvTx > 0.) {   // [texture] l'asfalto con la grinta: le crepe, i giunti e il filo delle toppe come inchiostro (dopo la calma), le crepe anche nel
@@ -75368,7 +75392,7 @@ var Pavimenti = (function () {
         col = mix(col, col * vec3(.3, .27, .29), clamp(rsI, 0., 1.) * .55 * rsK * lod);
       }
       if (pvTx > 0. && pvFd < 1.) col = mix(pvCalmo(base) * txMv * txMc, col, pvFd);   // [texture] il blocco appena arrivato: il disegno entra in 0,7 s (prima scattava sopra la tela sfocata)
-      pvTilt = tw * pvForza;
+      col = mix(col, c0, pvLt); pvTilt = tw * pvForza * (1. - pvLt);
       return mix(base, col, pvForza);
     }`;
   // [hd] i dettagli del lastrico misurati in pixel stabili (v7/ANALISI_HD.md, «regola»): pvHk = righe interne / righe di riferimento (render.js
@@ -87100,11 +87124,11 @@ ${PRATO_PAL}
     };
     // lobo: icosaedro lavorato, scuro sotto e dentro, chiaro in alto, ogni vertice col suo tono
     const lobe = (cx, cy, cz, rx, ry, rz, cB, cT, seed, amp, det, sw, mix) => {
-      const g0 = new THREE.IcosahedronGeometry(1, det || 0),   /* [pulizia] già senza indice */ p = g0.attributes.position;
+      const g0 = new THREE.IcosahedronGeometry(1, Math.max(1, det || 0)),   /* [verifica] almeno 80 facce: a 20, con le punte spostate, erano cristalli */   /* [pulizia] già senza indice */ p = g0.attributes.position;
       const vv = i => { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), q = [Math.round(x * 5), Math.round(y * 5 + z * 3), Math.round(z * 5)], k = 1 + amp * (vegHash(q[0] + seed, q[1], q[2] + seed * 3) - .5) * 2;
         let c = vdL(cB, cT, Math.max(0, Math.min(1, (y + 1) / 2))); if (mix) c = vdL(c, mix, vegHash(q[0], q[1] + seed, q[2]) < .35 ? .55 : 0); c = vdK(c, .88 + .24 * vegHash(q[2], q[0], q[1] + seed));
-        return [[cx + x * rx * k, cy + y * ry * k, cz + z * rz * k], c, Math.max(0, cy + y * ry) * (sw || 0)]; };
-      for (let i = 0; i < p.count; i += 3) { const A = vv(i), B = vv(i + 1), Cc = vv(i + 2); tri(A[0], B[0], Cc[0], A[1], B[1], Cc[1], A[2], B[2], Cc[2]); }
+        const nx = x / rx, ny = y / ry + .35, nz = z / rz, nl = Math.hypot(nx, ny, nz) || 1; return [[cx + x * rx * k, cy + y * ry * k, cz + z * rz * k], c, Math.max(0, cy + y * ry) * (sw || 0), [nx / nl, ny / nl, nz / nl]]; };   /* [verifica] la normale dell'ellissoide (un po' verso l'alto): la massa si legge tonda, non a sfaccettature */
+      for (let i = 0; i < p.count; i += 3) { const A = vv(i), B = vv(i + 1), Cc = vv(i + 2); tri(A[0], B[0], Cc[0], A[1], B[1], Cc[1], A[2], B[2], Cc[2], undefined, [...A[3], ...B[3], ...Cc[3]]); }
       g0.dispose();
     };
     const build = () => {
@@ -87112,7 +87136,7 @@ ${PRATO_PAL}
       g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
       g.setAttribute('aSnow', new THREE.Float32BufferAttribute(new Float32Array(n), 1)); g.setAttribute('aSway', new THREE.Float32BufferAttribute(W, 1)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
       g.computeVertexNormals();
-      { const nn = g.attributes.normal; NN.forEach((q, t) => { if (!q) return; for (let k = 0; k < 3; k++) nn.setXYZ(t * 3 + k, q[0], q[1], q[2]); }); }
+      { const nn = g.attributes.normal; NN.forEach((q, t) => { if (!q) return; for (let k = 0; k < 3; k++) { const o = q.length === 9 ? k * 3 : 0; nn.setXYZ(t * 3 + k, q[o], q[o + 1], q[o + 2]); } }); }   /* [verifica] anche una normale per vertice (9 numeri): i lobi tondi */
       if (soft) { const nn = g.attributes.normal; for (let i = 0; i < n; i++) { const x = nn.getX(i) * .75, y = Math.abs(nn.getY(i)) * .5 + .42, z = nn.getZ(i) * .75, L = Math.hypot(x, y, z); nn.setXYZ(i, x / L, y / L, z / L); } }
       g.computeBoundingSphere(); return g;
     };
@@ -92084,7 +92108,7 @@ sgTrG = ( sgN3( vSgW * 1.1 + 11.1 ) - .5 ) * .06;
     if (C.lights_fragment_begin.includes(OM)) C.lights_fragment_begin = C.lights_fragment_begin.replace(OM, `
 #ifdef STANDARD
 { float sgS = ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;
-  sgS = mix( sgS, smoothstep( .05, .95, sgS ), sgP2.x ); sgS = mix( sgS, smoothstep( .2, .8, sgS ), sgP4.x * ${PHONE ? '0.' : '.6'} );   /* [arte] sul telefono il secondo indurimento no: col texel dell'ombra di 10-13 cm il bordo filtrato diventava una scala netta (triangoli e rettangoli chiari sulle porte e sulle finestre, ombre «a pezzi») */   /* [ombre2] era .35-.65 pieno: induriva il filtro e ridisegnava gli scalini dei texel (a macchie nel profilo leggero) */ sgOmbra = min( sgOmbra, sgS ); directLight.color *= sgS; }
+  sgS = mix( sgS, smoothstep( .05, .95, sgS ), sgP2.x * ${PHONE ? '.35' : '1.'} );   /* [verifica] sul telefono il bordo resta quasi quello del filtro: indurito, alla risoluzione del telefono, faceva la scala */ sgS = mix( sgS, smoothstep( .2, .8, sgS ), sgP4.x * ${PHONE ? '0.' : '.6'} );   /* [arte] sul telefono il secondo indurimento no: col texel dell'ombra di 10-13 cm il bordo filtrato diventava una scala netta (triangoli e rettangoli chiari sulle porte e sulle finestre, ombre «a pezzi») */   /* [ombre2] era .35-.65 pieno: induriva il filtro e ridisegnava gli scalini dei texel (a macchie nel profilo leggero) */ sgOmbra = min( sgOmbra, sgS ); directLight.color *= sgS; }
 #else
 ${OM}
 #endif`).replace('GeometricContext geometry;', 'GeometricContext geometry;\n#ifdef STANDARD\nfloat sgOmbra = 1.;\n#endif');
@@ -96365,6 +96389,7 @@ float tH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`
     fillAmb = new THREE.AmbientLight('#2a2440', .35); scene.add(fillAmb);
     moon = new THREE.DirectionalLight('#8fa2ff', .5); moon.castShadow = true; moon.shadow.mapSize.set(1024, 1024);
     const sc = moon.shadow.camera; sc.left = -46; sc.right = 46; sc.top = 46; sc.bottom = -46; sc.near = 1; sc.far = 160; moon.shadow.mapSize.set(PHONE ? 1024 : 2048, PHONE ? 1024 : 2048); moon.shadow.bias = -.0015; moon.shadow.normalBias = .03;
+    if (PHONE && !/[?&]ombrevecchie\b/.test(location.search)) { renderer.shadowMap.type = THREE.PCFShadowMap; moon.shadow.radius = 2.2; }   /* [verifica] sul telefono il texel dell'ombra è 10-13 cm: il filtro morbido stretto lasciava i gradini a blocchi sul bordo; il PCF a raggio largo (17 letture, meno del morbido) lo sfuma su due texel */
     scene.add(moon); scene.add(moon.target);
     if (!PHONE) { dyn.rim = new THREE.DirectionalLight('#b8c8e8', .4); scene.add(dyn.rim); scene.add(dyn.rim.target);   /* [fluido] sul telefono niente controluce e riempimento: ogni luce costa a ogni pixel */
     dyn.fill = new THREE.DirectionalLight('#6f8fb0', .3); scene.add(dyn.fill); scene.add(dyn.fill.target); }   // [inverno] riempimento sud: pareti in ombra leggibili   // [inverno] controluce: stacca i volumi dal fondo
@@ -102477,6 +102502,41 @@ var VievieveArte = (function () {
     { const geo = new THREE.CircleGeometry(.5, 20); geo.rotateX(-PI / 2); const mat = new THREE.MeshStandardMaterial({ color: '#2a3038', roughness: .06, metalness: .35, transparent: true, opacity: .5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       const m = new THREE.InstancedMesh(geo, mat, Math.max(1, S.pozze.length)); S.pozze.forEach((q, i) => { d.position.set(q.x, groundH(q.x, q.y) + .03, q.y); d.rotation.set(0, PI / 2 - q.a, 0); d.scale.set(q.w * 2, 1, q.l * 2); d.updateMatrix(); m.setMatrixAt(i, d.matrix); });
       m.count = S.pozze.length; m.renderOrder = 1; scene.add(m); B.pozze = m; }
+    // [verifica] LA VIA VISSUTA (Vievive.suolo: rifiuti, sassolini, pipì): a istanze, una chiamata per genere; niente ombra portata, l'ombra la ricevono
+    { const R = S.rifiuti || [], RN = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(7), gH = (x, y) => groundH(x, y);
+      const istanze = (geo, mat, L, fn, nome) => { if (!L.length) return null; const m = new THREE.InstancedMesh(geo, mat, L.length); let i = 0; L.forEach((q, j) => { if (fn(q, j, d) === false) return; d.updateMatrix(); m.setMatrixAt(i, d.matrix); if (q.__c) m.setColorAt(i, _c.set(q.__c)); i++; }); m.count = i; m.receiveShadow = true; m.userData.vievive = true; m.name = 'vv_' + nome; scene.add(m); (B.vita || (B.vita = [])).push(m); return m; };
+      const per = k => R.filter(q => q.k === k), lam = o => new THREE.MeshLambertMaterial(o || {}), std = o => new THREE.MeshStandardMaterial(Object.assign({ roughness: .3, metalness: .05 }, o));
+      // la cartaccia appallottolata: una palla stropicciata (80 facce spostate), bianca, avorio, carta da pacchi, rosa del giornale sportivo
+      { const g = new THREE.IcosahedronGeometry(1, 1), pp = g.attributes.position; for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), y = pp.getY(i), z = pp.getZ(i), k = .78 + .44 * hash(x * 9, y * 9 + z * 5, 3); pp.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals();
+        istanze(g, lam(), per('cartaccia'), (q, j, d) => { d.position.set(q.x, gH(q.x, q.y) + .025, q.y); d.rotation.set(q.r * 3, q.a, q.r * 2); const sc = .032 + q.r * .03; d.scale.set(sc * 1.2, sc * .8, sc); q.__c = ['#ece6d6', '#f4f0e4', '#b8956a', '#e8b8b0', '#d8d8cc'][Math.floor(q.r * 5)]; }, 'cartacce'); }
+      // il giornale aperto e un po' piegato (la pagina dell'atlante)
+      { const A = atlante(), [u0, v0, u1, v1] = A.uv('giornale'), g = new THREE.PlaneGeometry(.38, .27, 2, 1), uv = g.attributes.uv, pp = g.attributes.position;
+        for (let i = 0; i < uv.count; i++) { uv.setXY(i, u0 + (u1 - u0) * uv.getX(i), v0 + (v1 - v0) * uv.getY(i)); if (Math.abs(pp.getX(i)) < .01) pp.setZ(i, .03); } g.rotateX(-PI / 2); g.computeVertexNormals();
+        istanze(g, A.mat, per('giornale'), (q, j, d) => { d.position.set(q.x, gH(q.x, q.y) + .012, q.y); d.rotation.set(0, q.a, 0); d.scale.setScalar(.8 + q.r * .5); }, 'giornali'); }
+      // la bottiglia rotolata: vetro verde, marrone o chiaro, coricata
+      { const pr = [[0, 0], [.033, 0], [.034, .02], [.034, .15], [.028, .18], [.013, .205], [.012, .25], [.014, .255], [0, .255]].map(([x, y]) => new THREE.Vector2(x, y)), g = new THREE.LatheGeometry(pr, 12); g.translate(0, -.13, 0);
+        istanze(g, std({ roughness: .12, metalness: .2 }), per('bottiglia'), (q, j, d) => { d.position.set(q.x, gH(q.x, q.y) + .033, q.y); d.rotation.set(0, q.a, PI / 2); d.scale.setScalar(.9 + q.r * .3); q.__c = ['#2f5a2a', '#4a2a12', '#9ab0a4', '#2a4a24'][Math.floor(q.r * 4)]; }, 'bottiglie'); }
+      // la lattina: coricata o schiacciata
+      { const g = new THREE.CylinderGeometry(.033, .033, .12, 12);
+        istanze(g, std({ roughness: .35, metalness: .55 }), per('lattina'), (q, j, d) => { const sch = q.r > .6; d.position.set(q.x, gH(q.x, q.y) + (sch ? .012 : .033), q.y); d.rotation.set(0, q.a, sch ? 0 : PI / 2); d.scale.set(sch ? 1.15 : 1, sch ? .2 : 1, sch ? 1.15 : 1); q.__c = ['#c8262a', '#b8bcc0', '#2a4a9a', '#e8b020', '#2a7a3a'][Math.floor(q.r * 5)]; }, 'lattine'); }
+      // il bicchiere da cocktail lasciato sul muretto: la coppa a cono sullo stelo, in piedi o rovesciato
+      { const pr = [[0, 0], [.035, 0], [.035, .004], [.004, .01], [.004, .085], [.06, .14], [.058, .142], [.003, .092], [0, .092]].map(([x, y]) => new THREE.Vector2(x, y)), g = new THREE.LatheGeometry(pr, 14);
+        istanze(g, std({ color: '#dce8ee', roughness: .05, metalness: .3, transparent: true, opacity: .62 }), per('bicchiere'), (q, j, d) => { const giu = q.r > .55; d.position.set(q.x, gH(q.x, q.y) + (giu ? .058 : .002), q.y); d.rotation.set(0, q.a, giu ? 1.38 : 0); d.scale.setScalar(1); }, 'bicchieri'); }
+      // i tappi a corona
+      { const g = new THREE.CylinderGeometry(.015, .015, .007, 10); istanze(g, std({ roughness: .3, metalness: .7 }), per('tappo'), (q, j, d) => { d.position.set(q.x, gH(q.x, q.y) + .004, q.y); d.rotation.set(q.r > .5 ? PI : 0, q.a, 0); q.__c = ['#c8a030', '#b82a2a', '#b8bcc0'][Math.floor(q.r * 3)]; }, 'tappi'); }
+      // i mozziconi: tre-sei per mucchietto, il filtro color sughero
+      { const M = []; per('mozziconi').forEach(q => { const n = 3 + Math.floor(q.r * 4); for (let k = 0; k < n; k++) { const a = RN() * 6.28, r = RN() * .14; M.push({ x: q.x + Math.cos(a) * r, y: q.y + Math.sin(a) * r, a: RN() * 6.28, r: RN() }); } });
+        const g = new THREE.CylinderGeometry(.0045, .0045, .03, 6); istanze(g, lam(), M, (q, j, d) => { d.position.set(q.x, gH(q.x, q.y) + .005, q.y); d.rotation.set(0, q.a, PI / 2); d.scale.set(1, .6 + q.r * .5, 1); q.__c = q.r < .55 ? '#d8a868' : '#ece8dc'; }, 'mozziconi'); }
+      // i sassolini della cunetta
+      { const g = new THREE.IcosahedronGeometry(.018, 0); istanze(g, lam(), S.sassi || [], (q, j, d) => { d.position.set(q.x, gH(q.x, q.y) + .008, q.y); d.rotation.set(q.c * 4, q.a, q.c * 2); d.scale.set(q.s * 1.2, q.s * .7, q.s); q.__c = ['#8a8680', '#a89a84', '#6a6660', '#b8b0a0'][Math.floor(q.c * 4)]; }, 'sassi'); }
+      // la pipì del cane: l'alone scuro e lucido che dal piede del muro scende verso la strada (bordo frastagliato, asciuga più chiaro sul bordo)
+      { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 128, 128);
+        const blob = (cx, cy, r, a) => { x.globalAlpha = a; x.beginPath(); for (let i = 0; i <= 24; i++) { const t = i / 24 * 6.283, rr = r * (.75 + .25 * Math.sin(t * 3 + cx) * Math.cos(t * 5 + cy)); x.lineTo(cx + Math.cos(t) * rr, cy + Math.sin(t) * rr * 1.6); } x.fill(); };
+        x.fillStyle = '#fff'; blob(64, 40, 30, .55); blob(60, 70, 22, .7); blob(66, 92, 14, .8); blob(64, 108, 8, .9); x.globalAlpha = 1;
+        const tx = new THREE.CanvasTexture(cv); const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-PI / 2);
+        const m = istanze(g, std({ color: '#2e2a20', alphaMap: tx, transparent: true, opacity: .5, roughness: .1, metalness: .15, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), S.pipi || [], (q, j, d) => { d.position.set(q.x + q.nx * q.l * .45, gH(q.x, q.y) + .006, q.y + q.ny * q.l * .45); d.rotation.set(0, Math.atan2(q.nx, q.ny), 0); d.scale.set(q.w, 1, q.l); }, 'pipi');
+        if (m) m.renderOrder = 1; }
+    }
     // ---------------- le cose delle scene ----------------
     { const geo = PLANE.clone(), A = atlante(), [u0, v0, u1, v1] = A.uv('disgelo_muro'), uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + (u1 - u0) * uv.getX(i), v0 + (v1 - v0) * uv.getY(i));
       B.affissi = new THREE.InstancedMesh(geo, A.mat, 6); B.affissi.count = 0; B.affissi.frustumCulled = false; scene.add(B.affissi);

@@ -240,13 +240,14 @@ var Pavimenti = (function () {
         txM = pvN(p * .055 + 71.) * .7 + pvN(p * .23 + 13.) * .3; float fm = max(fwidth(txM), 1e-4) * 1.5 + .014;
         float damp = 1. - smoothstep(.34 - fm, .34 + fm, txM), sole = smoothstep(.67 - fm, .67 + fm, txM);
         txMv = 1. - damp * .15 + sole * .07; txMc = mix(vec3(1.), vec3(.96, .985, 1.04), damp) * mix(vec3(1.), vec3(1.03, 1.01, .965), sole); txWet = damp * .3; }
-      if (lod <= 0.) { vec3 c0 = base * (.95 + pvN(p * .045) * .08);
+      vec3 c0 = vec3(0.); float pvLt = 1. - smoothstep(0., .45, lod);   /* [verifica] il lontano si calcola anche nella fascia di passaggio e ci si sfuma: prima il dettaglio finiva di colpo (una riga orizzontale a gradini sullo schermo, misurata a quadretti di 2 × 2 px) */
+      if (pvLt > 0.) { c0 = base * (.95 + pvN(p * .045) * .08);
         if (pvS2 > .5 && pvHas > .5) {   // [strade2] anche senza dettaglio: il texel più vicino della mappa dice se è asfalto, e l'usura larga si stende
           vec2 u0 = (p - pvBox.xy) / pvBox.zw, t0 = (clamp(floor(u0 * pvRes - .5) + step(.5, fract(u0 * pvRes - .5)), vec2(0.), pvRes - 1.) + .5) / pvRes; vec4 J0 = texture2D(pvId, t0); float r0 = mod(J0.a, 16.);
           if (r0 > 3.5 && r0 < 4.5) { float h0 = mod(floor(J0.a / 256.), 128.) / 8.; vec2 d0 = p - (pvBox.xy + t0 * pvBox.zw), e0 = vec2(cos(J0.b), sin(J0.b)); float v0 = J0.g + (e0.x * d0.y - e0.y * d0.x);
             if (abs(v0) < h0) c0 *= pvS2Asf(J0.r + dot(d0, e0), v0, h0, p); } }
-        c0 = pvCalmo(c0); if (pvTx > 0.) { c0 *= txMv * txMc; pvWet = txWet; }   // [texture] lontano restano le macchie larghe: niente tela sfocata uniforme
-        return c0; }
+        c0 = pvCalmo(c0); if (pvTx > 0.) c0 *= txMv * txMc;   // [texture] lontano restano le macchie larghe: niente tela sfocata uniforme
+        if (lod <= 0.) { if (pvTx > 0.) pvWet = txWet; return c0; } }
       vec2 uv = (p - pvBox.xy) / pvBox.zw; vec4 I = vec4(0.), K = vec4(0.);
       float rf = 0., hw = 0., s = 0., v = 0., best = 1e9, scA = 9., sec = 9., e1 = 9., e2 = 9., gW = 0., gfN = 0., gB = 0.; vec2 du = vec2(1., 0.);   // sec: quanto si è fuori dall'altra via (incroci); gW: il suolo del texel vicino, interpolato
       if (pvHas > .5) { I = texture2D(pvId, uv); K = texture2D(pvMk, uv); gfN = mod(floor(I.a / 16.), 16.); gB = gfN;
@@ -415,7 +416,7 @@ var Pavimenti = (function () {
           if (lungo && via) {
             // i giunti di ripresa: quello lungo in mezzeria (la stesa in due passate) e quelli di traverso ogni 30-50 m
             float cs = floor(s / 41.), sj = cs * 41. + pvH(vec2(cs, 5.)) * 12., gl = (1. - smoothstep(.005, .005 + aa, abs(v))) * step(2.6, hw), gt = 1. - smoothstep(.005, .005 + aa, abs(s - sj));
-            float sea = max(gl * smoothstep(.35, .55, pvN(vec2(s * .08, 3.))), gt) * jf * lod; tone *= 1. - sea * .09; jt = max(jt, sea * .22); rsI = max(rsI, sea * .3);   // sottili e a tratti: sigillati, non tagli
+            float sea = max(gl * smoothstep(.35, .55, pvN(vec2(s * .08, 3.))), gt) * jf * lod * (1. - smoothstep(.012, .025, mpp));   /* [verifica] sotto il pixel il giunto di 1 cm diventava una fila di puntini neri: svanisce prima */ tone *= 1. - sea * .09; jt = max(jt, sea * .22); rsI = max(rsI, sea * .3);   // sottili e a tratti: sigillati, non tagli
             // le toppe: rettangoli di asfalto più nuovo, scuro e liscio, col bordo netto e il filo di bitume che li sigilla
             float cp = floor(s / 13.), hp = pvH(vec2(cp, hw * 7. + 3.));
             if (hp < .16) {   /* [strade] le toppe rare (prima quasi una ogni 26 m: la via a riquadri) */ float L = 1.6 + pvH(vec2(cp, 9.)) * 4.4, Wd = .8 + pvH(vec2(cp, 11.)) * min(2., hw), s0 = cp * 13. + 1. + pvH(vec2(cp, 13.)) * (11. - L), v0 = (pvH(vec2(cp, 17.)) * 2. - 1.) * max(0., hw - Wd * .5 - .3);
@@ -428,7 +429,7 @@ var Pavimenti = (function () {
           #endif
           if (via) {
             float dip = smoothstep(.74, .84, pvN(p * .38 + 23.)) * pvG((abs(av - hw * .5) - .8) / .45) * jf; pvWet = max(pvWet, dip * .45); tone *= 1. - dip * .1;   // gli avvallamenti sulle ruote tengono l'acqua
-            float gh = smoothstep(hw - .45, hw - .1, av), sp2 = pvH(floor(p * 33.) + 51.); tone += (step(.72, sp2) * .16 - step(sp2, .14) * .1) * gh * mid;   // il ghiaino sul ciglio
+            float gh = smoothstep(hw - .45, hw - .1, av), sp2 = pvN(p * 11. + 51.); tone += (smoothstep(.6, .8, sp2) * .07 - smoothstep(.4, .2, sp2) * .06) * gh * mid;   /* [verifica] il ghiaino come grana morbida: le celle da 3 cm a scatto facevano puntini e trattini chiari lungo il cordolo */   // il ghiaino sul ciglio
           }
         }
         if (pvTx > 0.) {   // [texture] l'asfalto con la grinta: le crepe, i giunti e il filo delle toppe come inchiostro (dopo la calma), le crepe anche nel
@@ -629,7 +630,7 @@ var Pavimenti = (function () {
         col = mix(col, col * vec3(.3, .27, .29), clamp(rsI, 0., 1.) * .55 * rsK * lod);
       }
       if (pvTx > 0. && pvFd < 1.) col = mix(pvCalmo(base) * txMv * txMc, col, pvFd);   // [texture] il blocco appena arrivato: il disegno entra in 0,7 s (prima scattava sopra la tela sfocata)
-      pvTilt = tw * pvForza;
+      col = mix(col, c0, pvLt); pvTilt = tw * pvForza * (1. - pvLt);
       return mix(base, col, pvForza);
     }`;
   // [hd] i dettagli del lastrico misurati in pixel stabili (v7/ANALISI_HD.md, «regola»): pvHk = righe interne / righe di riferimento (render.js

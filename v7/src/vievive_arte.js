@@ -137,6 +137,41 @@ var VievieveArte = (function () {
     { const geo = new THREE.CircleGeometry(.5, 20); geo.rotateX(-PI / 2); const mat = new THREE.MeshStandardMaterial({ color: '#2a3038', roughness: .06, metalness: .35, transparent: true, opacity: .5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       const m = new THREE.InstancedMesh(geo, mat, Math.max(1, S.pozze.length)); S.pozze.forEach((q, i) => { d.position.set(q.x, groundH(q.x, q.y) + .03, q.y); d.rotation.set(0, PI / 2 - q.a, 0); d.scale.set(q.w * 2, 1, q.l * 2); d.updateMatrix(); m.setMatrixAt(i, d.matrix); });
       m.count = S.pozze.length; m.renderOrder = 1; scene.add(m); B.pozze = m; }
+    // [verifica] LA VIA VISSUTA (Vievive.suolo: rifiuti, sassolini, pipì): a istanze, una chiamata per genere; niente ombra portata, l'ombra la ricevono
+    { const R = S.rifiuti || [], RN = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(7), gH = (x, y) => groundH(x, y);
+      const istanze = (geo, mat, L, fn, nome) => { if (!L.length) return null; const m = new THREE.InstancedMesh(geo, mat, L.length); let i = 0; L.forEach((q, j) => { if (fn(q, j, d) === false) return; d.updateMatrix(); m.setMatrixAt(i, d.matrix); if (q.__c) m.setColorAt(i, _c.set(q.__c)); i++; }); m.count = i; m.receiveShadow = true; m.userData.vievive = true; m.name = 'vv_' + nome; scene.add(m); (B.vita || (B.vita = [])).push(m); return m; };
+      const per = k => R.filter(q => q.k === k), lam = o => new THREE.MeshLambertMaterial(o || {}), std = o => new THREE.MeshStandardMaterial(Object.assign({ roughness: .3, metalness: .05 }, o));
+      // la cartaccia appallottolata: una palla stropicciata (80 facce spostate), bianca, avorio, carta da pacchi, rosa del giornale sportivo
+      { const g = new THREE.IcosahedronGeometry(1, 1), pp = g.attributes.position; for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), y = pp.getY(i), z = pp.getZ(i), k = .78 + .44 * hash(x * 9, y * 9 + z * 5, 3); pp.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals();
+        istanze(g, lam(), per('cartaccia'), (q, j, d) => { d.position.set(q.x, gH(q.x, q.y) + .025, q.y); d.rotation.set(q.r * 3, q.a, q.r * 2); const sc = .032 + q.r * .03; d.scale.set(sc * 1.2, sc * .8, sc); q.__c = ['#ece6d6', '#f4f0e4', '#b8956a', '#e8b8b0', '#d8d8cc'][Math.floor(q.r * 5)]; }, 'cartacce'); }
+      // il giornale aperto e un po' piegato (la pagina dell'atlante)
+      { const A = atlante(), [u0, v0, u1, v1] = A.uv('giornale'), g = new THREE.PlaneGeometry(.38, .27, 2, 1), uv = g.attributes.uv, pp = g.attributes.position;
+        for (let i = 0; i < uv.count; i++) { uv.setXY(i, u0 + (u1 - u0) * uv.getX(i), v0 + (v1 - v0) * uv.getY(i)); if (Math.abs(pp.getX(i)) < .01) pp.setZ(i, .03); } g.rotateX(-PI / 2); g.computeVertexNormals();
+        istanze(g, A.mat, per('giornale'), (q, j, d) => { d.position.set(q.x, gH(q.x, q.y) + .012, q.y); d.rotation.set(0, q.a, 0); d.scale.setScalar(.8 + q.r * .5); }, 'giornali'); }
+      // la bottiglia rotolata: vetro verde, marrone o chiaro, coricata
+      { const pr = [[0, 0], [.033, 0], [.034, .02], [.034, .15], [.028, .18], [.013, .205], [.012, .25], [.014, .255], [0, .255]].map(([x, y]) => new THREE.Vector2(x, y)), g = new THREE.LatheGeometry(pr, 12); g.translate(0, -.13, 0);
+        istanze(g, std({ roughness: .12, metalness: .2 }), per('bottiglia'), (q, j, d) => { d.position.set(q.x, gH(q.x, q.y) + .033, q.y); d.rotation.set(0, q.a, PI / 2); d.scale.setScalar(.9 + q.r * .3); q.__c = ['#2f5a2a', '#4a2a12', '#9ab0a4', '#2a4a24'][Math.floor(q.r * 4)]; }, 'bottiglie'); }
+      // la lattina: coricata o schiacciata
+      { const g = new THREE.CylinderGeometry(.033, .033, .12, 12);
+        istanze(g, std({ roughness: .35, metalness: .55 }), per('lattina'), (q, j, d) => { const sch = q.r > .6; d.position.set(q.x, gH(q.x, q.y) + (sch ? .012 : .033), q.y); d.rotation.set(0, q.a, sch ? 0 : PI / 2); d.scale.set(sch ? 1.15 : 1, sch ? .2 : 1, sch ? 1.15 : 1); q.__c = ['#c8262a', '#b8bcc0', '#2a4a9a', '#e8b020', '#2a7a3a'][Math.floor(q.r * 5)]; }, 'lattine'); }
+      // il bicchiere da cocktail lasciato sul muretto: la coppa a cono sullo stelo, in piedi o rovesciato
+      { const pr = [[0, 0], [.035, 0], [.035, .004], [.004, .01], [.004, .085], [.06, .14], [.058, .142], [.003, .092], [0, .092]].map(([x, y]) => new THREE.Vector2(x, y)), g = new THREE.LatheGeometry(pr, 14);
+        istanze(g, std({ color: '#dce8ee', roughness: .05, metalness: .3, transparent: true, opacity: .62 }), per('bicchiere'), (q, j, d) => { const giu = q.r > .55; d.position.set(q.x, gH(q.x, q.y) + (giu ? .058 : .002), q.y); d.rotation.set(0, q.a, giu ? 1.38 : 0); d.scale.setScalar(1); }, 'bicchieri'); }
+      // i tappi a corona
+      { const g = new THREE.CylinderGeometry(.015, .015, .007, 10); istanze(g, std({ roughness: .3, metalness: .7 }), per('tappo'), (q, j, d) => { d.position.set(q.x, gH(q.x, q.y) + .004, q.y); d.rotation.set(q.r > .5 ? PI : 0, q.a, 0); q.__c = ['#c8a030', '#b82a2a', '#b8bcc0'][Math.floor(q.r * 3)]; }, 'tappi'); }
+      // i mozziconi: tre-sei per mucchietto, il filtro color sughero
+      { const M = []; per('mozziconi').forEach(q => { const n = 3 + Math.floor(q.r * 4); for (let k = 0; k < n; k++) { const a = RN() * 6.28, r = RN() * .14; M.push({ x: q.x + Math.cos(a) * r, y: q.y + Math.sin(a) * r, a: RN() * 6.28, r: RN() }); } });
+        const g = new THREE.CylinderGeometry(.0045, .0045, .03, 6); istanze(g, lam(), M, (q, j, d) => { d.position.set(q.x, gH(q.x, q.y) + .005, q.y); d.rotation.set(0, q.a, PI / 2); d.scale.set(1, .6 + q.r * .5, 1); q.__c = q.r < .55 ? '#d8a868' : '#ece8dc'; }, 'mozziconi'); }
+      // i sassolini della cunetta
+      { const g = new THREE.IcosahedronGeometry(.018, 0); istanze(g, lam(), S.sassi || [], (q, j, d) => { d.position.set(q.x, gH(q.x, q.y) + .008, q.y); d.rotation.set(q.c * 4, q.a, q.c * 2); d.scale.set(q.s * 1.2, q.s * .7, q.s); q.__c = ['#8a8680', '#a89a84', '#6a6660', '#b8b0a0'][Math.floor(q.c * 4)]; }, 'sassi'); }
+      // la pipì del cane: l'alone scuro e lucido che dal piede del muro scende verso la strada (bordo frastagliato, asciuga più chiaro sul bordo)
+      { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 128, 128);
+        const blob = (cx, cy, r, a) => { x.globalAlpha = a; x.beginPath(); for (let i = 0; i <= 24; i++) { const t = i / 24 * 6.283, rr = r * (.75 + .25 * Math.sin(t * 3 + cx) * Math.cos(t * 5 + cy)); x.lineTo(cx + Math.cos(t) * rr, cy + Math.sin(t) * rr * 1.6); } x.fill(); };
+        x.fillStyle = '#fff'; blob(64, 40, 30, .55); blob(60, 70, 22, .7); blob(66, 92, 14, .8); blob(64, 108, 8, .9); x.globalAlpha = 1;
+        const tx = new THREE.CanvasTexture(cv); const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-PI / 2);
+        const m = istanze(g, std({ color: '#2e2a20', alphaMap: tx, transparent: true, opacity: .5, roughness: .1, metalness: .15, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), S.pipi || [], (q, j, d) => { d.position.set(q.x + q.nx * q.l * .45, gH(q.x, q.y) + .006, q.y + q.ny * q.l * .45); d.rotation.set(0, Math.atan2(q.nx, q.ny), 0); d.scale.set(q.w, 1, q.l); }, 'pipi');
+        if (m) m.renderOrder = 1; }
+    }
     // ---------------- le cose delle scene ----------------
     { const geo = PLANE.clone(), A = atlante(), [u0, v0, u1, v1] = A.uv('disgelo_muro'), uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + (u1 - u0) * uv.getX(i), v0 + (v1 - v0) * uv.getY(i));
       B.affissi = new THREE.InstancedMesh(geo, A.mat, 6); B.affissi.count = 0; B.affissi.frustumCulled = false; scene.add(B.affissi);

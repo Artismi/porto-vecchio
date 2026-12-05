@@ -475,7 +475,7 @@ var Vievive = (function () {
   // quanta erba nei giunti per epoca: il borgo e le baracche tanta, il regime niente (si strappa per ordine)
   const ERBA = { E0: .6, E1: .4, E2: .5, E3: .16, E4: .015, E5: .2, E6: .22, E7: .7 };
   function suolo() {
-    if (SUO) return SUO; SUO = { erba: [], foglie: [], pozze: [], gatti: [], volantini: [] }; if (!ATTIVO) return SUO;
+    if (SUO) return SUO; SUO = { erba: [], foglie: [], pozze: [], gatti: [], volantini: [], rifiuti: [], pipi: [], sassi: [] }; if (!ATTIVO) return SUO;
     // l'erba: al piede dei muri e nei giunti del cordolo, a ciuffi di 2-4; il passo segue l'epoca della strada
     ROADS().forEach((rd, ri) => { const r0 = rango(rd); if (r0 === 'nessuno' || r0 === 'extra') return; const Ln = rdLinea(rd), dens = ERBA[rd.era] !== undefined ? ERBA[rd.era] : .2;
       for (let s = 3; s < Ln.L - 3; s += 4.5) { const c = lAt(Ln, s);
@@ -498,6 +498,29 @@ var Vievive = (function () {
       const x = (dx + .5) * TS - o[0] * TS * .32, y = (dy + .5) * TS - o[1] * TS * .32; if (!G.walkM(x, y)) return; SUO.gatti.push({ x, y, a: Math.atan2(o[1], o[0]) + (hash(b.x, b.y, 72) - .5) * 1.4, c: Math.floor(hash(bi, 1, 73) * 4), dorme: hash(bi, 2, 74) < .4 }); ng++; });
     // il volantino caduto sotto la plancia
     plance().forEach(p => { if (!p.volantino) return; const n = 1 + Math.floor(hash(p.x, p.y, 81) * 2); for (let k = 0; k < n; k++) { const a = (hash(k, p.x, 82) - .5) * 1.6, x = p.x + Math.cos(p.ang) * a - p.nx * (.3 + hash(k, p.y, 83) * .5), y = p.y + Math.sin(p.ang) * a - p.ny * (.3 + hash(k, p.y, 83) * .5); if (soglia(x, y)) continue; SUO.volantini.push({ x, y, a: hash(k, x, 84) * 6.28, k: hash(k, y, 85) < .5 ? 'disgelo' : 'concerto' }); } });
+    // [verifica] LA VIA VISSUTA: la cartaccia e il giornale nella cunetta, la bottiglia e la lattina rotolate al cordolo, il bicchiere da cocktail
+    // lasciato al piede del muro (di più vicino ai locali), i mozziconi a mucchietti, i sassolini portati dalle ruote, l'alone della pipì
+    // dei cani contro il muro e i pali, le pozzanghere piccole nella cunetta. Quanta roba: secondo l'epoca (il regime pulisce, il borgo e le
+    // baracche no). Solo cose piatte o basse: nessuna si urta, nessuna fa ombra.
+    const SPORCO = { E0: .55, E1: .5, E2: .45, E3: .12, E4: .04, E5: .35, E6: .4, E7: .6 };
+    const KIND = [['cartaccia', .3], ['giornale', .12], ['mozziconi', .2], ['bottiglia', .12], ['lattina', .14], ['bicchiere', .06], ['tappo', .06]];
+    const pick = h => { let q = h; for (const [k, w] of KIND) { q -= w; if (q <= 0) return k; } return 'cartaccia'; };
+    ROADS().forEach((rd, ri) => { const r0 = rango(rd); if (r0 === 'nessuno' || r0 === 'extra') return; const Ln = rdLinea(rd), dens = SPORCO[rd.era] !== undefined ? SPORCO[rd.era] : .35;
+      for (let s = 2; s < Ln.L - 2; s += 2.4) { const c = lAt(Ln, s), ux = Math.cos(c.ang), uy = Math.sin(c.ang);
+        [-1, 1].forEach(sd => { const nx = -Math.sin(c.ang) * sd, ny = Math.cos(c.ang) * sd, h0 = hash(ri * 31 + sd, s * 13, 91);
+          // il piede del muro (come per l'erba)
+          let wx = null, wy = null; for (let o = rd.w / 2; o < rd.w / 2 + 5; o += .25) { const x = c.x + nx * o, y = c.y + ny * o; if (tile(x, y) === T.BLD) { wx = c.x + nx * (o - .22); wy = c.y + ny * (o - .22); break; } }
+          if (h0 < dens * 1.1) {   // un rifiuto: nella cunetta (a 20-35 cm dal cordolo) o al piede del muro
+            const k = pick(hash(s * 3, ri + sd, 92)), muro = wx !== null && (k === 'bicchiere' || k === 'mozziconi' ? .75 : .35) > hash(s, ri * 7 + sd, 93);
+            const g = (hash(s, sd + ri, 94) - .5) * 2.4, o = rd.w / 2 - .2 - hash(s * 5, ri, 95) * .15, x = muro ? wx + ux * g : c.x + nx * o + ux * g, y = muro ? wy + uy * g : c.y + ny * o + uy * g;
+            if (tile(x, y) !== T.BLD && !soglia(x, y)) SUO.rifiuti.push({ x, y, k, a: hash(s * 7, ri + sd, 96) * 6.28, r: hash(s * 11, ri - sd, 97), muro }); }
+          if (h0 > 1 - dens * .4) {   // i sassolini: un mucchietto nella cunetta
+            const n = 4 + Math.floor(hash(s, ri, 98) * 7), x0 = c.x + nx * (rd.w / 2 - .25), y0 = c.y + ny * (rd.w / 2 - .25);
+            for (let k = 0; k < n; k++) { const a = hash(k, s * 3 + ri, 99) * 6.28, r = Math.sqrt(hash(k, s * 5 + sd, 100)) * .35, x = x0 + Math.cos(a) * r * 1.8 * Math.abs(ux) + Math.cos(a) * r * .5, y = y0 + Math.sin(a) * r * .5 + Math.sin(a) * r * 1.8 * Math.abs(uy);
+              if (tile(x, y) !== T.BLD) SUO.sassi.push({ x, y, a: hash(k, s, 101) * 6.28, s: .6 + hash(k, s * 2, 102) * .9, c: hash(k, ri, 103) }); } }
+          if (wx !== null && hash(s * 17, ri + sd * 3, 104) < dens * .22 && !soglia(wx, wy)) SUO.pipi.push({ x: wx + nx * .02, y: wy + ny * .02, a: c.ang, nx: -nx, ny: -ny, l: .25 + hash(s, ri, 105) * .35, w: .18 + hash(s, ri, 106) * .14 });   // la pipì del cane al piede del muro
+          if (hash(s * 19, ri - sd, 107) < .05 && zonaCitta(c.x, c.y)) { const x = c.x + nx * (rd.w / 2 - .45), y = c.y + ny * (rd.w / 2 - .45); if (tile(x, y) !== T.BLD) SUO.pozze.push({ x, y, a: c.ang, l: .5 + hash(s, ri, 108) * .9, w: .25 + hash(s, ri, 109) * .25 }); }   // la pozza piccola nella cunetta
+        }); } });
     return SUO;
   }
 
