@@ -403,7 +403,7 @@ var Pavimenti = (function () {
         tone += (ag - .5) * .14 * lod * (1. - .6 * rsK) + ((g1 - .5) * .12 + sp * .22) * fin * (1. - rsK);
         // le crepe: la curva di livello di un rumore, larga uguale ovunque (distanza in metri dalla curva), solo dove l'asfalto è vecchio
         vec2 qc = lungo ? q : p; float cn = pvN(qc * vec2(.16, 1.9) + 3.) * .85 + pvN(qc * vec2(.6, 3.)) * .15, cdist = abs(cn - .5) * mpp / max(fwidth(cn), 1e-5), cz = smoothstep(.74, .86, pvN(p * .11 + 17.)) * (lungo ? 1. : .4);
-        float crack = (1. - smoothstep(.004, .004 + mpp * .8, cdist)) * cz; tone -= crack * .12 * lod; rsI = max(rsI, crack * .75 * lod);   /* [rifinitura suolo] la crepa: una riga */
+        float crack = (1. - smoothstep(.004, .004 + mpp * .8, cdist)) * cz; tone -= crack * .07 * lod; rsI = max(rsI, crack * .28 * lod);   /* [rifinitura suolo] la crepa: una riga */
         #endif
         if (via) { float lane = abs(av - hw * .5), tr = pvG((lane - .8) / .3) * jf, oil = pvG(lane / .35) * step(2.6, hw) * jf;
           tone *= 1. + tr * (.07 + .05 * pvS2) - oil * (.1 + .06 * pvS2); pvPol = tr * .6;
@@ -435,10 +435,10 @@ var Pavimenti = (function () {
           // profilo leggero (una lettura), le buche col bordo e il fondo di ghiaia, lo sporco lungo il cordolo
           txI = max(txI, rsI * .8 * txK);
           { vec2 qc = lungo ? q : p; float cn = pvN(qc * vec2(.16, 1.9) + 3.), cdx = abs(cn - .5) / max(fwidth(cn), 1e-5), cz = smoothstep(.22, .5, txM) * (lungo ? 1. : .45);
-            txI = max(txI, txRiga(cdx, 1.) * cz * .75 * txK); }   // le crepe: l'isolinea di un rumore stirato lungo la via (anche nel profilo leggero)
+            txI = max(txI, txRiga(cdx, 1.) * cz * .25 * txK); }   /* [verifica] la crepa un accenno, non una riga nera */   // le crepe: l'isolinea di un rumore stirato lungo la via (anche nel profilo leggero)
           { // le crepe sigillate col bitume (le strade italiane): righe nere lucide, lunghe e mosse lungo la via, a tratti; 1,5-2 px
             vec2 qs = lungo ? vec2(s, v) : p; float sb = pvN(qs * vec2(.07, .4) + 77.), sbx = abs(sb - .5) / max(fwidth(sb), 1e-5), sz = smoothstep(.35, .5, pvN(qs * vec2(.02, .3) + 5.));
-            float bl = txRiga(sbx, max(1.5, .02 * pxm)) * sz * txK; txI = max(txI, bl * .85); pvPol = max(pvPol, bl * .6); }
+            float bl = txRiga(sbx, max(1., .012 * pxm)) * sz * smoothstep(.55, .7, pvN(qs * vec2(.013, .2) + 41.)) * txK; txI = max(txI, bl * .4);   /* [verifica] bitume più raro e sottile */ pvPol = max(pvPol, bl * .6); }
           if (via) {
             txV *= 1. - smoothstep(hw - .45, hw - .04, av) * .12 * jf;   // lo sporco contro il cordolo
             vec2 qh = lungo ? vec2(s, v) : p; float hcx = floor(qh.x / 6.), hp = pvH(vec2(hcx, hw * 3.1 + 7.));

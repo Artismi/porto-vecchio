@@ -24078,7 +24078,7 @@ if (typeof module !== 'undefined') module.exports = Arredo3D;
 <!-- [cotto] il mondo cotto nella build (strumenti/cuoci.js, lo chiama build.py): la mappa e la rete dei tetti già calcolate. Se il file
      manca o ha un'altra impronta dei sorgenti, o con ?cuoci=0, il gioco calcola come prima (src/cotto.js) -->
 <script>window.PV_IMPRONTA_MONDO = '6eed202172d6f9f0';</script>
-<script>window.PV_IMPRONTA_TASS = '681b888fcd4e066a';</script>   <!-- [tasselli] l'impronta della città a tasselli (build.py): tasselli/indice.json deve avere la stessa -->
+<script>window.PV_IMPRONTA_TASS = '016ff9e4e8e69eba';</script>   <!-- [tasselli] l'impronta della città a tasselli (build.py): tasselli/indice.json deve avere la stessa -->
 <!-- [dieta] il file cotto letto come testo (una richiesta sincrona), non come <script>: lo script di 24 MB restava in memoria per sempre
      (il sorgente in V8 e la copia nella cache delle risorse, ~70 MB). Le due stringhe (i punti in JSON, il blocco in base64) si leggono
      e il testo si butta. Se la richiesta non va (file://) si torna al <script> di prima -->
@@ -71901,14 +71901,14 @@ var Riva = (function () {
     float rf9(vec2 p){ return rn9(p) * .5 + rn9(p * 2.03 + 7.) * .3 + rn9(p * 4.1 + 13.) * .2; }`;
   const GLSL_MA = `
     { vec2 p = vRW9.xz; float o = vMg9.x, sab = vMg9.y, mare = vMg9.z;
-      float g1 = rh9(floor(p * 21.)), g2 = rh9(floor(p * 47.) + 3.), nb = rf9(p * .9), nd = rf9(p * .45 + 9.);
+      float g1 = rn9(p * 8.3), g2 = rn9(p * 3.1 + 3.), nb = rf9(p * .9), nd = rf9(p * .45 + 9.);   /* [verifica] la grana morbida: le celle di 5 e 2 cm al telefono erano puntini */
       // la sabbia portata dal vento: lingue irregolari che entrano sull'asfalto (fino a 1,5 m), più fitte dove la spiaggia è vicina
       float sm = sab * smoothstep(.42, .58, rf9(p * vec2(.35, .35) + vec2(o * .5, 0.)) + (o + .3) * .35);
       // l'asfalto sbrecciato: pezzi rotti del bordo fra -30 e +20 cm
-      float br = smoothstep(.52, .6, rf9(p * 2.6)) * (1. - smoothstep(.05, .25, abs(o + .05)));
+      float br = smoothstep(.6, .66, rf9(p * 2.6)) * (1. - smoothstep(.04, .14, abs(o - .02)));   /* [verifica] più rari e solo sul ciglio: erano chiazze di ghiaia ritagliate dentro l'asfalto */
       float ban = smoothstep(.12, .3, o) * (1. - smoothstep(.85 + nd * .4, 1.35, o));   // la banchina di ghiaia
       float a = max(max(sm, br), ban); if (a < .5) discard;
-      vec3 gh = mix(vec3(.47, .44, .4), vec3(.62, .58, .51), nb) * (.86 + g1 * .28); gh = mix(gh, vec3(.34, .32, .3), step(.9, g2) * .7);
+      vec3 gh = mix(vec3(.47, .44, .4), vec3(.62, .58, .51), nb) * (.86 + g1 * .28); gh = mix(gh, vec3(.34, .32, .3), smoothstep(.72, .86, g2) * .45);
       gh = mix(gh, gh * .78, (1. - smoothstep(.0, .09, abs(o - .58 - (nd - .5) * .15))) * (1. - mare) * .8);   // il solco delle gomme
       gh = mix(gh, vec3(.55, .43, .3), smoothstep(.55, .75, nd) * .35 * (1. - sab));   // la terra rossa
       vec3 sa = mix(vec3(.68, .62, .5), vec3(.76, .7, .57), nb) * (.94 + g1 * .1);
@@ -75142,7 +75142,7 @@ var Pavimenti = (function () {
         tone += (ag - .5) * .14 * lod * (1. - .6 * rsK) + ((g1 - .5) * .12 + sp * .22) * fin * (1. - rsK);
         // le crepe: la curva di livello di un rumore, larga uguale ovunque (distanza in metri dalla curva), solo dove l'asfalto è vecchio
         vec2 qc = lungo ? q : p; float cn = pvN(qc * vec2(.16, 1.9) + 3.) * .85 + pvN(qc * vec2(.6, 3.)) * .15, cdist = abs(cn - .5) * mpp / max(fwidth(cn), 1e-5), cz = smoothstep(.74, .86, pvN(p * .11 + 17.)) * (lungo ? 1. : .4);
-        float crack = (1. - smoothstep(.004, .004 + mpp * .8, cdist)) * cz; tone -= crack * .12 * lod; rsI = max(rsI, crack * .75 * lod);   /* [rifinitura suolo] la crepa: una riga */
+        float crack = (1. - smoothstep(.004, .004 + mpp * .8, cdist)) * cz; tone -= crack * .07 * lod; rsI = max(rsI, crack * .28 * lod);   /* [rifinitura suolo] la crepa: una riga */
         #endif
         if (via) { float lane = abs(av - hw * .5), tr = pvG((lane - .8) / .3) * jf, oil = pvG(lane / .35) * step(2.6, hw) * jf;
           tone *= 1. + tr * (.07 + .05 * pvS2) - oil * (.1 + .06 * pvS2); pvPol = tr * .6;
@@ -75174,10 +75174,10 @@ var Pavimenti = (function () {
           // profilo leggero (una lettura), le buche col bordo e il fondo di ghiaia, lo sporco lungo il cordolo
           txI = max(txI, rsI * .8 * txK);
           { vec2 qc = lungo ? q : p; float cn = pvN(qc * vec2(.16, 1.9) + 3.), cdx = abs(cn - .5) / max(fwidth(cn), 1e-5), cz = smoothstep(.22, .5, txM) * (lungo ? 1. : .45);
-            txI = max(txI, txRiga(cdx, 1.) * cz * .75 * txK); }   // le crepe: l'isolinea di un rumore stirato lungo la via (anche nel profilo leggero)
+            txI = max(txI, txRiga(cdx, 1.) * cz * .25 * txK); }   /* [verifica] la crepa un accenno, non una riga nera */   // le crepe: l'isolinea di un rumore stirato lungo la via (anche nel profilo leggero)
           { // le crepe sigillate col bitume (le strade italiane): righe nere lucide, lunghe e mosse lungo la via, a tratti; 1,5-2 px
             vec2 qs = lungo ? vec2(s, v) : p; float sb = pvN(qs * vec2(.07, .4) + 77.), sbx = abs(sb - .5) / max(fwidth(sb), 1e-5), sz = smoothstep(.35, .5, pvN(qs * vec2(.02, .3) + 5.));
-            float bl = txRiga(sbx, max(1.5, .02 * pxm)) * sz * txK; txI = max(txI, bl * .85); pvPol = max(pvPol, bl * .6); }
+            float bl = txRiga(sbx, max(1., .012 * pxm)) * sz * smoothstep(.55, .7, pvN(qs * vec2(.013, .2) + 41.)) * txK; txI = max(txI, bl * .4);   /* [verifica] bitume più raro e sottile */ pvPol = max(pvPol, bl * .6); }
           if (via) {
             txV *= 1. - smoothstep(hw - .45, hw - .04, av) * .12 * jf;   // lo sporco contro il cordolo
             vec2 qh = lungo ? vec2(s, v) : p; float hcx = floor(qh.x / 6.), hp = pvH(vec2(hcx, hw * 3.1 + 7.));
@@ -100451,7 +100451,7 @@ if (typeof module !== 'undefined') module.exports = Tratteggio;
   const Q = location.search || '';
   if (/[?&](noprato_fili|vecchio)\b/.test(Q) || window.PV_STUDIO) return;
   const TEL = /[?&](leggera|bassa)\b/.test(Q) || (!/[?&]alta\b/.test(Q) && (() => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } })());
-  const P = TEL ? { R: 9, sp: .16, Rg: 22, res: .75, marg: 4, wk: 1.3 } : { R: 15, sp: .14, Rg: 34, res: .75, marg: 4, wk: 1.3 };   // R: le lame; Rg: lo strato di suolo scuro; wk: la larghezza delle lame (larghe e piegate: una lama copre di più)
+  const P = TEL ? { R: 9, sp: .14, Rg: 22, res: .75, marg: 4, wk: 1.15 } : { R: 15, sp: .14, Rg: 34, res: .75, marg: 4, wk: 1.3 };   // R: le lame; Rg: lo strato di suolo scuro; wk: la larghezza delle lame (larghe e piegate: una lama copre di più)
   P.passo = P.sp * Math.max(1, Math.round(2 / P.sp));   // l'origine si sposta a multipli del passo della griglia: le lame restano dove sono
   const S = { on: false, lame: 0, tri: 0, msMappa: 0, rifatte: 0, err: null, mesh: null, P };
   window.__PRATOFILI = S;
@@ -100500,7 +100500,7 @@ ${PAL}`)
   float gh = smoothstep(.78, .92, pfN(wb * .23 + 17.)) * step(.55, h1);   // i ciuffi alti alla Ghibli, qua e là
   float cv = smoothstep(6.5, 10.5, distance(vec3(wb.x, gy, wb.y), cameraPosition));   // [arte] vicino alla camera (sotto 4-8 m) le lame si abbassano, si assottigliano e spariscono: niente «foglie grandi» in primo piano
   float H = (.26 + .34 * h3 * h3) * (.8 + .5 * smoothstep(.5, .85, cl)) * (1. + 1.1 * gh) * uH * cv;   // il doppio di prima, altezze diverse
-  float W = (.07 + .06 * h4) * uWk * (1. - .35 * gh) * mix(.35, 1., cv), an = h4 * 6.2832; vec2 nr = vec2(-sin(an), cos(an));
+  float W = (.055 + .055 * h4) * uWk * (1. - .35 * gh) * mix(.35, 1., cv), an = h4 * 6.2832; vec2 nr = vec2(-sin(an), cos(an));
   vec2 lean = vec2(cos(h2 * 6.2832), sin(h2 * 6.2832)) * (.35 + .35 * h5) * H * t * t;   // piegata: copre di più
   vec2 wind = vec2(sin(uT * 1.7 + wb.x * .35 + wb.y * .21) * .06 + sin(uT * 3.3 + wb.x * 1.1) * .015, cos(uT * 1.3 + wb.y * .3) * .03) * t * t * uVento;
   vec2 xz = wb + nr * position.x * W + lean + wind;
@@ -100579,7 +100579,7 @@ ${PAL}`)
         .replace('#include <begin_vertex>', 'vec3 transformed; { highp vec2 w = uOrig2 + position.xz; vSW = w; transformed = vec3(w.x, pfQ(w) + .03, w.y); }');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSW; uniform sampler2D uMask; uniform vec2 uMskSz; uniform vec2 uPl; uniform float uRg;\n' + PAL)
         .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  float pA = smoothstep(.2, .8, texture2D(uMask, vSW / uMskSz).r) * (1. - smoothstep(uRg * .6, uRg, length(vSW - uPl))); if (pA < .01) discard;   // dove c e prato, sfumato sul bordo delle chiazze e verso il raggio')
-        .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb = pratoPal(vSW) * .55 * (.9 + .2 * pfN(vSW * 1.7)); diffuseColor.a = pA;   // la base scura del prato, trasparente al bordo')
+        .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb = pratoPal(vSW) * .55 * (.86 + .14 * pfN(vSW * 1.7) + .12 * pfN(vSW * 5.3 + 7.) + .08 * pfN(vSW * 13. + 3.)); diffuseColor.a = pA;   /* [verifica] la terra sotto le lame con le sue zolle (era una macchia sola, sfocata) */   // la base scura del prato, trasparente al bordo')
         .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize( vNormal );');
       sh.uniforms.uOrig2 = U.uOrig2; };
     m.customProgramCacheKey = () => 'pratoSuolo';
