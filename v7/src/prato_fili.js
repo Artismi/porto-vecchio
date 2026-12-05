@@ -80,7 +80,7 @@ ${PAL}`)
   bc = mix(bc, bc * vec3(1.12, .98, .62), smoothstep(.55, .95, h2) * .55);   // [verifica] qua e là un filo secco, verso il paglia: il prato non è di un verde solo   // [arte] meno saturo: il passo finale lo rialza, e al sole pieno era «verde plastica»
   float fl = pfH(wb * 6.1 + 3.);
   vec3 tip = fl < uFiori ? (fl < uFiori * .55 ? vec3(1., .86, .3) : vec3(.97, .95, .88)) : mix(bc * 1.28, vec3(.74, .8, .46), .3);   // punte chiare, verso il giallino (o un fiore)
-  vPCol = t < .7 ? mix(bc * .55, bc * 1.05, t / .7) : mix(bc * 1.05, tip, (t - .7) / .3);   // la base come il suolo scuro   // la base scura, la punta chiara (o un fiore)
+  vPCol = t < .7 ? mix(bc * .68, bc * 1.05, t / .7) : mix(bc * 1.05, tip, (t - .7) / .3);   // la base come il suolo scuro   // la base scura, la punta chiara (o un fiore)
   vPBase = vec3(wb.x, gy + .15, wb.y); }`)
         .replace('#include <shadowmap_vertex>', `#include <shadowmap_vertex>
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
@@ -147,8 +147,8 @@ ${PAL}`)
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3( 0., 1., 0. );')
         .replace('#include <begin_vertex>', 'vec3 transformed; { highp vec2 w = uOrig2 + position.xz; vSW = w; transformed = vec3(w.x, pfQ(w) + .03, w.y); }');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSW; uniform sampler2D uMask; uniform vec2 uMskSz; uniform vec2 uPl; uniform float uRg;\n' + PAL)
-        .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  float pA = smoothstep(.2, .8, texture2D(uMask, vSW / uMskSz).r) * (1. - smoothstep(uRg * .6, uRg, length(vSW - uPl))); if (pA < .01) discard;   // dove c e prato, sfumato sul bordo delle chiazze e verso il raggio')
-        .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb = pratoPal(vSW) * .55 * (.86 + .14 * pfN(vSW * 1.7) + .12 * pfN(vSW * 5.3 + 7.) + .08 * pfN(vSW * 13. + 3.)); diffuseColor.a = pA;   /* [verifica] la terra sotto le lame con le sue zolle (era una macchia sola, sfocata) */   // la base scura del prato, trasparente al bordo')
+        .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  float pA = smoothstep(.0, 1., texture2D(uMask, vSW / uMskSz).r + (pfN(vSW * .8 + 3.) - .5) * .5 + (pfN(vSW * 3.1) - .5) * .2) * .9 * (1. - smoothstep(uRg * .6, uRg, length(vSW - uPl))); if (pA < .01) discard;   // dove c e prato, sfumato sul bordo delle chiazze e verso il raggio')
+        .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb = pratoPal(vSW) * .7 * (.86 + .14 * pfN(vSW * 1.7) + .12 * pfN(vSW * 5.3 + 7.) + .08 * pfN(vSW * 13. + 3.)); diffuseColor.a = pA;   /* [verifica] la terra sotto le lame con le sue zolle (era una macchia sola, sfocata) */   // la base scura del prato, trasparente al bordo')
         .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize( vNormal );');
       sh.uniforms.uOrig2 = U.uOrig2; };
     m.customProgramCacheKey = () => 'pratoSuolo';

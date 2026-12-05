@@ -347,6 +347,12 @@ var Vegetazione = (function () {
     const PH = new Map(); porte.forEach(p => { const k = Math.floor(p[0] / 16) * 4096 + Math.floor(p[1] / 16); (PH.get(k) || PH.set(k, []).get(k)).push(p); });
     const vicinoPorta = (x, y, r) => { const i0 = Math.floor(x / 16), j0 = Math.floor(y / 16); for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (const p of PH.get(i * 4096 + j) || []) if (Math.hypot(x - p[0], y - p[1]) < r) return true; return false; };
     // il suolo che regge una pianta: per gli alberi terra naturale lontana da case e strade; per gli arbusti anche roccia e ghiaia (gariga)
+    // [verifica] la chioma non sporge sulla strada: un albero dal tronco sottile accanto alla via, visto dall'alto, sembrava un cespuglio sospeso sopra la carreggiata
+    const chiomaLibera = (x, y, r) => { const tx = Math.floor(x / TS), ty = Math.floor(y / TS), rr = Math.ceil((r + .3) / TS);
+      for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) { const X = tx + dx, Y = ty + dy; if (X < 0 || Y < 0 || X >= GW || Y >= GH) continue; const j = Y * GW + X, v = grid[j];
+        if (!(v === T.VIA || v === T.WALK || v === T.PIAZZA || v === T.COB || (roadW && roadW[j] > 0))) continue;
+        const cx = Math.max(X * TS, Math.min(x, X * TS + TS)), cy = Math.max(Y * TS, Math.min(y, Y * TS + TS)); if (Math.hypot(x - cx, y - cy) < r + .3) return false; }
+      return true; };
     const suoloOk = (x, y, strato, raggio) => {
       const tx = Math.floor(x / TS), ty = Math.floor(y / TS); if (tx < 1 || ty < 1 || tx >= GW - 1 || ty >= GH - 1) return false;
       const rr = Math.ceil(raggio / TS);
@@ -371,7 +377,7 @@ var Vegetazione = (function () {
     // 1) i fulcri delle radure: un albero grande, un po' di lato (non sul punto di arrivo), che si vede da lontano
     rad.forEach(r => { if (!r.fulcro) return; const a = hash2(Math.round(r.x), Math.round(r.y), 7401) * 6.2832;
       for (let t = 0; t < 6; t++) { const d = r.r * (.45 + t * .06), x = r.x + Math.cos(a + t * 1.1) * d, y = r.y + Math.sin(a + t * 1.1) * d, i = tI(x, y);
-        if (i >= 0 && dSen[i] > 2.5 && suoloOk(x, y, 'A', 1) && !vicinoPorta(x, y, 4) && form[i] !== F.costa && form[i] !== F.urbano) { posa(r.fulcro, x, y, form[i] || F.prato, { fulcro: r.id, h: SP[r.fulcro].h[1] * 1.12 }); break; } } });
+        if (i >= 0 && dSen[i] > 2.5 && suoloOk(x, y, 'A', 1) && (!SP[r.fulcro] || chiomaLibera(x, y, SP[r.fulcro].chioma)) && !vicinoPorta(x, y, 4) && form[i] !== F.costa && form[i] !== F.urbano) { posa(r.fulcro, x, y, form[i] || F.prato, { fulcro: r.id, h: SP[r.fulcro].h[1] * 1.12 }); break; } } });
     // 2) gli strati delle formazioni (prima gli alberi, che fanno le chiome; poi gli arbusti nei vuoti)
     const STR = ['A', 'B'];
     STR.forEach(st => {
@@ -396,6 +402,7 @@ var Vegetazione = (function () {
           const MB = strato === 'B' ? 16 : 22, mbx = Math.floor((x + fbm(x / 20, y / 20, 7351, 2) * 14) / MB), mby = Math.floor((y + fbm(x / 20 + 5, y / 20, 7352, 2) * 14) / MB);   // [vegetazione] la macchia a una specie: si sceglie per micro-bioma (≈ 20 m, bordi mossi), non per pianta
           const sp = scegli(S.sp, hash2(ci, cj, seed + 3) < .88 ? hash2(mbx, mby, seed + 4) : hash2(ci, cj, seed + 5)), SS = SP[sp];
           if (!suoloOk(x, y, SS.strato, SS.strato === 'B' ? 0 : 1)) continue;
+          if (SS.strato !== 'B' && !chiomaLibera(x, y, SS.chioma)) continue;
           if (vicinoPorta(x, y, SS.strato === 'B' ? 2.5 : 4.5)) continue;
           if ((SS.strato === 'A' || SS.strato === 'M') && !libero(x, y, SS.chioma * (fi === F.lecceta ? .8 : 1))) continue;
           if (SS.strato === 'B' && !libero(x, y, .2)) continue;   // non dentro un tronco
@@ -407,7 +414,7 @@ var Vegetazione = (function () {
     //    Ogni bouquet è un elenco [specie, dx, dy, scala] in metri nel suo riferimento: +y verso il sentiero (la luce, chi guarda), +x lungo.
     const bq = (nome, x, y, ang, fi, ruolo) => { const B = BOUQUET[nome]; if (!B) return 0; const c = Math.cos(ang), sn = Math.sin(ang); let n = 0;
       B.el.forEach(([sp, dx, dy, k]) => { const X = x + dx * c - dy * sn, Y = y + dx * sn + dy * c, SS = SP[sp], i = tI(X, Y); if (i < 0 || form[i] === F.costa || form[i] === F.urbano) return;
-        if (!suoloOk(X, Y, SS.strato, SS.strato === 'B' ? 0 : 1) || vicinoPorta(X, Y, SS.strato === 'B' ? 2.5 : 4.5)) return;
+        if (!suoloOk(X, Y, SS.strato, SS.strato === 'B' ? 0 : 1) || (SS.strato !== 'B' && !chiomaLibera(X, Y, SS.chioma * (k || 1))) || vicinoPorta(X, Y, SS.strato === 'B' ? 2.5 : 4.5)) return;
         const s0 = senOf[i] >= 0 ? sen[senOf[i]] : null; if (s0 && dSen[i] < (SS.strato === 'B' ? s0.libB : s0.libA) - s0.w / 2) return;
         if ((SS.strato === 'A' || SS.strato === 'M') && !libero(X, Y, SS.chioma * .7)) return;
         posa(sp, X, Y, form[i] || fi, { bouquet: nome, ruolo, h: SS.h[0] + (SS.h[1] - SS.h[0]) * (k || .6) }); n++; }); conti.bouquet = (conti.bouquet || 0) + 1; return n; };

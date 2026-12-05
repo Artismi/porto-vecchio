@@ -2135,8 +2135,8 @@ var Render = (function () {
         if (f & MF.DITA) { for (let q = 0; q < 2; q++) { const x = tx * TS + .4 + r() * 1.2, z = ty * TS + .4 + r() * 1.2, s = .8 + r() * .5; add('Rock_Medium_' + (1 + Math.floor(r() * 3)), x, groundH(x, z) - 1.2 * s, z, s, r() * 6.28, { sy: 1.6 + r(), col: pick(r, ['#c89a80', '#b88a70', '#d0a688']) }); } }
         else if (r() < .14) { const s = .3 + th * .4 + r() * .3; add('Rock_Medium_' + (1 + Math.floor(r() * 3)), cx, groundH(cx, cz) - .35 * s, cz, s, r() * 6.28, { col: pick(r, ROCKC) }); if (r() < .6) under(cx + 1.2, cz + (r() - .5) * 2, .7); }
       } else if (v === T.GRAVEL) {
-        for (let q = 0; q < 2; q++) { const x = tx * TS + r() * 2, z = ty * TS + r() * 2; add(pick(r, ['Pebble_Round_1', 'Pebble_Round_3', 'Pebble_Square_2', 'Pebble_Square_4']), x, groundH(x, z) - .02, z, 1.6 + r() * 2, r() * 6.28, { col: (f & 8192) ? pick(r, ['#8a8478', '#7a746a', '#968e82']) : pick(r, ['#f0ece4', '#e4e0d8', '#d8d4cc']) }); }
-        if (r() < .08) { const s = .5 + r() * .6; add('Rock_Medium_' + (1 + Math.floor(r() * 3)), cx, groundH(cx, cz) - .3 * s, cz, s, r() * 6.28, { col: (f & 8192) ? '#8e8a82' : '#d0ccc4' }); }
+        const zc = zoneT(tx, ty) === ZN.CITTA; for (let q = 0; q < 2; q++) { const x = tx * TS + r() * 2, z = ty * TS + r() * 2, sP = zc ? .45 + r() * .4 : .7 + r() * .9; if (zc && q && r() < .6) continue; add(pick(r, ['Pebble_Round_1', 'Pebble_Round_3', 'Pebble_Square_2', 'Pebble_Square_4']), x, groundH(x, z) - .03 * sP, z, sP, r() * 6.28,   /* [verifica] erano 1,6-3,6 volte: cuscini grigi di mezzo metro che si accavallavano sulla ghiaia (in città più piccoli e più radi) */ { col: (f & 8192) ? pick(r, ['#8a8478', '#7a746a', '#968e82']) : pick(r, ['#f0ece4', '#e4e0d8', '#d8d4cc']) }); }
+        if (r() < (zoneT(tx, ty) === ZN.CITTA ? .02 : .08)) { const s = .5 + r() * .6; add('Rock_Medium_' + (1 + Math.floor(r() * 3)), cx, groundH(cx, cz) - .3 * s, cz, s, r() * 6.28, { col: (f & 8192) ? '#8e8a82' : '#d0ccc4' }); }
       } else if ((v === T.SHRUB || v === T.GRASS) && !VD.on) {   // [verde]
         const edge = nt > 0, z0 = zoneT(tx, ty);
         if (z0 === ZN.DESERTO || z0 === ZN.CITTA) { }

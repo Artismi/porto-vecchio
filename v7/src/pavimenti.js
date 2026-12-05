@@ -63,7 +63,7 @@ var Pavimenti = (function () {
       if (A.banchinaSm(px, pz)) return FAM.banchina; if (v === T.QUAY) { const k = A.suoloW(px, pz); return k ? FAM[k] || FAM.asfalto : FAM.asfalto; } }
     if (z === A.ZN.CITTA && v === T.COB && vicinoSabbia(tx, ty)) return FAM.lastre;   // il terrapieno davanti alle case sulla spiaggia (costa): il lungomare di lastre
     if (z === A.ZN.CITTA && (v === T.COB || v === T.PIAZZA || v === T.FOUNT || v === T.DIRT || v === T.VIA || v === T.WALK)) { const k = (px !== undefined && A.suoloW && A.suoloK(tx, ty) ? A.suoloW(px, pz) : null) || A.suoloK(tx, ty); if (k) return FAM[k] || 0; }   // il punto, col confine organico come sulla tela
-    if (v === T.QUAY) return FAM.banchina; if (v === T.SAND) return FAM.sabbia; if (v === T.PIAZZA || v === T.FOUNT) return FAM.piazza;   // [suolo2] sotto la vasca il lastricato
+    if (v === T.QUAY) return FAM.banchina; if (v === T.SAND) return FAM.sabbia; if (v === T.PIAZZA || v === T.FOUNT) return z === A.ZN.CITTA ? FAM.piazza : FAM.basoli;   /* [verifica] fuori città l'aia è di pietra a spacco, non di travertino */   // [suolo2] sotto la vasca il lastricato
     if (v === T.DIRT || v === T.GRAVEL) return FAM.terra; if (v === T.VIA || v === T.COB) return FAM.asfalto;
     return 0;
   }
@@ -183,6 +183,8 @@ var Pavimenti = (function () {
 `;
   const GLSL = GLSL_FN + `
     uniform sampler2D pvId; uniform sampler2D pvId2; uniform sampler2D pvFi; uniform float pvStr; uniform float pvDbg; uniform float pvSmo; uniform sampler2D pvMk; uniform vec4 pvBox; uniform vec2 pvRes; uniform float pvHas; uniform float pvForza; uniform float pvForce; uniform vec3 pvAsf; uniform float pvS2; uniform vec3 pvCl; uniform float pvTx; uniform float pvFd;
+    /* [verifica] la famiglia del suolo in un punto (il texel più vicino della mappa): per sapere se una pietra intera sta nel suo lastricato */
+    float pvFamAt(vec2 pt){ vec2 u = (pt - pvBox.xy) / pvBox.zw, t = (clamp(floor(u * pvRes), vec2(0.), pvRes - 1.) + .5) / pvRes; return mod(floor(texture2D(pvId, t).a / 16.), 16.); }
     varying vec3 vPw;
     #ifdef PV_LITE
     #define PV_K 1
@@ -304,6 +306,16 @@ var Pavimenti = (function () {
         qq += (vec2(pvN(q * 2.3), pvN(q * 2.3 + 9.)) - .5) * wob;
         #endif
         vec4 F = pvFile(qq, rw, l0, l1, fam * 11. + (cord ? 5. : 0.));
+        if (!lungo && !via && !cord && pvHas > .5 && pvForce < .5 && (fam < 2.5 || fam > 8.5)) {   /* [verifica] IL LASTRICATO FINISCE A PIETRE INTERE. Il confine
+            del suolo è a mezzo metro (e sul telefono al texel): la pietra a cavallo veniva tagliata dritta, un riquadro incollato sul prato.
+            Ora una pietra c'è solo se i suoi due angoli opposti cadono nel suo lastricato; dove manca resta la terra di riporto, scura e
+            pestata, contro il giunto dell'ultima pietra: il bordo segue le file */
+          vec2 s0 = qq - pvLoc.xy, s1 = s0 + pvLoc.zw;
+          float f0 = pvFamAt(s0 + .05), f1 = pvFamAt(s1 - .05);
+          if ((abs(f0 - fam) > .5 && (f0 < .5 || (f0 > 5.5 && f0 < 8.5))) || (abs(f1 - fam) > .5 && (f1 < .5 || (f1 > 5.5 && f1 < 8.5)))) {   /* solo verso il suolo morbido (prato, terra, sabbia): contro le vie e gli altri lastricati il bordo di prima */
+            vec3 er = pvCalmo(base) * vec3(.9, .86, .8) * (.86 + .1 * pvN(p * 2.3 + 5.) + .06 * pvN(p * 9.1));
+            float ej = min(min(pvLoc.x, pvLoc.z - pvLoc.x), min(pvLoc.y, pvLoc.w - pvLoc.y)); er *= 1. - (1. - smoothstep(.0, .09, ej)) * .12;   /* la terra si annida contro le pietre */
+            pvTilt = vec2(0.); return mix(base, er, pvForza); } }
         jw = fam > 4.5 && fam < 5.5 ? .016 : fam > 8.5 ? .008 : .012;
         float jwE = max(jw, mpp * .5); jt = (1. - smoothstep(jwE - aa, jwE + aa, F.x)) * sqrt(jw / jwE); bv = 1. - smoothstep(jw, jw + bev, F.x); tq = F.zw * bv;
         float h = F.y;
@@ -472,8 +484,9 @@ var Pavimenti = (function () {
         float pass = smoothstep(.62, .7, pvN(p * vec2(.25, .9) + 9.)) * smoothstep(.4, .6, pvN(p * .12));   // le tracce dei passi, più lisce e scure
         tone *= 1. - pass * .07; pvPol = max(pvPol, pass * .3);
         #endif
-        if (via) { float rut = pvG((av - .75) / .22); tone *= 1. - rut * .12; pvPol = rut * .3;
-          if (rsK > 0.) { float re = abs(av - .75) - .17; tone *= 1. - (1. - smoothstep(-aa, aa, re)) * .06 * rsK; rsI = max(rsI, rsRiga(abs(re) / mpp, 1.2) * .4); } }   // [rifinitura suolo] il solco delle ruote col bordo disegnato
+        float rutO = .75 + (pvN(vec2(s * .09, 7.)) - .5) * .3, rutW = .17 * (.7 + .6 * pvN(vec2(s * .21, 3.))), rutK = smoothstep(.3, .55, pvN(vec2(s * .06, 11.) + v * .1));   /* [verifica] il solco mosso, largo e stretto, a tratti: due righe dritte per tutta la via sembravano la tessitura stirata */
+        if (via) { float rut = pvG((av - rutO) / (rutW * 1.3)) * (.4 + .6 * rutK); tone *= 1. - rut * .12; pvPol = rut * .3;
+          if (rsK > 0.) { float re = abs(av - rutO) - rutW; tone *= 1. - (1. - smoothstep(-aa, aa, re)) * .06 * rsK * rutK; rsI = max(rsI, rsRiga(abs(re) / mpp, 1.2) * .3 * rutK); } }   // [rifinitura suolo] il solco delle ruote col bordo disegnato
         if (pvTx > 0.) {   // [texture] la terra battuta e la ghiaia: chiazze a due toni col bordo netto, la ghiaia a sassolini (una cella, niente vicini) sulle
           // spalle e sulla gobba delle sterrate e a chiazze, i sassi grandi col contorno e l'ombra sotto, le crepe della terra secca, il bordo dei solchi
           float ch = pvN(p * .5 + 4.) * .7 + pvN(p * 1.6) * .3, fc = max(fwidth(ch), 1e-4) * 1.5;
@@ -488,7 +501,7 @@ var Pavimenti = (function () {
             float inR = 1. - smoothstep(-.5, .5, epx); col = mix(col, base * vec3(.84, .82, .8) * (.85 + pvH(gc + 9.) * .3), inR * sz2);
             txV *= 1. - inR * sz2 * (.12 + smoothstep(-.2, .7, lp.y / rr) * .2) + inR * sz2 * (1. - smoothstep(-.7, -.2, lp.y / rr)) * .14; txI = max(txI, txRiga(abs(epx), 1.2) * sz2 * .75); }   // il sasso: l'ombra sotto, la luce sopra, il contorno
           float cq = pvN(p * .8 + 13.); txI = max(txI, txRiga(abs(cq - .5) / max(fwidth(cq), 1e-5), 1.) * smoothstep(.6, .74, txM) * (1. - gz) * (via ? 0. : 1.) * smoothstep(5., 8., 1.25 * pxm) * .5 * txK);
-          if (via) { float re = abs(av - .75) - .17; txI = max(txI, txRiga(abs(re) * pxm, 1.2) * .4 * txK); }
+          if (via) { float re = abs(av - rutO) - rutW; txI = max(txI, txRiga(abs(re) * pxm, 1.2) * .3 * rutK * txK); }
         }
       } else {   // sabbia: le increspature del vento, la grana, più scura e liscia dove è bagnata
         rsSb = 1.;   // [rifinitura suolo] la sabbia disegnata si stende in fondo (dopo le correzioni di tono)
