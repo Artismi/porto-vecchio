@@ -24078,7 +24078,7 @@ if (typeof module !== 'undefined') module.exports = Arredo3D;
 <!-- [cotto] il mondo cotto nella build (strumenti/cuoci.js, lo chiama build.py): la mappa e la rete dei tetti già calcolate. Se il file
      manca o ha un'altra impronta dei sorgenti, o con ?cuoci=0, il gioco calcola come prima (src/cotto.js) -->
 <script>window.PV_IMPRONTA_MONDO = '9714508b6ab1268a';</script>
-<script>window.PV_IMPRONTA_TASS = 'ba5601c151bc361b';</script>   <!-- [tasselli] l'impronta della città a tasselli (build.py): tasselli/indice.json deve avere la stessa -->
+<script>window.PV_IMPRONTA_TASS = '3262e20bc5700dda';</script>   <!-- [tasselli] l'impronta della città a tasselli (build.py): tasselli/indice.json deve avere la stessa -->
 <!-- [dieta] il file cotto letto come testo (una richiesta sincrona), non come <script>: lo script di 24 MB restava in memoria per sempre
      (il sorgente in V8 e la copia nella cache delle risorse, ~70 MB). Le due stringhe (i punti in JSON, il blocco in base64) si leggono
      e il testo si butta. Se la richiesta non va (file://) si torna al <script> di prima -->
@@ -80804,8 +80804,9 @@ ${PRATO_PAL}
         .replace('#include <map_fragment>', `#include <map_fragment>
         #ifdef USE_MAP
         if (uPratoFili > .5) {   // [prato_fili] il suolo del prato coi colori delle lame, dove la mappa dice prato (non dal colore della tela: il prato chiaro restava menta)
-          float gmF = smoothstep(.3, .7, texture2D(uPratoMask, vGw9.xz / uPratoMskSz).r);
-          diffuseColor.rgb = mix(diffuseColor.rgb, pratoPal(vGw9.xz) * .55, gmF);   // la base scura del prato
+          vec2 pw9 = vGw9.xz; float gmF = smoothstep(.0, 1., texture2D(uPratoMask, pw9 / uPratoMskSz).r + (pn9(pw9 * .8 + 3.) - .5) * .5 + (pn9(pw9 * 3.1) - .5) * .2) * .88;   /* [verifica] il bordo largo e mosso, un filo della terra sotto */
+          vec3 pp9 = pratoPal(pw9); pp9 = mix(vec3(dot(pp9, vec3(.3, .59, .11))), pp9, .8);
+          diffuseColor.rgb = mix(diffuseColor.rgb, pp9 * .7 * (.86 + .16 * pn9(pw9 * 1.7) + .1 * pn9(pw9 * 5.3 + 7.)), gmF);   // la base del prato: più chiara (sembrava in ombra), meno satura, con le zolle
         } else
         if (uPrato9 > .01) {   // [prato1] dove il suolo è verde
           vec3 sm9 = texture2D(map, vUv, 4.).rgb;   // molto sfocata: i granelli chiari spariscono nel verde e il prato si riconosce intero
@@ -86897,6 +86898,9 @@ ${PRATO_PAL}
     return { a: a1, b: b1, e, t: q < .26 ? 0 : q < .46 ? 1 : q < .7 ? 2 : q < .86 ? 3 : 4, ang: th(a1, b1, 84) * Math.PI };
   }
   // quanto un punto è dentro il campo: gli spigoli delle caselle si arrotondano
+  /* [verifica] la terra battuta (blobTex1) si stende a disco oltre la sua casella e copre le prose: lì niente cavoli (stavano sulla terra del cortile) */
+  const vdTerraVicina = (X, Y) => { for (const [a, b] of [[0, 0], [1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const v = gT(Math.floor((X + a) / TS), Math.floor((Y + b) / TS)); if (v === G.T.DIRT || v === G.T.PIAZZA) return true; } return false; };
+  const vdOrtoVero = (X, Y) => { const tx = Math.floor(X / TS), ty = Math.floor(Y / TS); let n = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (gT(tx + a, ty + b) === G.T.FIELD) n++; return n >= 7; };   /* [verifica] i cavoli solo dentro un orto vero: sui ritagli di campo fra casa e strada le prose non si vedono */
   const vdIsF = (tx, ty) => tx >= 0 && ty >= 0 && tx < G.GW && ty < G.GH && gT(tx, ty) === G.T.FIELD ? 1 : 0;
   function vdCampoUV(pc, X, Y) {
     const ca = Math.cos(pc.ang), sa = Math.sin(pc.ang), wob = pc.t === 4 ? 0 : vnz(X / 30 + pc.a, Y / 30 + pc.b) * 2.5;
@@ -87153,9 +87157,11 @@ ${PRATO_PAL}
     const lobe = (cx, cy, cz, rx, ry, rz, cB, cT, seed, amp, det, sw, mix) => {
       const g0 = new THREE.IcosahedronGeometry(1, Math.max(1, det || 0)),   /* [verifica] almeno 80 facce: a 20, con le punte spostate, erano cristalli */   /* [pulizia] già senza indice */ p = g0.attributes.position;
       const vv = i => { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), q = [Math.round(x * 5), Math.round(y * 5 + z * 3), Math.round(z * 5)], k = 1 + amp * (vegHash(q[0] + seed, q[1], q[2] + seed * 3) - .5) * 2;
-        let c = vdL(cB, cT, Math.max(0, Math.min(1, (y + 1) / 2))); if (mix) c = vdL(c, mix, vegHash(q[0], q[1] + seed, q[2]) < .35 ? .55 : 0); c = vdK(c, .88 + .24 * vegHash(q[2], q[0], q[1] + seed));
-        const nx = x / rx, ny = y / ry + .35, nz = z / rz, nl = Math.hypot(nx, ny, nz) || 1; return [[cx + x * rx * k, cy + y * ry * k, cz + z * rz * k], c, Math.max(0, cy + y * ry) * (sw || 0), [nx / nl, ny / nl, nz / nl]]; };   /* [verifica] la normale dell'ellissoide (un po' verso l'alto): la massa si legge tonda, non a sfaccettature */
-      for (let i = 0; i < p.count; i += 3) { const A = vv(i), B = vv(i + 1), Cc = vv(i + 2); tri(A[0], B[0], Cc[0], A[1], B[1], Cc[1], A[2], B[2], Cc[2], undefined, [...A[3], ...B[3], ...Cc[3]]); }
+        let c = vdL(cB, cT, Math.max(0, Math.min(1, (y + 1) / 2))); if (mix) c = vdL(c, mix, vegHash(q[0], q[1] + seed, q[2]) < .35 ? .55 : 0); c = vdK(c, .66 + .52 * vegHash(q[2], q[0], q[1] + seed)); { const L = c[0] * .3 + c[1] * .59 + c[2] * .11; c = [L + (c[0] - L) * .78, L + (c[1] - L) * .78, L + (c[2] - L) * .78]; }   /* [verifica] ciuffi chiari e scuri, un quinto meno saturi: il cespuglio non è più una tinta unita verde acceso */
+        const nx = x / rx, ny = y / ry + .15, nz = z / rz, nl = Math.hypot(nx, ny, nz) || 1; return [[cx + x * rx * k, cy + y * ry * k, cz + z * rz * k], c, Math.max(0, cy + y * ry) * (sw || 0), [nx / nl, ny / nl, nz / nl]]; };   /* [verifica] la normale dell'ellissoide (un po' verso l'alto): la massa si legge tonda, non a sfaccettature */
+      for (let i = 0; i < p.count; i += 3) { const A = vv(i), B = vv(i + 1), Cc = vv(i + 2); const e1 = [B[0][0] - A[0][0], B[0][1] - A[0][1], B[0][2] - A[0][2]], e2 = [Cc[0][0] - A[0][0], Cc[0][1] - A[0][1], Cc[0][2] - A[0][2]], fn = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]], fl = Math.hypot(fn[0], fn[1], fn[2]) || 1;
+        const mixN = (V, t) => { const q = vegHash(Math.round(V[0][0] * 40) + seed, Math.round(V[0][1] * 40), Math.round(V[0][2] * 40)) - .5, x = V[3][0] * .6 + fn[0] / fl * .4 + q * .25, y = V[3][1] * .6 + fn[1] / fl * .4, z = V[3][2] * .6 + fn[2] / fl * .4 - q * .2, l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };   /* [verifica] tonda per tre quinti, la faccetta per due: ciuffi leggibili, né cristalli né cuscino a tinta unita */
+        tri(A[0], B[0], Cc[0], A[1], B[1], Cc[1], A[2], B[2], Cc[2], undefined, [...mixN(A), ...mixN(B), ...mixN(Cc)]); }
       g0.dispose();
     };
     const build = () => {
@@ -87470,8 +87476,8 @@ ${PRATO_PAL}
       if (v === T.FIELD) {   // i campi: la capezzagna ha le sue erbe e la siepe, l'orto i cavoli a file, il maggese i cardi
         const pc = vdParcel(X0, Y0);
         if (pc.e < 1.4) {
-          for (let q = 0; q < (low ? 1 : 3); q++) { const [X, Y] = slot(); if (vdParcel(X, Y).e < 1.2) { put(vdPick(r, { tErba: 1, tCampo: .8, tAlta: .6 }), r, X, Y, { col: tone('#f0f8e0', 1, X, Y) }); const sp = vdPick(r, { ombrella: .15, cardo: .3, cespoV: .7, none: 1.4 });   /* [verifica] meno finocchi a ombrello sulla capezzagna: le aste gialle isolate sembravano paletti */ if (sp !== 'none') put(sp, r, X, Y); } }
-          if (pc.e < .9) { if (th(tx, ty, 71) < .03) put('mucchio', r, X0, Y0); else { const sp = vdPick(r, { rovo: .5, sambuco: .4, cespuglio: .4, none: 2.2 }); if (sp !== 'none') put(sp, r, X0 + (r() - .5), Y0 + (r() - .5), { rx: 0, rz: 0 }); } }
+          for (let q = 0; q < (low ? 1 : 3); q++) { const [X, Y] = slot(); if (vdParcel(X, Y).e < 1.2 && rdAt(X, Y) > 1.2) {   /* [verifica] non sul bordo sfumato della strada bianca */ put(vdPick(r, { tErba: 1, tCampo: .8, tAlta: .6 }), r, X, Y, { col: tone('#f0f8e0', 1, X, Y) }); const sp = vdPick(r, { ombrella: .15, cardo: .3, cespoV: .7, none: 1.4 });   /* [verifica] meno finocchi a ombrello sulla capezzagna: le aste gialle isolate sembravano paletti */ if (sp !== 'none') put(sp, r, X, Y); } }
+          if (pc.e < .9 && rdAt(X0, Y0) > 2.2) { if (th(tx, ty, 71) < .03) put('mucchio', r, X0, Y0); else {   /* [verifica] la siepe della capezzagna non sul ciglio della strada */ const sp = vdPick(r, { rovo: .5, sambuco: .4, cespuglio: .4, none: 2.2 }); if (sp !== 'none') put(sp, r, X0 + (r() - .5), Y0 + (r() - .5), { rx: 0, rz: 0 }); } }
         } else if (pc.t === 3) { for (let q = 0; q < (low ? 1 : 3); q++) { const [X, Y] = slot(), sp = vdPick(r, { cardo: 1.2, ombrella: .8, tPaglia: 1, tErba: 1, none: .4 }); if (sp !== 'none') put(sp, r, X, Y, sp[0] === 't' ? { col: tone('#fff0d8', 1, X, Y) } : null); } }
         else if (pc.t === 1) { if (r() < .4) { const [X, Y] = slot(); put('tPaglia', r, X, Y, { col: '#fff4d8' }); } }
         else if (pc.t === 4) {
@@ -87479,7 +87485,7 @@ ${PRATO_PAL}
           const u0 = Math.min(...C.map(c => c[0])), u1 = Math.max(...C.map(c => c[0])), v0 = Math.min(...C.map(c => c[1])), v1 = Math.max(...C.map(c => c[1])), ct = th(pc.a, pc.b, 85) < .5 ? '#a8d890' : '#8cb8a0';
           for (let k = Math.floor(u0 / 1.4); k <= Math.ceil(u1 / 1.4); k++) for (const off of [.3, .7]) { const u = k * 1.4 + off; if (u < u0 || u > u1) continue;
             for (let vv = Math.floor(v0 / .55) * .55; vv <= v1; vv += .55) { const X = u * ca - vv * sa, Y = u * sa + vv * ca; if (X < wx || X >= wx + TS || Y < wy || Y >= wy + TS) continue;
-              const p2 = vdParcel(X, Y); if (p2.a !== pc.a || p2.b !== pc.b || p2.e < 1.1 || vdField(vdIsF, X, Y) < .55 || r() < .15) continue; put('cavolo', r, X, Y, { col: ct, rx: 0, rz: 0 }); } }
+              const p2 = vdParcel(X, Y); if (p2.a !== pc.a || p2.b !== pc.b || p2.e < 1.1 || vdField(vdIsF, X, Y) < .55 || r() < .15 || vdTerraVicina(X, Y) || rdAt(X, Y) < 1.6 || !vdOrtoVero(X, Y)) continue; put('cavolo', r, X, Y, { col: ct, rx: 0, rz: 0 }); } }
         }
         continue;
       }
@@ -87508,6 +87514,7 @@ ${PRATO_PAL}
       arr.forEach(o => { o.y = groundH(o.x, o.z) - .03; x0 = Math.min(x0, o.x); x1 = Math.max(x1, o.x); z0 = Math.min(z0, o.z); z1 = Math.max(z1, o.z); y0 = Math.min(y0, o.y); y1 = Math.max(y1, o.y + 2); });
       const g2 = geo.clone(); g2.boundingSphere = new THREE.Sphere(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + 3);
       const im = new THREE.InstancedMesh(g2, vdMatF(sp[0] === 't' && sp[1] === sp[1].toUpperCase() ? 1 : 0), arr.length);   // [ottimizza-car] in dissolvenza
+      im.name = 'vd_' + sp;   /* [verifica] il nome della specie (per le sonde) */
       arr.forEach((o, k) => { vE.set(o.rx, o.ry, o.rz, 'YXZ'); vQ.setFromEuler(vE); vV.set(o.x, o.y, o.z); vS.set(o.s, o.s * o.sy, o.s); vM4.compose(vV, vQ, vS); im.setMatrixAt(k, vM4); im.setColorAt(k, vC.set(o.col || '#ffffff')); });
       im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
       im.castShadow = !!VDSHADOW[sp] && !low; im.receiveShadow = !low; (sp[0] === 't' && sp[1] === sp[1].toUpperCase() ? tapG : grp).add(im);
