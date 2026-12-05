@@ -101,10 +101,19 @@ ${PAL}`)
     const G = window.Game || (window.__pv && window.__pv.G); if (!G || !G.tileAt || !G.GW) return null;
     // [verifica] due texel per casella (1 m) e niente prato dove la città disegna il marciapiede: la via e il suo marciapiede sono più larghi
     // delle loro caselle e sconfinano su quelle di prato; le lame crescevano sulle lastre, accanto alla terra nuda
+    const LAST = new Set([G.T.VIA, G.T.WALK, G.T.COB, G.T.PIAZZA, G.T.QUAY].filter(v => v !== undefined)), VIE = [1], VIEG = new Map();
+    (G.MAP.roads || []).forEach(r => { if (!r.pts || r.kind === 'sterrato' || !(r.w > 0)) return; const hw = r.w / 2 + 1.5; for (let k = 1; k < r.pts.length; k++) { const a = r.pts[k - 1], b = r.pts[k], sg = [a[0], a[1], b[0], b[1], hw];
+      for (let gx = Math.floor((Math.min(a[0], b[0]) - hw) / 16); gx <= Math.floor((Math.max(a[0], b[0]) + hw) / 16); gx++) for (let gz = Math.floor((Math.min(a[1], b[1]) - hw) / 16); gz <= Math.floor((Math.max(a[1], b[1]) + hw) / 16); gz++) { const c = gx * 4096 + gz; (VIEG.get(c) || VIEG.set(c, []).get(c)).push(sg); } } });   // le vie vere: mezza carreggiata più il marciapiede
     const k2 = 2, W = G.GW * k2, H = G.GH * k2, A = new Uint8Array(W * H), GR = G.T.GRASS, SH = G.T.SHRUB, q = G.TS / k2, sw = typeof Render.swH === 'function' ? Render.swH : null;
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const v0 = G.tileAt(Math.floor(i / k2), Math.floor(j / k2)); if (v0 !== GR && v0 !== SH) continue;   // [verifica] anche gli arbusti: sotto i cespugli il prato, non la terra nuda (la striscia di prato lungo la via aveva le lame, la macchia dietro no) const x = (i + .5) * q, z = (j + .5) * q;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const v0 = G.tileAt(Math.floor(i / k2), Math.floor(j / k2)); if (v0 !== GR && v0 !== SH) continue;   /* [verifica] anche gli arbusti: sotto i cespugli il prato, non la terra nuda (la striscia di prato lungo la via aveva le lame, la macchia dietro no) */ const x = (i + .5) * q, z = (j + .5) * q;
       const ti = Math.floor(i / k2), tj = Math.floor(j / k2), pr = (a, b) => { const v = G.tileAt(a, b); return v === GR || v === SH; }, bordo = !pr(ti - 1, tj) || !pr(ti + 1, tj) || !pr(ti, tj - 1) || !pr(ti, tj + 1);   // solo al bordo del prato
-      let via = false; if (sw && bordo) try { via = sw(x, z) > .02 || sw(x - q * .4, z) > .02 || sw(x + q * .4, z) > .02 || sw(x, z - q * .4) > .02 || sw(x, z + q * .4) > .02; } catch (e) { via = false; }
+      let via = false;
+      if (bordo) {   // [verifica] il lastricato disegnato sborda di circa un metro sulle caselle di prato: il mezzo metro di prato accanto a una casella lastricata resta senza lame
+        const ci = i - ti * k2, cj = j - tj * k2, nx = ci === 0 ? ti - 1 : ti + 1, ny = cj === 0 ? tj - 1 : tj + 1;
+        if (LAST.has(G.tileAt(nx, tj)) || LAST.has(G.tileAt(ti, ny)) || LAST.has(G.tileAt(nx, ny))) via = true;
+ }
+      if (!via) for (const r of VIE) { const L = VIEG.get(Math.floor(x / 16) * 4096 + Math.floor(z / 16)); if (!L) break; for (const sg of L) { const dx = sg[2] - sg[0], dz = sg[3] - sg[1], l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - sg[0]) * dx + (z - sg[1]) * dz) / l2)); if (Math.hypot(sg[0] + dx * t - x, sg[1] + dz * t - z) < sg[4]) { via = true; break; } } break; }
+      if (!via && sw && bordo) try { via = sw(x, z) > .02 || sw(x - q * .4, z) > .02 || sw(x + q * .4, z) > .02 || sw(x, z - q * .4) > .02 || sw(x, z + q * .4) > .02; } catch (e) { via = false; }
       A[j * W + i] = via ? 0 : 255; }
     const t = new THREE.DataTexture(A, W, H, THREE.RedFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true;
     MK = { t, w: G.GW * G.TS, h: G.GH * G.TS }; U.uMask.value = t; U.uMskSz.value.set(MK.w, MK.h); return MK;
