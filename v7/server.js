@@ -18,9 +18,14 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const PORT = 8642;
+const PORT = +process.env.PV_PORT || 8642;
 const ROOT = __dirname;
-const CONFIG_FILE = path.join(ROOT, 'api_key.json');
+// [pc] l'app installata (pc/main.js) passa PV_DATA: la cartella dell'utente dove si scrive (la chiave, le firme, i ritocchi);
+// la cartella del programma resta in sola lettura. Senza PV_DATA (AVVIA.bat) tutto come prima, accanto a server.js
+const DATA = process.env.PV_DATA || ROOT;
+try { fs.mkdirSync(DATA, { recursive: true }); } catch (e) {}
+const CONFIG_FILE = path.join(DATA, 'api_key.json');
+
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -367,7 +372,7 @@ function sendJSON(res, code, obj) {
 }
 
 // [editor] ritocchi fatti nel gioco: si scrivono solo questi file, e solo se la richiesta viene dal gioco stesso
-const RIT_FILE = path.join(ROOT, 'ritocchi.json'), RIT_DIR = path.join(ROOT, 'ritocchi');
+const RIT_FILE = path.join(DATA, 'ritocchi.json'), RIT_DIR = path.join(DATA, 'ritocchi');
 let ritBackupDone = false;
 function handleRitocchi(req, res, pathname, parsedUrl) {
   const origin = req.headers.origin;
@@ -382,7 +387,7 @@ function handleRitocchi(req, res, pathname, parsedUrl) {
       if (pathname === '/api/ritocchi') {
         const data = JSON.parse(body.toString('utf8'));
         // la prima volta che si salva in questa sessione, la versione di prima resta in ritocchi.backup.json
-        if (!ritBackupDone && fs.existsSync(RIT_FILE)) fs.copyFileSync(RIT_FILE, path.join(ROOT, 'ritocchi.backup.json'));
+        if (!ritBackupDone && fs.existsSync(RIT_FILE)) fs.copyFileSync(RIT_FILE, path.join(DATA, 'ritocchi.backup.json'));
         ritBackupDone = true;
         fs.writeFileSync(RIT_FILE, JSON.stringify(data, null, 1));
         sendJSON(res, 200, { ok: true }); return;
@@ -407,7 +412,7 @@ function handleRitocchi(req, res, pathname, parsedUrl) {
 }
 
 // [writer] le firme registrate nello studio delle tag: si scrive solo tag_firme.json, solo dal gioco aperto in locale
-const TAG_FILE = path.join(ROOT, 'tag_firme.json');
+const TAG_FILE = path.join(DATA, 'tag_firme.json');
 let tagBackupDone = false;
 function handleTagFirme(req, res) {
   const origin = req.headers.origin;
@@ -419,7 +424,7 @@ function handleTagFirme(req, res) {
     try {
       const data = JSON.parse(Buffer.concat(chunks).toString('utf8'));
       if (!data || typeof data !== 'object' || Array.isArray(data)) { sendJSON(res, 400, { ok: false, errore: 'serve un oggetto { NOME: firma }' }); return; }
-      if (!tagBackupDone && fs.existsSync(TAG_FILE)) fs.copyFileSync(TAG_FILE, path.join(ROOT, 'tag_firme.backup.json'));
+      if (!tagBackupDone && fs.existsSync(TAG_FILE)) fs.copyFileSync(TAG_FILE, path.join(DATA, 'tag_firme.backup.json'));
       tagBackupDone = true;
       fs.writeFileSync(TAG_FILE, JSON.stringify(data));
       sendJSON(res, 200, { ok: true, n: Object.keys(data).length });
@@ -678,8 +683,11 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/api/tag_firme') { handleTagFirme(req, res); return; }   // [writer] le firme disegnate nello studio_tag.html
 
   if (pathname === '/') pathname = '/index.html';
-  const filePath = path.join(ROOT, pathname);
-  if (!filePath.startsWith(ROOT)) { res.writeHead(403); res.end('Accesso negato'); return; }
+  if (/^\/api_key[\w.-]*\.json$/i.test(pathname)) { res.writeHead(403); res.end('Accesso negato'); return; }   // [pc] la chiave non si serve mai al browser
+  // [pc] i file che il gioco scrive (firme, ritocchi) si leggono dalla cartella dei dati, se ci sono
+  let filePath = path.join(ROOT, pathname);
+  if (DATA !== ROOT && (pathname === '/tag_firme.json' || pathname === '/ritocchi.json' || pathname.startsWith('/ritocchi/'))) { const fd = path.join(DATA, pathname); if (fd.startsWith(DATA) && fs.existsSync(fd)) filePath = fd; }
+  if (!filePath.startsWith(ROOT) && !filePath.startsWith(DATA)) { res.writeHead(403); res.end('Accesso negato'); return; }
 
   fs.stat(filePath, (err, stats) => {
     if (err || !stats.isFile()) {

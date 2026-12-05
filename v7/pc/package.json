@@ -1,0 +1,24 @@
+{
+  "name": "porto-vecchio",
+  "productName": "Porto Vecchio",
+  "version": "7.0.0",
+  "description": "Porto Vecchio, il gioco",
+  "main": "main.js",
+  "author": "Porto Vecchio",
+  "license": "UNLICENSED",
+  "private": true,
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "it.portovecchio.gioco",
+    "productName": "Porto Vecchio",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "gioco/**/*"],
+    "asar": true,
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "zip", "arch": ["x64"] }], "signAndEditExecutable": false },
+    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "createStartMenuShortcut": true, "shortcutName": "Porto Vecchio", "artifactName": "PortoVecchio-Setup-${version}.exe" },
+    "linux": { "target": ["AppImage"], "category": "Game" }
+  }
+}
