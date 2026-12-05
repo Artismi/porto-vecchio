@@ -1268,7 +1268,7 @@ var Render = (function () {
       if (!RECT[ii] && ((RW[ii] > 0 && (v === T.VIA || v === T.DIRT)) || v === T.WALK)) v = groundFor(zoneT(tx, ty));
       const px = i * P, py = j * P, z = zoneT(tx, ty), r = rng((tx * 7919 + ty * 104729) >>> 0);
       if (blobTile1(tx, ty)) v = natural1(tx, ty);   // [strade1] la forma la stende blobs1
-      if (BTX1(v)) v = btxUnder1(tx, ty, z);   // [strade1] sabbia e piazza le stende blobTex1
+      if (v === T.PIAZZA && piazzola1(tx, ty)) v = T.DIRT; else if (BTX1(v)) v = btxUnder1(tx, ty, z);   // [strade1] sabbia e piazza le stende blobTex1
       if (z === ZN.CITTA && cn1() && suoloEra1(x, px, py, P, tx, ty, v)) continue;   // [segni] nella città nuova il suolo dice l'epoca
       if (prato38(x, px, py, P, tx, ty, r, v, z, ii)) continue;   // [verde]
       if (bosco36(x, px, py, P, tx, ty, r, v, z, ii)) continue;   // [isola36]
@@ -7836,7 +7836,8 @@ ${PRATO_PAL}
   }
   // sabbia e piazze come forme continue: la casella si dipinge come quello che ha attorno, il materiale si stende sopra col bordo morbido
   const BTX1 = v => { const T = G.T; return v === T.SAND ? 'sabbia' : v === T.PIAZZA ? 'piazza' : null; };
-  const btxTile1 = (tx, ty) => tx < 0 || ty < 0 || tx >= G.GW || ty >= G.GH ? null : BTX1(gT(tx, ty));
+  const piazzola1 = (tx, ty) => zoneT(tx, ty) !== ZN.CITTA && typeof Pavimenti !== 'undefined' && Pavimenti.piazzolaPiccola && Pavimenti.piazzolaPiccola(tx, ty);   /* [verifica] i frammenti di piazza in campagna: terra battuta (pavimenti.js), non la macchia di lastre */
+  const btxTile1 = (tx, ty) => { if (tx < 0 || ty < 0 || tx >= G.GW || ty >= G.GH) return null; const v = gT(tx, ty); return v === G.T.PIAZZA && piazzola1(tx, ty) ? null : BTX1(v); };
   function btxUnder1(tx, ty, z) { const T = G.T; if (z === ZN.CITTA) return T.COB; return natural1(tx, ty); }
   function blobTex1(x, tx0, ty0, n, m) {
     const X0 = tx0 * TS, Y0 = ty0 * TS, H = TS / 2;
@@ -9948,7 +9949,7 @@ ${PRATO_PAL}
       if (v === T.FIELD) {   // i campi: la capezzagna ha le sue erbe e la siepe, l'orto i cavoli a file, il maggese i cardi
         const pc = vdParcel(X0, Y0);
         if (pc.e < 1.4) {
-          for (let q = 0; q < (low ? 1 : 3); q++) { const [X, Y] = slot(); if (vdParcel(X, Y).e < 1.2) { put(vdPick(r, { tErba: 1, tCampo: .8, tAlta: .6 }), r, X, Y, { col: tone('#f0f8e0', 1, X, Y) }); const sp = vdPick(r, { ombrella: .6, cardo: .4, cespoV: .6, none: 1 }); if (sp !== 'none') put(sp, r, X, Y); } }
+          for (let q = 0; q < (low ? 1 : 3); q++) { const [X, Y] = slot(); if (vdParcel(X, Y).e < 1.2) { put(vdPick(r, { tErba: 1, tCampo: .8, tAlta: .6 }), r, X, Y, { col: tone('#f0f8e0', 1, X, Y) }); const sp = vdPick(r, { ombrella: .15, cardo: .3, cespoV: .7, none: 1.4 });   /* [verifica] meno finocchi a ombrello sulla capezzagna: le aste gialle isolate sembravano paletti */ if (sp !== 'none') put(sp, r, X, Y); } }
           if (pc.e < .9) { if (th(tx, ty, 71) < .03) put('mucchio', r, X0, Y0); else { const sp = vdPick(r, { rovo: .5, sambuco: .4, cespuglio: .4, none: 2.2 }); if (sp !== 'none') put(sp, r, X0 + (r() - .5), Y0 + (r() - .5), { rx: 0, rz: 0 }); } }
         } else if (pc.t === 3) { for (let q = 0; q < (low ? 1 : 3); q++) { const [X, Y] = slot(), sp = vdPick(r, { cardo: 1.2, ombrella: .8, tPaglia: 1, tErba: 1, none: .4 }); if (sp !== 'none') put(sp, r, X, Y, sp[0] === 't' ? { col: tone('#fff0d8', 1, X, Y) } : null); } }
         else if (pc.t === 1) { if (r() < .4) { const [X, Y] = slot(); put('tPaglia', r, X, Y, { col: '#fff4d8' }); } }

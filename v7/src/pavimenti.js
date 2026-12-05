@@ -63,10 +63,16 @@ var Pavimenti = (function () {
       if (A.banchinaSm(px, pz)) return FAM.banchina; if (v === T.QUAY) { const k = A.suoloW(px, pz); return k ? FAM[k] || FAM.asfalto : FAM.asfalto; } }
     if (z === A.ZN.CITTA && v === T.COB && vicinoSabbia(tx, ty)) return FAM.lastre;   // il terrapieno davanti alle case sulla spiaggia (costa): il lungomare di lastre
     if (z === A.ZN.CITTA && (v === T.COB || v === T.PIAZZA || v === T.FOUNT || v === T.DIRT || v === T.VIA || v === T.WALK)) { const k = (px !== undefined && A.suoloW && A.suoloK(tx, ty) ? A.suoloW(px, pz) : null) || A.suoloK(tx, ty); if (k) return FAM[k] || 0; }   // il punto, col confine organico come sulla tela
-    if (v === T.QUAY) return FAM.banchina; if (v === T.SAND) return FAM.sabbia; if (v === T.PIAZZA || v === T.FOUNT) return z === A.ZN.CITTA ? FAM.piazza : FAM.basoli;   /* [verifica] fuori città l'aia è di pietra a spacco, non di travertino */   // [suolo2] sotto la vasca il lastricato
+    if (v === T.QUAY) return FAM.banchina; if (v === T.SAND) return FAM.sabbia; if (v === T.PIAZZA || v === T.FOUNT) return z === A.ZN.CITTA ? FAM.piazza : piazzolaPiccola(tx, ty) ? FAM.terra : FAM.basoli;   /* [verifica] fuori città: i frammenti di piazza (1-12 caselle, avanzi sparsi attorno ai casali) sono il cortile di terra battuta, come la terra accanto; l'aia vera è di basoli */   /* [verifica] fuori città l'aia è di pietra a spacco, non di travertino */   // [suolo2] sotto la vasca il lastricato
     if (v === T.DIRT || v === T.GRAVEL) return FAM.terra; if (v === T.VIA || v === T.COB) return FAM.asfalto;
     return 0;
   }
+  // [verifica] la grandezza del pezzo di piazza fuori città a cui appartiene la casella (in memoria per pezzo)
+  const PZP = new Map();
+  function piazzolaPiccola(tx, ty) { const G = A.G, T = G.T, k0 = tx * 8192 + ty; if (PZP.has(k0)) return PZP.get(k0);
+    const st = [[tx, ty]], vis = [k0], seen = new Set([k0]); while (st.length && vis.length <= 12) { const [x, y] = st.pop();
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + b, k = X * 8192 + Y; if (seen.has(k)) continue; seen.add(k); const v = A.gT(X, Y); if ((v === T.PIAZZA || v === T.FOUNT) && A.zoneT(X, Y) !== A.ZN.CITTA) { st.push([X, Y]); vis.push(k); } } }
+    const r = vis.length <= 12; vis.forEach(k => PZP.set(k, r)); return r; }
   // una casella di città entro tre caselle dalla sabbia (in memoria per casella)
   const VS = new Map();
   function vicinoSabbia(tx, ty) { const k = tx * 8192 + ty; if (VS.has(k)) return VS.get(k); const T = A.G.T; let r = false; for (let b = -3; b <= 3 && !r; b++) for (let a = -3; a <= 3; a++) if (A.gT(tx + a, ty + b) === T.SAND) { r = true; break; } VS.set(k, r); return r; }
@@ -797,7 +803,7 @@ var Pavimenti = (function () {
   function sonda(x, z) { const C = A.TS * 32, key = Math.floor(x / C) + ',' + Math.floor(z / C), b = BLK.get(key); if (!b) return { key, blocco: false, blocchi: BLK.size, STAT };
     const i = Math.floor((x - b.box.x) / b.box.z * b.res.x), j = Math.floor((z - b.box.y) / b.box.w * b.res.y), d = b.id.image.data, o = (j * b.res.x + i) * 4; if (!d) return { key, blocco: true, liberata: true, STAT }; const pk = d[o + 3];
     return { key, s: d[o], v: d[o + 1], th: d[o + 2], rf: pk % 16, gf: Math.floor(pk / 16) % 16, hw: Math.floor(pk / 256) / 8, blocchi: BLK.size, STAT }; }
-  const API = { TX, tx: TX, U: { 'PAV.tx': TX },   /* [texture] la manopola (render.js la mette fra le uniform dei tasselli) */ S2,   /* [strade2] window.__PAV.S2.value: 1 con ?strade2 (dal vivo per confrontare) */ CIELO,   /* [sguardo] l'ombra delle nuvole: render.js la muove */ SPIGOLI, STRU, DBG, strade, ruote, quota: (x, z) => A && A.quota ? A.quota(x, z) : null, vernice, cucite: () => (vieTutte(), CUCITE), vie: B => ON ? vieTutte(B) : B.roads, qualita, sonda, STAT, __mappe: mappe, __patch: patch, __uniforms: uniforms, get on() { return ON; }, init, attivo, piatto, suolo, suoloG, via, marciapiede, oggetto, ombra, misura, FAM, forza: FORZA, blocchi: BLK };
+  const API = { piazzolaPiccola: (tx, ty) => !!A && piazzolaPiccola(tx, ty), TX, tx: TX, U: { 'PAV.tx': TX },   /* [texture] la manopola (render.js la mette fra le uniform dei tasselli) */ S2,   /* [strade2] window.__PAV.S2.value: 1 con ?strade2 (dal vivo per confrontare) */ CIELO,   /* [sguardo] l'ombra delle nuvole: render.js la muove */ SPIGOLI, STRU, DBG, strade, ruote, quota: (x, z) => A && A.quota ? A.quota(x, z) : null, vernice, cucite: () => (vieTutte(), CUCITE), vie: B => ON ? vieTutte(B) : B.roads, qualita, sonda, STAT, __mappe: mappe, __patch: patch, __uniforms: uniforms, get on() { return ON; }, init, attivo, piatto, suolo, suoloG, via, marciapiede, oggetto, ombra, misura, FAM, forza: FORZA, blocchi: BLK };
   if (typeof window !== 'undefined') window.__PAV = API;
   // [texture] le sonde (strumenti/texture_tavola.js): prima (0) e dopo (1) nello stesso fotogramma; le erbacce (erbacce.js) seguono
   if (typeof window !== 'undefined') window.__TEX = { k: TX, imposta(on) { TX.value = on ? 1 : 0; if (NZ) { nzMip(NZ, on); NZ.needsUpdate = true; } if (window.__ERBACCE && window.__ERBACCE.imposta) window.__ERBACCE.imposta(on); return TX.value; },
