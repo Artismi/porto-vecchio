@@ -20,7 +20,7 @@
   const Q = location.search || '';
   if (/[?&](noprato_fili|vecchio)\b/.test(Q) || window.PV_STUDIO) return;
   const TEL = /[?&](leggera|bassa)\b/.test(Q) || (!/[?&]alta\b/.test(Q) && (() => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } })());
-  const P = TEL ? { R: 9, sp: .16, Rg: 22, res: .75, marg: 4, wk: 1.3 } : { R: 15, sp: .14, Rg: 34, res: .75, marg: 4, wk: 1.3 };   // R: le lame; Rg: lo strato di suolo scuro; wk: la larghezza delle lame (larghe e piegate: una lama copre di più)
+  const P = TEL ? { R: 9, sp: .14, Rg: 22, res: .75, marg: 4, wk: 1.15 } : { R: 15, sp: .14, Rg: 34, res: .75, marg: 4, wk: 1.3 };   // R: le lame; Rg: lo strato di suolo scuro; wk: la larghezza delle lame (larghe e piegate: una lama copre di più)
   P.passo = P.sp * Math.max(1, Math.round(2 / P.sp));   // l'origine si sposta a multipli del passo della griglia: le lame restano dove sono
   const S = { on: false, lame: 0, tri: 0, msMappa: 0, rifatte: 0, err: null, mesh: null, P };
   window.__PRATOFILI = S;
@@ -69,7 +69,7 @@ ${PAL}`)
   float gh = smoothstep(.78, .92, pfN(wb * .23 + 17.)) * step(.55, h1);   // i ciuffi alti alla Ghibli, qua e là
   float cv = smoothstep(6.5, 10.5, distance(vec3(wb.x, gy, wb.y), cameraPosition));   // [arte] vicino alla camera (sotto 4-8 m) le lame si abbassano, si assottigliano e spariscono: niente «foglie grandi» in primo piano
   float H = (.26 + .34 * h3 * h3) * (.8 + .5 * smoothstep(.5, .85, cl)) * (1. + 1.1 * gh) * uH * cv;   // il doppio di prima, altezze diverse
-  float W = (.07 + .06 * h4) * uWk * (1. - .35 * gh) * mix(.35, 1., cv), an = h4 * 6.2832; vec2 nr = vec2(-sin(an), cos(an));
+  float W = (.055 + .055 * h4) * uWk * (1. - .35 * gh) * mix(.35, 1., cv), an = h4 * 6.2832; vec2 nr = vec2(-sin(an), cos(an));
   vec2 lean = vec2(cos(h2 * 6.2832), sin(h2 * 6.2832)) * (.35 + .35 * h5) * H * t * t;   // piegata: copre di più
   vec2 wind = vec2(sin(uT * 1.7 + wb.x * .35 + wb.y * .21) * .06 + sin(uT * 3.3 + wb.x * 1.1) * .015, cos(uT * 1.3 + wb.y * .3) * .03) * t * t * uVento;
   vec2 xz = wb + nr * position.x * W + lean + wind;
@@ -148,7 +148,7 @@ ${PAL}`)
         .replace('#include <begin_vertex>', 'vec3 transformed; { highp vec2 w = uOrig2 + position.xz; vSW = w; transformed = vec3(w.x, pfQ(w) + .03, w.y); }');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSW; uniform sampler2D uMask; uniform vec2 uMskSz; uniform vec2 uPl; uniform float uRg;\n' + PAL)
         .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  float pA = smoothstep(.2, .8, texture2D(uMask, vSW / uMskSz).r) * (1. - smoothstep(uRg * .6, uRg, length(vSW - uPl))); if (pA < .01) discard;   // dove c e prato, sfumato sul bordo delle chiazze e verso il raggio')
-        .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb = pratoPal(vSW) * .55 * (.9 + .2 * pfN(vSW * 1.7)); diffuseColor.a = pA;   // la base scura del prato, trasparente al bordo')
+        .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb = pratoPal(vSW) * .55 * (.86 + .14 * pfN(vSW * 1.7) + .12 * pfN(vSW * 5.3 + 7.) + .08 * pfN(vSW * 13. + 3.)); diffuseColor.a = pA;   /* [verifica] la terra sotto le lame con le sue zolle (era una macchia sola, sfocata) */   // la base scura del prato, trasparente al bordo')
         .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize( vNormal );');
       sh.uniforms.uOrig2 = U.uOrig2; };
     m.customProgramCacheKey = () => 'pratoSuolo';

@@ -419,14 +419,14 @@ var Riva = (function () {
     float rf9(vec2 p){ return rn9(p) * .5 + rn9(p * 2.03 + 7.) * .3 + rn9(p * 4.1 + 13.) * .2; }`;
   const GLSL_MA = `
     { vec2 p = vRW9.xz; float o = vMg9.x, sab = vMg9.y, mare = vMg9.z;
-      float g1 = rh9(floor(p * 21.)), g2 = rh9(floor(p * 47.) + 3.), nb = rf9(p * .9), nd = rf9(p * .45 + 9.);
+      float g1 = rn9(p * 8.3), g2 = rn9(p * 3.1 + 3.), nb = rf9(p * .9), nd = rf9(p * .45 + 9.);   /* [verifica] la grana morbida: le celle di 5 e 2 cm al telefono erano puntini */
       // la sabbia portata dal vento: lingue irregolari che entrano sull'asfalto (fino a 1,5 m), più fitte dove la spiaggia è vicina
       float sm = sab * smoothstep(.42, .58, rf9(p * vec2(.35, .35) + vec2(o * .5, 0.)) + (o + .3) * .35);
       // l'asfalto sbrecciato: pezzi rotti del bordo fra -30 e +20 cm
-      float br = smoothstep(.52, .6, rf9(p * 2.6)) * (1. - smoothstep(.05, .25, abs(o + .05)));
+      float br = smoothstep(.6, .66, rf9(p * 2.6)) * (1. - smoothstep(.04, .14, abs(o - .02)));   /* [verifica] più rari e solo sul ciglio: erano chiazze di ghiaia ritagliate dentro l'asfalto */
       float ban = smoothstep(.12, .3, o) * (1. - smoothstep(.85 + nd * .4, 1.35, o));   // la banchina di ghiaia
       float a = max(max(sm, br), ban); if (a < .5) discard;
-      vec3 gh = mix(vec3(.47, .44, .4), vec3(.62, .58, .51), nb) * (.86 + g1 * .28); gh = mix(gh, vec3(.34, .32, .3), step(.9, g2) * .7);
+      vec3 gh = mix(vec3(.47, .44, .4), vec3(.62, .58, .51), nb) * (.86 + g1 * .28); gh = mix(gh, vec3(.34, .32, .3), smoothstep(.72, .86, g2) * .45);
       gh = mix(gh, gh * .78, (1. - smoothstep(.0, .09, abs(o - .58 - (nd - .5) * .15))) * (1. - mare) * .8);   // il solco delle gomme
       gh = mix(gh, vec3(.55, .43, .3), smoothstep(.55, .75, nd) * .35 * (1. - sab));   // la terra rossa
       vec3 sa = mix(vec3(.68, .62, .5), vec3(.76, .7, .57), nb) * (.94 + g1 * .1);
